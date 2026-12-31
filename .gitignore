@@ -1,0 +1,46 @@
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Dependencies and generated files
+node_modules/
+dist/
+build/
+.astro/
+.vite/
+.wrangler/
+coverage/
+*.log
+*.tsbuildinfo
+
+# Model weights and local runtimes
+/models/
+/weights/
+*.gguf
+*.safetensors
+*.onnx
+*.pt
+*.pth
+*.bin
+
+# Local databases, private inputs and raw experiment outputs
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db
+*.db-*
+.pglite/
+.local/
+/private/
+/runs/
+
+# Operating systems
+.DS_Store
+Thumbs.db
