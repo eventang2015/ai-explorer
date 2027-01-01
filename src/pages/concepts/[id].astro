@@ -1,4 +1,5 @@
 ---
+import { workshops, workshopPath } from '../../data/workshops'
 import Page from '../../layouts/Page.astro'
 import { words, categories, source, relations, word } from '../../data/guide'
 import { contrasts } from '../../data/contrasts'
@@ -105,8 +106,17 @@ const nearby = relations.filter(([a, b]) => a === w.id || b === w.id)
       </article>
       <aside class="explore">
         <h2>动手验证</h2>
-        {['rag','retrieval','citation','rerank','inverted'].includes(w.id) && (
-          <a class="text-link" href="/start/0.04/#evidence">比一比新旧条款，核对出处 →</a>
+        {workshops
+          .filter((d) => d.terms.includes(w.id))
+          .map((d) => (
+            <a class="text-link" href={workshopPath(d.id)}>
+              {d.name} →
+            </a>
+          ))}
+        {['rag', 'retrieval', 'citation', 'rerank', 'inverted'].includes(w.id) && (
+          <a class="text-link" href="/start/0.04/#evidence">
+            比一比新旧条款，核对出处 →
+          </a>
         )}
         {lab && (
           <a
@@ -117,6 +127,7 @@ const nearby = relations.filter(([a, b]) => a === w.id || b === w.id)
           </a>
         )}
         <a class="text-link" href={url(w.lesson)}>
+          {w.id === 'graphrag' && '相关先修 · '}
           {w.lesson} · {courseTitle(w.lesson)} →
         </a>
         {linked >= 0 && (
@@ -129,7 +140,7 @@ const nearby = relations.filter(([a, b]) => a === w.id || b === w.id)
         {nearby.slice(0, 3).map(([a, b, kind, info]) => (
           <p class="edge-note">
             <b>
-              {kind} · {word(a).name}与{word(b).name}
+              {kind} · {a === 'knn' ? '全量精确扫描' : word(a).name}与{word(b).name}
             </b>
             <br />
             {info}。

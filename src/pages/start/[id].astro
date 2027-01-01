@@ -1,4 +1,5 @@
 ---
+import { workshops, workshopPath } from '../../data/workshops'
 import Page from '../../layouts/Page.astro'
 import { quick, introPath } from '../../data/quick'
 import Check from '../../components/Check.astro'
@@ -14,6 +15,14 @@ export function getStaticPaths() {
   return quick.map((q, i) => ({ params: { id: '0.0' + (i + 1) }, props: { q, n: i + 1 } }))
 }
 const { q, n } = Astro.props
+const related = [
+  ['agent'],
+  ['prompt'],
+  ['prompt', 'harness'],
+  ['graph', 'neighbors'],
+  ['mcp', 'skills'],
+  ['agent', 'harness', 'diagnose'],
+][n - 1]
 ---
 
 <Page title={q.title} active="快速入门">
@@ -73,9 +82,29 @@ const { q, n } = Astro.props
       </section>
     )}
     <div class="narrative">
-      <Check ask={q.check} right={q.yes} wrong={q.no} why={q.why} />
+      <Check track={'0.0' + n} ask={q.check} right={q.yes} wrong={q.no} why={q.why} />
       <h2>带着问题查百科</h2>
       <TopicLinks tags={q.tags} />
+      <h2>自己验证一次</h2>
+      <div class="g-links">
+        {n === 3 && (
+          <>
+            <a href="/learn/3.04/">3.04 网页实验 · 撤回提醒偏好</a>
+            <a href="/learn/3.10/">3.10 用 SQLite 验证跨会话记忆</a>
+          </>
+        )}
+        {n === 4 && (
+          <>
+            <a href="/learn/5.01/">5.01 找丢失的证据</a>
+            <a href="/learn/5.05/">5.05 本机搭建问答</a>
+          </>
+        )}
+        {workshops
+          .filter((d) => related.includes(d.id))
+          .map((d) => (
+            <a href={workshopPath(d.id)}>{d.name} →</a>
+          ))}
+      </div>
       <p>{q.next}</p>
       <div class="g-links">
         <a href={n === 1 ? '/start/' : introPath(n - 1)}>{n === 1 ? '入门目录' : '← 上一节'}</a>

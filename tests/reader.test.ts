@@ -42,7 +42,7 @@ test('补词只作用于第二个问题，退款渠道不能证明到账日期',
     for (const i of [0, 2]) assert.deepEqual(retrieve(i, active, true), retrieve(i, active, false))
     for (const expand of [true, false]) {
       const answer = retrieve(2, active, expand)
-      assert.equal(answer.source, 'S10-T@1')
+      assert.equal(answer.source, 'S10-R@2')
       assert.match(answer.answer, /没有写到账日期/)
     }
   }

@@ -1,0 +1,47 @@
+---
+import Page from '../../layouts/Page.astro'
+import Workshop from '../../components/Workshop'
+import { workshops, workshopPath } from '../../data/workshops'
+import { url, courseTitle } from '../../data/course'
+import { detail, words } from '../../data/guide'
+import '../../styles/guide.css'
+export function getStaticPaths() {
+  return workshops.map((item) => ({ params: { id: item.id }, props: { item } }))
+}
+const { item } = Astro.props
+const next = workshops[(workshops.findIndex((w) => w.id === item.id) + 1) % workshops.length]
+const related = words.filter((w) => item.terms.includes(w.id))
+---
+
+<Page title={item.name} active="实验室">
+  <div class="guide story">
+    <div class="way">
+      <a href="/labs/">实验室</a>　/　
+      {item.id === 'diagnose' ? '实测记录与推演' : '浏览器实验 · 虚构数据'}
+    </div>
+    <h1>{item.name}</h1>
+    <p class="deck">{item.task}</p>
+    <section class="workshop-stage">
+      <Workshop id={item.id} client:load />
+    </section>
+    <h2>这次能证明什么？</h2>
+    <p>{item.limit}</p>
+    <div class="g-links">
+      {related.map((w) => (
+        <a href={detail(w.id)}>{w.name} ↗</a>
+      ))}
+    </div>
+    <h2>继续验证</h2>
+    {item.lessons.map((n) => (
+      <a class="text-link" href={url(n)}>
+        {n}　{courseTitle(n)} →
+      </a>
+    ))}
+    <div class="g-links">
+      <a href="/labs/">回实验室</a>
+      <a class="accent" href={workshopPath(next.id)}>
+        {next.name} →
+      </a>
+    </div>
+  </div>
+</Page>

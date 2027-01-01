@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { learningChecks, workshopChecks } from './learning-web.mjs'
 import { guideChecks } from './guide-web.mjs'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
@@ -42,7 +43,9 @@ const server = createServer(async (req, res) => {
   }
   const buf = await asset(file)
   if (buf) {
-    res.writeHead(200, { 'content-type': mime[extname(file)] || 'application/octet-stream' }).end(buf)
+    res
+      .writeHead(200, { 'content-type': mime[extname(file)] || 'application/octet-stream' })
+      .end(buf)
   } else {
     res.writeHead(404, { 'content-type': mime['.html'] }).end(missing)
   }
@@ -53,12 +56,19 @@ console.log(zip ? '从静态 ZIP 读取 ' + Object.keys(zip).length + ' 个文�
 let browser
 try {
   browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined })
-  if (!process.argv.includes('--original')) await guideChecks(browser,baseURL,out+'/guide')
+  const focused = process.argv.includes('--learning')
+  if (!process.argv.includes('--original')) {
+    await learningChecks(browser, baseURL)
+    await workshopChecks(browser, baseURL, out + '/workshops')
+    if (!focused) await guideChecks(browser, baseURL, out + '/guide')
+  }
   const errors = []
-  for (const [width, height] of process.argv.includes('--guide')?[]:[
-    [1440, 920],
-    [390, 844],
-  ]) {
+  for (const [width, height] of focused || process.argv.includes('--guide')
+    ? []
+    : [
+        [1440, 920],
+        [390, 844],
+      ]) {
     const p = await browser.newPage({ baseURL, viewport: { width, height } })
     p.setDefaultTimeout(5500)
     p.on('pageerror', (err) => errors.push(p.url() + ': ' + err.message))
@@ -188,7 +198,10 @@ try {
     assert.equal(await $('.network:visible h2').innerText(), '检索增强生成')
     await $('.network:visible .before a[href="#c4.03"]').click()
     await $('[data-focus="4.03"]:visible').waitFor()
-    assert.equal(await $('.network:visible article a[href^="/learn/"]').getAttribute('href'), '/learn/4.03/')
+    assert.equal(
+      await $('.network:visible article a[href^="/learn/"]').getAttribute('href'),
+      '/learn/4.03/',
+    )
     await $('.lookup input').fill('SSE')
     assert.equal(await $('[data-term]:visible').count(), 1)
     await $('[data-term]:visible').click()
@@ -228,7 +241,8 @@ try {
       const tap = async (...names) => {
         for (const name of names) await lab.getByRole('button', { name, exact: true }).click()
       }
-      const slide = async (index, value) => lab.locator('[type=range]').nth(index).fill(String(value))
+      const slide = async (index, value) =>
+        lab.locator('[type=range]').nth(index).fill(String(value))
       const id = row.id
       if (id === '4.03') {
         assert.equal(dbFiles.length, 0, '点击前不应加载数据库')
@@ -238,7 +252,8 @@ try {
         assert.match(await status.innerText(), /前五名顺序一致 4\/4/)
         const wasm = dbFiles.filter((r) => r.url().endsWith('.wasm'))
         assert.ok(wasm.length > 0)
-        for (const response of wasm) assert.match(response.headers()['content-type'], /^application\/wasm/)
+        for (const response of wasm)
+          assert.match(response.headers()['content-type'], /^application\/wasm/)
         for (const [i, query] of preview.queries.entries()) {
           await tap('问题 ' + (i + 1))
           const rows = await lab.locator('.fx-value').allInnerTexts()
@@ -361,9 +376,16 @@ try {
         await $('button[aria-label="重置实验"]').first().click()
         assert.equal(await body(), before, 'reset ' + id)
       }
-      for (const field of await $('.quiz fieldset').all()) await field.locator('label').first().click()
-      await $('.quiz button').click()
-      await $('.quiz [role=status]').first().waitFor()
+      assert.equal(await $('.challenge fieldset').count(), id === '1.01' ? 6 : 3, id)
+      for (const type of ['predict', 'quiz', 'transfer']) {
+        const section = $('#' + type)
+        for (const field of await section.locator('fieldset').all()) {
+          assert.equal(await field.locator('label').count(), type === 'quiz' ? 3 : 2, id)
+          await field.locator('label').first().click()
+        }
+        await section.locator('button').click()
+        await section.locator('[role=status]').first().waitFor()
+      }
     }
     console.log(width + 'px：导航、首页、每课内容与自测、规则、向量、训练、状态恢复及进度检查完成')
     await p.close()

@@ -571,6 +571,7 @@ mark {
     box-shadow: var(--lift);
   }
   .nav nav.open {
+    background:var(--soft);
     display: flex;
   }
   .timeline {

@@ -242,7 +242,7 @@ small {
 }
 .prose blockquote,
 .summary,
-.quiz,
+.challenge,
 .study-notes {
   background: var(--soft);
   padding: 1em 1.22em;
@@ -296,22 +296,22 @@ small {
 .prose .boxlab a {
   font-size: 0.95em;
 }
-.quiz label {
+.challenge label {
   display: flex;
   align-items: baseline;
   gap: 8px;
   cursor: pointer;
 }
-.quiz input,
+.challenge input,
 input[type='checkbox'],
 input[type='range'] {
   accent-color: #354bfa;
 }
-.quiz legend {
+.challenge legend {
   font-weight: 670;
   margin-bottom: 12px;
 }
-.quiz fieldset {
+.challenge fieldset {
   min-width: 0;
   border-bottom: 1px solid var(--line);
   padding-bottom: 15px;
@@ -700,7 +700,9 @@ input[type='range'] {
   grid-template-columns: 60px minmax(0, 1fr) 246px;
 }
 @media (min-width: 881px) {
-  .shelf:has(#collapse[aria-expanded='false']) .rail-heading :not(svg:first-child, svg:first-child *) {
+  .shelf:has(#collapse[aria-expanded='false'])
+    .rail-heading
+    :not(svg:first-child, svg:first-child *) {
     display: none;
   }
 }
@@ -844,26 +846,126 @@ input[type='range'] {
     font-size: 16px;
   }
 }
-.prereqs { font-size:14px; color:var(--muted); margin-top:12px; }
-.prereqs a,.mobile-toc a{ color:var(--blue); text-decoration:underline;text-underline-offset:3px }
-.mobile-toc, .switch-panel, .vote-theory {display:none}
-.fullscreen .vote-theory {display:block;grid-column:1/-1; padding:12px 18px;background:var(--panel);border:1px solid var(--line);border-radius:18px;}
-.fullscreen .vote-theory summary {color:var(--blue);font-weight:650}
-@media(max-width:1130px){
- .mobile-toc {display:block; margin:1em 0; padding:.75em 1em; border-radius:14px; background:var(--soft);font-size:15px}
- .mobile-toc summary {font-weight:650}
- .mobile-toc nav {display:grid;gap:12px;padding:14px 0 2px}
+.prereqs {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 12px;
 }
-@media(max-width:880px){
- .fullscreen .vote {min-height:0}
- .fullscreen .switch-panel{display:flex;order:-2;padding:4px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
- .switch-panel button{flex:1; border-radius:12px;padding:9px;font-size:15px}
- .switch-panel button[aria-pressed=true]{background:#4158e8;color:white;font-weight:650}
- .fullscreen .vote:not([data-panel="实验"]) :is(.controls,.workbench),
- .fullscreen .vote:not([data-panel="任务"]) .task-pane,
- .fullscreen .vote:not([data-panel="参数"]) .config,
- .fullscreen .vote:not([data-panel="原理"]) .vote-theory {display:none}
- .fullscreen .vote[data-panel="任务"] .steps {display:flex}
- .fullscreen .vote .config{max-height:calc(100dvh - 170px)}
- .fullscreen .vote-theory{font-size:16px;line-height:1.8}
+.prereqs a,
+.mobile-toc a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mobile-toc,
+.switch-panel,
+.vote-theory {
+  display: none;
+}
+.fullscreen .vote-theory {
+  display: block;
+  grid-column: 1/-1;
+  padding: 12px 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.fullscreen .vote-theory summary {
+  color: var(--blue);
+  font-weight: 650;
+}
+@media (max-width: 1130px) {
+  .mobile-toc {
+    display: block;
+    margin: 1em 0;
+    padding: 0.75em 1em;
+    border-radius: 14px;
+    background: var(--soft);
+    font-size: 15px;
+  }
+  .mobile-toc summary {
+    font-weight: 650;
+  }
+  .mobile-toc nav {
+    display: grid;
+    gap: 12px;
+    padding: 14px 0 2px;
+  }
+}
+@media (max-width: 880px) {
+  .fullscreen .vote {
+    min-height: 0;
+  }
+  .fullscreen .switch-panel {
+    display: flex;
+    order: -2;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel);
+  }
+  .switch-panel button {
+    flex: 1;
+    border-radius: 12px;
+    padding: 9px;
+    font-size: 15px;
+  }
+  .switch-panel button[aria-pressed='true'] {
+    background: #4158e8;
+    color: white;
+    font-weight: 650;
+  }
+  .fullscreen .vote:not([data-panel='实验']) :is(.controls, .workbench),
+  .fullscreen .vote:not([data-panel='任务']) .task-pane,
+  .fullscreen .vote:not([data-panel='参数']) .config,
+  .fullscreen .vote:not([data-panel='原理']) .vote-theory {
+    display: none;
+  }
+  .fullscreen .vote[data-panel='任务'] .steps {
+    display: flex;
+  }
+  .fullscreen .vote .config {
+    max-height: calc(100dvh - 170px);
+  }
+  .fullscreen .vote-theory {
+    font-size: 16px;
+    line-height: 1.8;
+  }
+}
+
+.challenge {
+  margin-block: 22px;
+  border: 1px solid var(--line);
+}
+.challenge .row {
+  justify-content: space-between;
+  color: var(--blue);
+}
+.challenge legend {
+  line-height: 1.65;
+}
+.challenge .summary {
+  background: var(--sheet);
+  border-left: 3px solid var(--blue);
+}
+.challenge label {
+  padding: 6px 10px;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.challenge label:has(input:checked) {
+  border-color: var(--blue);
+}
+.challenge label:focus-within {
+  outline: 2px solid var(--blue);
+}
+.challenge button {
+  justify-self: start;
+}
+.challenge button:disabled {
+  opacity: 0.6;
+}
+.prereqs span {
+  line-height: 1.65;
 }

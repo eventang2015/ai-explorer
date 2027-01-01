@@ -6,7 +6,11 @@
 
 ## 动手验证
 
-运行并比对 pauses、manual、state、calls。再把 cases 中的通过改成拒绝，确认两套实现都停止。查看[中断文档](https://docs.langchain.com/oss/javascript/langgraph/interrupts)后画出恢复入口。
+运行并比对 pauses、manual、state、calls。再把 `labs/07/workflow.ts` 的 cases 中一组「确认、通过、回执」换成「确认、拒绝」，确认两套实现都停止，随后恢复原数组。查看[中断文档](https://docs.langchain.com/oss/javascript/langgraph/interrupts)后画出恢复入口。
+
+把暂停想成在表格上贴书签。第一次问「是否确认」，暂时交还控制权。拿着同一个 thread_id 和答案回来，框架找到书签，重新进入对应节点。只有答案让状态进入待审批，才会贴第二张书签问主管。
+
+用「确认、拒绝」走一遍。两次暂停，两次恢复，提交零次。再走「确认、通过、超时」，仍只回答两个问题。圈出两处 interrupt，再看 timeout 来自初始数据还是另一个暂停。
 
 [[LAB]]
 
@@ -20,8 +24,8 @@
 
 把创建工单放在 interrupt 之前有何风险？
 
-- A. 框架不会读取状态
-- B. 恢复重跑时可能再次建单
-- C. 模型必然拒绝
+- A. 恢复时会自动撤销已建的单
+- B. 节点重跑可能再次建单
+- C. 同一线程会自动复用仓库回执
 
-**答案** B。应把副作用隔离，并保留业务去重。
+**答案** B。恢复可能从节点开头重新运行，书签只记录流程进度。外部写入还需要自己的去重办法。

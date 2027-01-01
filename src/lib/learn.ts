@@ -1,4 +1,8 @@
 export type Progress = {
+  predict?: boolean
+  transfer?: boolean
+  visited?: number
+  reproduced?: boolean
   done?: boolean
   star?: boolean
   note?: string

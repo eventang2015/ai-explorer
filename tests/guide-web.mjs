@@ -114,7 +114,7 @@ export async function guideChecks(browser, baseURL, out, live = false) {
     await p.getByLabel('补搜「破损」').check()
     assert.match(await source(), /S10-P@2/)
     await click('退款日期')
-    assert.match(await source(), /S10-T@1/)
+    assert.match(await source(), /S10-R@2/)
     assert.match(await reply(), /没有写到账日期/)
     assert.ok(await $('[data-extra]').isHidden())
     await fits()

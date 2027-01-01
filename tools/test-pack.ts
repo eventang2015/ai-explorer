@@ -22,6 +22,10 @@ for (const { id, kind } of catalog) {
   if (kind === '网页') continue
   const dir = join(root, id)
   const files = unzipSync(readFileSync('build/packages/ai-explorer-' + id + '.zip'))
+  const readme = new TextDecoder().decode(files['README.md'])
+  assert.ok(readme.includes('### 先预测') && readme.includes('### 换个场景'))
+  for (const [file] of readme.matchAll(/labs\/[\w./-]+\.(?:ts|json|yaml|md)\b/g))
+    assert.ok(files[file], id + ' 说明引用的文件缺失 ' + file)
   for (const [name, bytes] of Object.entries(files)) {
     const dest = resolve(dir, name)
     assert.ok(dest.startsWith(join(dir, '/')))
@@ -29,9 +33,29 @@ for (const { id, kind } of catalog) {
     writeFileSync(dest, bytes)
   }
   if (first) {
-    for (const name of ['package.json', 'pnpm-lock.yaml']) writeFileSync(join(root, name), files[name])
+    for (const name of ['package.json', 'pnpm-lock.yaml'])
+      writeFileSync(join(root, name), files[name])
     run(root, 'install', '--frozen-lockfile', '--ignore-scripts')
     first = false
+  }
+  if (id === '3.09') for (const n of ['3.06', '3.08']) assert.ok(files['labs/03/' + n + '.ts'])
+  if (id === '6.14') {
+    assert.ok(files['labs/06/SKILL.md'])
+    assert.ok(files['labs/06/exchange-check/SKILL.md'])
+    const { loadSkill } = await import(pathToFileURL(join(dir, 'labs', '06', 'skill.ts')).href)
+    assert.ok((await loadSkill('想换货')).body.includes('缺少确认'))
+    assert.equal((await loadSkill('查物流')).body, '')
+  }
+  if (id === '4.11') assert.ok(files['labs/04/preview.ts'])
+  const extension = new Map([
+    ['4.10', 'labs/04/retrieval.test.ts'],
+    ['5.13', 'labs/05/rag.test.ts'],
+    ['9.14', 'labs/09/corpus-ledger.test.ts'],
+    ['9.33', 'labs/09/corpus-ledger.test.ts'],
+  ]).get(id)
+  if (extension) {
+    run(dir, 'exec', 'node', '--test', extension)
+    console.log('tested', id, extension)
   }
   const entry = await import(pathToFileURL(join(dir, 'labs', '0' + id[0], id + '.ts')).href)
   assert.equal(typeof entry.default, 'function')
@@ -40,6 +64,7 @@ for (const { id, kind } of catalog) {
       '2.13',
       '3.10',
       '4.08',
+      '4.11',
       '6.11',
       '7.06',
       '7.07',

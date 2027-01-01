@@ -2,7 +2,7 @@
 
 一套面向中文读者的 AI 应用交互教程。跟着一张音箱换货单，从看懂模型的一次回答，到用 Node.js 搭建能查制度、调工具、处理失败的售后助手。
 
-**[在线学习](https://ai-explorer-1nw.pages.dev/)** · [六节入门](https://ai-explorer-1nw.pages.dev/start/) · [概念百科](https://ai-explorer-1nw.pages.dev/concepts/) · [系统课程](https://ai-explorer-1nw.pages.dev/courses/) · [实验源码包](https://github.com/eventang2015/ai-explorer/releases/tag/labs-v0.1.0)
+**[在线学习](https://ai-explorer-1nw.pages.dev/)** · [六节入门](https://ai-explorer-1nw.pages.dev/start/) · [概念百科](https://ai-explorer-1nw.pages.dev/concepts/) · [系统课程](https://ai-explorer-1nw.pages.dev/courses/) · [实验源码包](https://github.com/eventang2015/ai-explorer/releases/tag/labs-v0.2.0)
 
 ## 先做一个不用写代码的实验
 
@@ -24,17 +24,21 @@
 | --- | --- | --- |
 | AI 为什么好像记得我？ | [在两段对话间切换](https://ai-explorer-1nw.pages.dev/start/0.03/#memory) | 偏好还在，为什么这次没用上？ |
 | Agent、MCP、Skills、Harness 各管什么？ | [逐步拆解一次回答](https://ai-explorer-1nw.pages.dev/start/0.05/) → [组装助手](https://ai-explorer-1nw.pages.dev/start/0.06/#assembly) | 拔掉 MCP，什么时候仍能查单？ |
+| 为什么检索题全错？ | [复盘 8.12 的真实输出](https://ai-explorer-1nw.pages.dev/experiments/diagnose/) | 候选和消息都有 J41，为什么回答「东仓\|1」得零分？ |
+| 哪些工单来自同一批货？ | [沿 GraphRAG 关系找原文](https://ai-explorer-1nw.pages.dev/experiments/graph/) | 删掉一条错连的边，哪张工单消失了？ |
 | 怎么从零做出这个助手？ | [从第一课开始](https://ai-explorer-1nw.pages.dev/learn/1.01/) → [20 周学习路线](docs/roadmap.md) | 只改一个「不」字，分类结果为什么没变？ |
 
 遇到陌生术语，可以直接点正文中的词，也可以在[站内搜索](https://ai-explorer-1nw.pages.dev/courses/?search)中查课号和概念。另有 [18 组易混概念](https://ai-explorer-1nw.pages.dev/compare/)和[知识图谱](https://ai-explorer-1nw.pages.dev/map/)供对照。
 
 六节导读可以单独体验。九阶段系统课共 170 节，含 70 项网页实验、90 项本机实验和 10 项选修。先手写最小实现，再用同一批输入对照框架。最后用 [12 道设计题](https://ai-explorer-1nw.pages.dev/capstone/)复盘权限、成本与故障恢复。
 
-笔记和进度保存在当前浏览器，换设备前可从[我的学习](https://ai-explorer-1nw.pages.dev/me/)导出。
+每课先做一次预测，跟着实验核对，再答原理题和迁移题。[实验室](https://ai-explorer-1nw.pages.dev/labs/)另有 8 个概念实验，模拟与历史实测分开标明。导读自测与系统课分开计数。复制命令不会计为运行，本机实验由读者自行确认。
+
+笔记、错题和进度保存在当前浏览器，换设备前可从[我的学习](https://ai-explorer-1nw.pages.dev/me/)导出。
 
 ## 在本机跑第一条实验
 
-只想试一课，可以从该课下载独立源码包，按包内说明操作。要运行完整站点或修改课程，准备 Git、Node.js 24.14 或更高版本、pnpm 10，在终端运行以下命令。
+只想试一课，先查[本机实验准备](https://ai-explorer-1nw.pages.dev/prepare/)里的服务和前置产物，再下载单课源码包。包内含实验步骤、测验、源码及课程直接引用的附件。要运行完整站点或修改课程，准备 Git、Node.js 24.14 或更高版本、pnpm 10，在终端运行以下命令。
 
 ```sh
 git clone https://github.com/eventang2015/ai-explorer.git

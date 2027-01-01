@@ -1,7 +1,13 @@
+import { loadSkill } from './skill.ts'
 import { registry, query } from './registry.ts'
 import { questions } from '../04/data.ts'
 import { save } from '../shared/report.ts'
 export default async function run() {
+  for (const input of ['查退款进度', '到货破损想换货', '不换货，想退款']) {
+    const card = await loadSkill(input)
+    console.log(input, card.name, card.description, card.body || '未载入正文')
+  }
+  console.log('以上仅演示按字面加载。下面独立回放已标注的换货工单。')
   const r = registry('A')
   const order = await r.perform(query('order'))
   const policy = await r.perform({ name: 'policy', args: { question: questions[0].text } })

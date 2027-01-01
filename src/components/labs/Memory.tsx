@@ -28,8 +28,8 @@ export default function Memory({ id }: { id: string }) {
             <button
               key={t}
               className="chip"
-              aria-pressed={step === i}
-              disabled={i !== 0 && i !== step + 1}
+              aria-pressed={!other && step === i}
+              disabled={other || (i !== 0 && i !== step + 1)}
               onClick={() => set(i)}
             >
               {t}
@@ -40,14 +40,18 @@ export default function Memory({ id }: { id: string }) {
           <input type="checkbox" checked={other} onChange={() => switchUser(!other)} />{' '}
           改用另一用户发起会话
         </label>
+        {other && <p role="status">B 是只读对照，切回 A 后才能更改偏好或重置。</p>}
         <div className="summary">
-          当前用户 {other ? 'B' : 'A'}　版本 {other ? 0 : step}　{other ? history[0] : history[step]}
+          当前用户 {other ? 'B' : 'A'}　版本 {other ? 0 : step}{'　'}
+          {other ? history[0] : history[step]}
         </div>
         <div>
-          发给模型的偏好　{!other && (step === 1 || step === 2) ? '使用' + history[step] + '通知' : '空'}
+          发给模型的偏好{'　'}
+          {!other && (step === 1 || step === 2) ? '使用' + history[step] + '通知' : '空'}
         </div>
         <p>
-          旧摘要（A，版本 1）　{!other && step === 1 ? '版本匹配，可用' : '作用域或版本不符，不可用'}
+          旧摘要（A，版本 1）{'　'}
+          {!other && step === 1 ? '版本匹配，可用' : '作用域或版本不符，不可用'}
         </p>
       </div>
     )
@@ -123,7 +127,10 @@ export default function Memory({ id }: { id: string }) {
       </label>
       <div className="flex overflow-hidden rounded-xl h-5">
         {pieces.map(([tag, n, bg]) => (
-          <span key={tag} style={{ width: (n / Math.max(total, used)) * 100 + '%', background: bg }} />
+          <span
+            key={tag}
+            style={{ width: (n / Math.max(total, used)) * 100 + '%', background: bg }}
+          />
         ))}
       </div>
       <div className="row">
@@ -134,7 +141,7 @@ export default function Memory({ id }: { id: string }) {
         ))}
       </div>
       <div className="summary">
-        {used} / {total} Token　
+        {used} / {total} Token{'　'}
         {free < 0
           ? '固定项已超预算，停止组装'
           : used > total
@@ -155,7 +162,7 @@ export default function Memory({ id }: { id: string }) {
             <input type="checkbox" checked={keep} onChange={() => update(!keep)} /> 摘要保留订单号
           </label>
           <div>
-            摘要方案　
+            摘要方案{'　'}
             {cutoff === 0
               ? '历史完整，暂不摘要'
               : reduced < 0

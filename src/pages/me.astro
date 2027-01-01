@@ -1,4 +1,5 @@
 ---
+import { quick, introPath } from '../data/quick'
 import Page from '../layouts/Page.astro'
 import { catalog, url } from '../data/course'
 import '../styles/library.css'
@@ -19,14 +20,41 @@ import '../styles/library.css'
       </label>
     </div>
     <p role="status" id="message"></p>
-    <h2 id="progress"></h2>
+    <section class="overview">
+      <div>
+        <h2 id="progress">系统课</h2>
+        <progress max={catalog.length} value="0" aria-label="系统课学习进度"></progress>
+        <p id="mastery"></p>
+        <p class="muted">学完由自己标记。三项自测和实验操作分别记录，本机复现由本人确认。</p>
+        <a id="continue" class="library-link" href="/learn/1.01/">
+          从 1.01 开始 →
+        </a>
+      </div>
+      <div>
+        <h2 id="guide-count">快速入门</h2>
+        <a class="library-link" id="last-guide" href="/start/">
+          从六节导读开始 →
+        </a>
+        {quick.map((q, i) => (
+          <a hidden data-guide={'0.0' + (i + 1)} href={introPath(i + 1)}>
+            {'0.0' + (i + 1)} · {q.kicker} <span></span>
+          </a>
+        ))}
+      </div>
+    </section>
+    <section id="review" hidden>
+      <h2>再试一次</h2>
+      <p class="muted">按最近一次提交列出未通过的练习，重新答对后移出。</p>
+      <div class="row"></div>
+    </section>
+    <h2>我的记录</h2>
     <a href="/courses/" class="library-link">
       前往课程目录 →
     </a>
     {catalog
       .filter((r) => r.ready)
       .map((r) => (
-        <div class="course-row" hidden data-item={r.id}>
+        <div class="course-row" hidden data-item={r.id} data-kind={r.kind}>
           <span>{r.id}</span>
           <div>
             <b>{r.title}</b>
@@ -39,32 +67,99 @@ import '../styles/library.css'
       ))}
   </section>
   <script>
+    import { labels, type Mode } from '../lib/practice'
     import { read, save, type Progress } from '../lib/learn'
     import catalog from '../data/catalog.json'
     const list = document.querySelectorAll<HTMLElement>('[data-item]')
     const message = document.querySelector('#message')!
+    const guides = [...document.querySelectorAll<HTMLAnchorElement>('[data-guide]')]
+    const keys = [...catalog.map((r) => r.id), ...guides.map((g) => g.dataset.guide!)]
+    const modes = Object.keys(labels) as Mode[]
     function render() {
-      let count = 0
+      let count = 0,
+        passed = 0,
+        labs = 0,
+        guidePass = 0,
+        recent = 0,
+        next = ''
+      const review = document.querySelector<HTMLElement>('#review')!
+      const queue = review.querySelector('.row')!
+      queue.replaceChildren()
+      const latest = document.querySelector<HTMLAnchorElement>('#last-guide')!
+      for (const g of guides) {
+        const id = g.dataset.guide!
+        const s = read(id)
+        g.hidden = !s.visited && s.quiz === undefined
+        if (s.quiz) guidePass++
+        g.querySelector('span')!.textContent =
+          s.quiz === undefined ? '已读到这里' : s.quiz ? '自测通过' : '待复习'
+        if ((s.visited ?? 0) > recent) {
+          recent = s.visited!
+          latest.href = g.getAttribute('href')!
+          latest.textContent = '上次导读 · ' + id + ' →'
+        }
+      }
+      document.querySelector('#guide-count')!.textContent =
+        '导读自测 ' + guidePass + ' / ' + guides.length
+      const resume = document.querySelector<HTMLAnchorElement>('#continue')!
       for (const el of list) {
         const s = read(el.dataset.item!)
-        el.hidden = !Object.values(s).some(Boolean)
+        const id = el.dataset.item!
+        const all = modes.every((k) => s[k])
+        if (all) passed++
+        if ((el.dataset.kind === '网页' && s.labs?.length) || s.reproduced) labs++
+        if (!s.done && !next) next = id
+        for (const key of modes)
+          if (s[key] === false) {
+            const a = document.createElement('a')
+            a.href = '/learn/' + id + '/#' + key
+            a.className = 'chip'
+            a.textContent = id + ' · ' + labels[key]
+            queue.append(a)
+          }
+        el.hidden = !Object.values(s).some(Boolean) && !modes.some((k) => s[k] === false)
         if (s.done) count++
         el.querySelector('p')!.textContent = [
           s.done ? '已学完' : '学习中',
-          s.quiz ? '自测通过' : '',
-          s.labs?.length ? '已操作 ' + s.labs.length + ' 个实验' : '',
+          all
+            ? '三项自测通过'
+            : modes
+                .filter((k) => s[k])
+                .map((k) => labels[k] + '通过')
+                .join(' · '),
+          s.reproduced ? '本机已复现（自报）' : '',
+          s.labs?.length && el.dataset.kind !== '网页'
+            ? '旧版操作记录（执行未确认）'
+            : s.labs?.length
+              ? '已操作 ' + s.labs.length + ' 个实验'
+              : '',
         ]
           .filter(Boolean)
           .join(' · ')
         el.querySelectorAll('p')[1].textContent = s.note ?? ''
         el.querySelectorAll('span')[1].textContent = s.star ? '已收藏' : ''
       }
-      document.querySelector('#progress')!.textContent = '已学完 ' + count + ' 课'
+      review.hidden = !queue.children.length
+      document.querySelector('progress')!.value = count
+      document.querySelector('#progress')!.textContent =
+        '系统课已学完 ' + count + ' / ' + catalog.length
+      document.querySelector('#mastery')!.textContent =
+        '三项自测通过 ' + passed + ' 课 · 做过实验 ' + labs + ' 课'
+      let last = ''
+      try {
+        last = localStorage.getItem('ae-last') || ''
+      } catch {}
+      const back = catalog.some((r) => r.id === last) && !read(last).done
+      const id = back ? last : next
+      resume.href = id ? '/learn/' + id + '/' + (back ? '?resume' : '') : '/capstone/'
+      resume.textContent = id
+        ? (back ? '继续学习 ' : '下一节未完成课程 ') + id + ' →'
+        : '进入毕业答辩 →'
     }
     render()
     document.querySelector('#backup')!.addEventListener('click', () => {
       const items = Object.fromEntries(
-        catalog.map((r) => [r.id, read(r.id)]).filter(([, v]) => Object.keys(v).length > 0),
+        keys.map((id) => [id, read(id)]).filter(([, v]) => Object.keys(v).length > 0),
       )
       const a = document.createElement('a')
       a.download = 'ai-explorer-progress.json'
@@ -90,17 +185,17 @@ import '../styles/library.css'
           throw Error()
         const entries = Object.entries<Progress>(backup.items)
         for (const [id, s] of entries) {
-          if (!catalog.some((r) => r.id === id) || !s || typeof s !== 'object' || Array.isArray(s))
-            throw Error()
+          if (!keys.includes(id) || !s || typeof s !== 'object' || Array.isArray(s)) throw Error()
           for (const [k, v] of Object.entries(s)) {
             const ok =
               k === 'labs'
                 ? Array.isArray(v) && v.every((x) => typeof x === 'string')
-                : k === 'scroll'
+                : k === 'scroll' || k === 'visited'
                   ? Number.isFinite(v)
                   : k === 'note'
                     ? typeof v === 'string'
-                    : ['star', 'done', 'quiz'].includes(k) && typeof v === 'boolean'
+                    : ['star', 'done', 'quiz', 'reproduced', 'predict', 'transfer'].includes(k) &&
+                      typeof v === 'boolean'
             if (!ok) throw Error()
           }
         }
@@ -118,3 +213,41 @@ import '../styles/library.css'
     }
   </script>
 </Page>
+<style>
+  .overview {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 18px;
+  }
+  .overview > div {
+    padding: clamp(16px, 3vw, 28px);
+    border-radius: 22px;
+    background: var(--sheet);
+    border: 1px solid var(--line);
+  }
+  .overview h2 {
+    margin: 0 0 8px;
+  }
+  .overview progress {
+    width: 100%;
+    accent-color: var(--blue);
+  }
+  .overview p {
+    margin: 10px 0;
+    font-size: 16px;
+  }
+  [data-guide]:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: space-between;
+    font-size: 15px;
+    margin-top: 10px;
+  }
+  [data-guide] span {
+    color: var(--muted);
+  }
+  #review .row {
+    margin-top: 14px;
+  }
+</style>

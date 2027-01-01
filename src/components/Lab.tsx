@@ -20,7 +20,8 @@ const labs = {
   7: Workflow,
   8: Gateway,
 }
-import { recordLab, save } from '../lib/learn'
+import { labels, type Mode } from '../lib/practice'
+import { recordLab, save, read } from '../lib/learn'
 import { repo, tag, archive, lessonArchive, guide } from '../lib/links'
 export function Lab({
   part,
@@ -51,7 +52,11 @@ export function Lab({
     if (!full) return
     const el = host.current!
     const siblings: HTMLElement[] = []
-    for (let node: HTMLElement | null = el; node && node !== document.body; node = node.parentElement) {
+    for (
+      let node: HTMLElement | null = el;
+      node && node !== document.body;
+      node = node.parentElement
+    ) {
       for (const n of Array.from(node.parentElement!.children))
         if (n !== node && n instanceof HTMLElement && !n.inert) {
           siblings.push(n)
@@ -71,8 +76,9 @@ export function Lab({
       restore.current?.focus({ preventScroll: true })
     }
   }, [full])
+  const [verified, mark] = useState(() => Boolean(read(id).reproduced))
   function tried() {
-    recordLab(id, part)
+    if (!local) recordLab(id, part)
   }
   return (
     <section
@@ -95,7 +101,9 @@ export function Lab({
           {names[part] || title}
         </b>
         <div className="row">
-          {full && <small>{local ? kind + '练习' : id === '1.01' ? '浏览器实算' : '教学实验'}</small>}
+          {full && (
+            <small>{local ? kind + '练习' : id === '1.01' ? '浏览器实算' : '教学实验'}</small>
+          )}
           {!local && (
             <button title="重置实验" aria-label="重置实验" onClick={() => reset((v) => v + 1)}>
               <RotateCcw size={17} />
@@ -149,6 +157,18 @@ export function Lab({
                 复制命令
               </button>
             </div>
+            <div className="row">
+              <button
+                className="chip"
+                aria-pressed={verified}
+                onClick={() => {
+                  if (save(id, { reproduced: !verified })) mark(!verified)
+                }}
+              >
+                {verified ? '已自报复现 · 撤销' : '我已在本地复现'}
+              </button>
+              <small>请核对运行结果后再标记。网页无法检测本机执行情况。</small>
+            </div>
           </div>
         ) : part === 'rules' ? (
           <Rules />
@@ -178,22 +198,35 @@ const intro = [
   },
   {
     q: '两条意图相反的消息被表示成相同数字，怎样让分类器有机会区分它们？',
-    options: ['增加能区分两者的新特征', '重复训练一万次', '换用 GPU'],
+    options: ['加入否定对象这一列', '把两列的顺序一起反过来', '给相同数字统一乘以十'],
     correct: 0,
     why: '增加算力无法找回丢掉的信息，新的特征可能保留否定对象。',
   },
   {
     q: '模型报告用户想退款的置信度是 99%，后端应该怎么做？',
-    options: ['直接退款', '确认意图、授权与订单状态，再决定能否办理', '再问模型一次就执行'],
+    options: ['超过 95% 就提交，事后核对', '先查意图、权限和订单状态', '让第二个模型同意后执行'],
     correct: 1,
     why: '意图判断不能代替权限、退款资格、重复执行和业务状态检查。',
   },
 ]
-export function Quiz({ id, questions = intro }: { id: string; questions?: typeof intro }) {
+export function Quiz({
+  id,
+  questions = intro,
+  mode = 'quiz',
+}: {
+  id: string
+  questions?: typeof intro
+  mode?: Mode
+}) {
+  const [last, result] = useState(() => read(id)[mode])
   const [answers, set] = useState<Record<number, number>>({})
   const [sent, submit] = useState(false)
   return (
-    <div className="quiz stack">
+    <div className={'challenge stack ' + (mode === 'quiz' ? 'quiz' : mode)}>
+      <div className="row">
+        <strong>{labels[mode]}</strong>
+        {last !== undefined && <small>上次提交 · {last ? '通过' : '待复习'}</small>}
+      </div>
       {questions.map(({ q, options, correct, why }, i) => (
         <fieldset className="stack" key={i}>
           <legend>{q}</legend>
@@ -201,7 +234,7 @@ export function Quiz({ id, questions = intro }: { id: string; questions?: typeof
             <label key={j}>
               <input
                 type="radio"
-                name={id + '-' + i}
+                name={id + '-' + mode + '-' + i}
                 checked={answers[i] === j}
                 onChange={() => {
                   set({ ...answers, [i]: j })
@@ -223,10 +256,11 @@ export function Quiz({ id, questions = intro }: { id: string; questions?: typeof
         disabled={Object.keys(answers).length !== questions.length}
         onClick={() => {
           submit(true)
-          save(id, { quiz: questions.every((q, i) => answers[i] === q.correct) })
+          const ok = questions.every((q, i) => answers[i] === q.correct)
+          if (save(id, { [mode]: ok })) result(ok)
         }}
       >
-        提交答案
+        {mode === 'predict' ? '验证预测' : mode === 'transfer' ? '核对新场景' : '提交答案'}
       </button>
     </div>
   )

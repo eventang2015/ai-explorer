@@ -158,7 +158,7 @@ export async function mountGloss() {
   for (const p of document.querySelectorAll<HTMLElement>(
     'article.prose p,article.prose li,[data-explain] p',
   )) {
-    if (p.closest('a,button,code,pre,section[id^=lab-],.quiz,.boxlab,table')) continue
+    if (p.closest('a,button,code,pre,section[id^=lab-],.challenge,.boxlab,table')) continue
     const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT)
     const leaves: Text[] = []
     while (walker.nextNode()) leaves.push(walker.currentNode as Text)

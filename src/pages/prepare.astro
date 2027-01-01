@@ -1,0 +1,137 @@
+---
+import Page from '../layouts/Page.astro'
+import { catalog, stages, url, courseTitle } from '../data/course'
+import { guide, lessonArchive } from '../lib/links'
+import { prepare } from '../lib/preparation'
+import '../styles/guide.css'
+---
+
+<Page title="本机实验准备" active="实验室">
+  <div class="guide story">
+    <a class="text-link" href="/labs/">
+      ← 回实验室
+    </a>
+    <h1>本机实验从哪里开始？</h1>
+    <p class="deck">
+      先看脚本会调用什么，再决定是否需要模型。只想用浏览器动手，可以直接试{' '}
+      <a class="source-link" href="/learn/3.04/">
+        3.04 记忆隔离
+      </a>
+      。
+    </p>
+    <h2>第一次运行</h2>
+    <ol>
+      <li>
+        安装 Node.js 24.14 或更高版本与 pnpm 10。用 <code>node -v</code> 和 <code>pnpm -v</code>{' '}
+        检查。
+      </li>
+      <li>
+        从下方下载一份实验包，解压，在含 <code>package.json</code> 的目录打开终端。运行{' '}
+        <code>pnpm install --frozen-lockfile</code>。首次安装通常需要联网。
+      </li>
+      <li>
+        按本课说明启动所需服务。只有标明本地模型的步骤才需推理。模型文件不在 ZIP
+        里，先复用已有服务。跨课步骤要在同一目录依次运行，保留 <code>runs/</code>。
+      </li>
+    </ol>
+    <p>
+      无需付费 API。云端选择默认关闭。想先验证环境，下载{' '}
+      <a class="source-link" href="#p2.13">
+        2.13
+      </a>
+      ，检查是否得到四种请求状态，再试{' '}
+      <a class="source-link" href="#p3.10">
+        3.10
+      </a>{' '}
+      的 SQLite 偏好。
+    </p>
+    <nav class="g-links" aria-label="按阶段准备">
+      {stages.map((s, i) => (
+        <a href={'#stage' + i}>
+          {i + 1} {s}
+        </a>
+      ))}
+    </nav>
+    {stages.map((s, i) => (
+      <section id={'stage' + i}>
+        <h2>
+          {i + 1}　{s}
+        </h2>
+        {catalog
+          .filter((r) => r.kind !== '网页' && r.stage === i + 1)
+          .map(({ id, kind, title }) => {
+            const { mode, before, note, optional, extraOnly } = prepare(id, kind)
+            return (
+              <article id={'p' + id}>
+                <small>
+                  {mode}
+                  {optional ? ' · 云端选做' : ''}
+                </small>
+                <h3>
+                  {id}　{title}
+                </h3>
+                {note && <p>{note}</p>}
+                {before.length > 0 && (
+                  <div>
+                    {extraOnly ? '仅扩展对比需要　' : '准备步骤　'}
+                    {before.map((n) => (
+                      <a class="text-link" href={url(n)}>
+                        {n} {courseTitle(n)} →{' '}
+                      </a>
+                    ))}
+                  </div>
+                )}
+                {extraOnly && (
+                  <details>
+                    <summary>准备对比数据（需要本地模型）</summary>
+                    <pre>{before.map(n=>'pnpm lab '+n).join('\n')}</pre>
+                  </details>
+                )}
+                <pre>{[...(extraOnly?[]:before),id].map(n=>'pnpm lab '+n).join('\n')}</pre>
+                <div class="g-links">
+                  <a class="accent" href={url(id)}>
+                    读课程
+                  </a>
+                  <a href={guide(id)}>环境说明 ↗</a>
+                  <a href={lessonArchive(id)}>下载本课包 ↓</a>
+                </div>
+              </article>
+            )
+          })}
+      </section>
+    ))}
+  </div>
+</Page>
+<style>
+  article {
+    margin: 16px 0;
+    padding: clamp(18px, 3vw, 30px);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--sheet);
+  }
+  article:target {
+    border-color: var(--blue);
+  }
+  h3 {
+    font-weight: 700;
+    font-size: 1.25rem;
+  }
+  small {
+    color: var(--blue);
+  }
+  ol {
+    list-style: decimal;
+    padding-left: 1.3em;
+  }
+  li {
+    margin: 12px 0;
+  }
+  pre {
+    margin: 16px 0;
+    background: var(--soft);
+    padding: 14px;
+    border-radius: 12px;
+    font-size: 16px;
+  }
+</style>

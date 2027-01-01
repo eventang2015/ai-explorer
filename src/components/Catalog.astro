@@ -1,4 +1,6 @@
 ---
+import { workshops, workshopPath } from '../data/workshops'
+import { prepare } from '../lib/preparation'
 import { catalog, stages, url } from '../data/course'
 import { ArrowUpRight } from 'lucide-react'
 import { words, names, detail } from '../data/guide'
@@ -13,6 +15,12 @@ const entries = [
     title: w.name + ' · ' + w.en,
     href: detail(w.id),
     keys: names(w.id),
+  })),
+  ...workshops.map((d) => ({
+    label: '实验',
+    title: d.name,
+    href: workshopPath(d.id),
+    keys: d.terms.flatMap(names),
   })),
   ...quick.map((q, i) => ({
     label: '导读',
@@ -46,10 +54,25 @@ const entries = [
       <a class="chip" href="/start/0.06/#assembly">
         组装 AI 助手
       </a>
+      <a class="chip" href="/prepare/">
+        本机实验准备
+      </a>
       <a class="chip" href="/concepts/">
         概念百科
       </a>
     </div>
+    {labs && (
+      <section class="short-labs">
+        <h2>概念实验 · 无需安装</h2>
+        <div>
+          {workshops.map((d) => (
+            <a class="library-link" href={workshopPath(d.id)}>
+              {d.name} →
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
     <a class="library-link" href="/capstone/">
       毕业答辩 · 12 道系统设计题与评分表 →
     </a>
@@ -81,7 +104,12 @@ const entries = [
   <p class="muted" id="matches" role="status"></p>
   <div class="more-results" hidden>
     {entries.map((e) => (
-      <a href={e.href} data-type={e.label} data-keys={[e.title, ...e.keys].join(' ').toLowerCase()}>
+      <a
+        href={e.href}
+        data-type={e.label}
+        data-exact={e.keys.join('|').toLowerCase()}
+        data-keys={[e.title, ...e.keys].join(' ').toLowerCase()}
+      >
         <small>{e.label}</small>
         {e.title}
       </a>
@@ -106,11 +134,28 @@ const entries = [
       {catalog
         .filter((x) => x.stage === i + 1)
         .map((row) => (
-          <div class="course-row" data-available={row.ready ? 'yes' : 'no'} data-kind={row.kind}>
+          <div
+            class="course-row"
+            data-available={row.ready ? 'yes' : 'no'}
+            data-kind={row.kind}
+            data-aliases={words
+              .filter((w) => w.lesson === row.id)
+              .flatMap((w) => names(w.id))
+              .join(' ')
+              .toLowerCase()}
+          >
             <span>{row.id}</span>
             <div>
               <b>{row.title}</b>
               <p>{row.goal}</p>
+              <p class="environment">
+                {prepare(row.id, row.kind).mode}
+                {prepare(row.id, row.kind).before.length > 0 &&
+                  (prepare(row.id, row.kind).extraOnly
+                    ? ' · 扩展对比需报告'
+                    : ' · 前置产物见准备页')}
+                {prepare(row.id, row.kind).optional && ' · 云端选做'}
+              </p>
             </div>
             <span>{row.kind}</span>
             {row.ready ? (
@@ -137,21 +182,35 @@ const entries = [
   const chapters = document.querySelectorAll<HTMLElement>('.chapter')
   const tiles = document.querySelectorAll<HTMLAnchorElement>('.shortcuts a')
   function applyFilters(expanded = false) {
-    const q = filter.value.trim().toLowerCase()
+    const q = filter.value
+      .trim()
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[?？]+$/, '')
+      .trim()
+      .replace(/^什么是\s*(?=\S)/, '')
+      .replace(/是什么$/, '')
+      .trim()
     const results = q && !kind.value ? items.filter((a) => a.dataset.keys!.includes(q)) : []
+    const exact = (a: HTMLAnchorElement) =>
+      Number(a.dataset.type === '概念' && a.dataset.exact?.split('|').includes(q))
+    results.sort((a, b) => exact(b) - exact(a))
+    for (const result of results) extra.insertBefore(result, showAll)
     extra.hidden = results.length === 0
     for (const item of items) item.hidden = true
     // 首屏给每类结果留位置，避免相近词条把导读和辨析挤到折叠区。
     const preview = new Set(
-      ['概念', '导读', '辨析'].flatMap((label) =>
-        results.filter((a) => a.dataset.type === label).slice(0, 2),
+      ['概念', '实验', '导读', '辨析'].flatMap((label) =>
+        results
+          .filter((a) => a.dataset.type === label)
+          .slice(0, 2),
       ),
     )
     for (const item of results) {
       if (preview.size < 6) preview.add(item)
       item.hidden = !expanded && !preview.has(item)
     }
-    showAll.hidden = results.length <= 6
+    showAll.hidden = results.length === preview.size
     showAll.textContent = expanded
       ? '收起相关内容'
       : '再看 ' + (results.length - preview.size) + ' 条相关内容'
@@ -163,7 +222,7 @@ const entries = [
       for (const el of chapter.querySelectorAll<HTMLElement>('.course-row')) {
         el.hidden =
           (!!kind.value && kind.value !== el.dataset.kind) ||
-          !el.textContent?.toLowerCase().includes(q)
+          !(el.textContent + ' ' + el.dataset.aliases).toLowerCase().includes(q)
         if (!el.hidden) {
           visible = true
           count++
@@ -174,7 +233,7 @@ const entries = [
     })
     summary.textContent = reset.hidden
       ? ''
-      : (kind.value ? '仅筛选系统课' : '导读、概念与辨析 ' + results.length + ' 条') +
+      : (kind.value ? '仅筛选系统课' : '导读、概念、实验与辨析 ' + results.length + ' 条') +
         ' · 系统课 ' +
         count +
         ' 节'
@@ -192,11 +251,28 @@ const entries = [
   if (new URLSearchParams(location.search).has('search')) {
     document.querySelector<HTMLElement>('#catalog-intro')!.hidden = true
     document.querySelector('h1')!.textContent = '站内搜索'
-    document.querySelector('.paper .eyebrow')!.textContent = '导读 · 概念 · 辨析 · 系统课'
+    document.querySelector('.paper .eyebrow')!.textContent = '导读 · 概念 · 实验 · 辨析 · 系统课'
     filter.focus()
   }
 </script>
 <style>
+  .environment {
+    font-size: 14px;
+    color: var(--blue);
+  }
+  .short-labs > div {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+    margin-bottom: 22px;
+  }
+  .short-labs a {
+    padding: 14px;
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    font-size: 16px;
+  }
   .more-results:not([hidden]) {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 305px), 1fr));

@@ -1,9 +1,11 @@
 ---
+import { prepare, mentioned } from '../../lib/preparation'
+import { workshops, workshopPath } from '../../data/workshops'
 import Page from '../../layouts/Page.astro'
 import Reader from '../../components/Reader'
 import Gloss from '../../components/Gloss.astro'
 import { catalog, stages, url, courseTitle } from '../../data/course'
-import {byId} from '../../data/concepts'
+import { byId } from '../../data/concepts'
 import { BookOpen, Bookmark, NotebookPen, ChevronsLeft, ArrowLeft, ArrowRight } from 'lucide-react'
 import '../../styles/reader.css'
 export function getStaticPaths() {
@@ -16,14 +18,27 @@ export function getStaticPaths() {
 }
 const { row, prev, next } = Astro.props
 const { id, stage } = row
-const term=byId.get(id)
-const earlier=catalog.filter(r=>r.id<id && r.kind!=='选修')
-const suggested=term?term[4]:earlier.length?[earlier.at(-1)!.id]:[]
-const prereq=suggested.map(key=>({key,name:byId.get(key)?.[1]||courseTitle(key)}))
-const text=import.meta.glob('../../content/lessons/*.mdx',{query:'?raw',import:'default'})
-const raw=await text['../../content/lessons/'+id+'.mdx']() as string
-const estimate=raw.match(/预计\s*([\d～~—–-]+)\s*分钟/)?.[1]??
- (id==='1.01'?'20':row.kind==='网页'?'15–25':row.kind==='选修'?'30–60':'25–40')
+const sets = import.meta.glob<Record<string, string[][]>>('../../data/practice/*.json', {
+  eager: true,
+  import: 'default',
+})
+const practice = Object.values(sets).find((set) => set[id])?.[id]
+if (practice?.length !== 2) throw Error('缺少预测或迁移题 ' + id)
+const term = byId.get(id)
+const earlier = catalog.filter((r) => r.id < id && r.kind !== '选修')
+const suggested = term ? term[4] : earlier.length ? [earlier.at(-1)!.id] : []
+
+const text = import.meta.glob('../../content/lessons/*.mdx', { query: '?raw', import: 'default' })
+const raw = (await text['../../content/lessons/' + id + '.mdx']()) as string
+const named = mentioned(raw).filter((n) => n !== id && courseTitle(n))
+const prereq = (named.length ? named : suggested).map((key) => ({
+  key,
+  name: byId.get(key)?.[1] || courseTitle(key),
+}))
+const prep = prepare(id, row.kind)
+const estimate =
+  raw.match(/预计\s*([\d～~—–-]+)\s*分钟/)?.[1] ??
+  (id === '1.01' ? '20' : row.kind === '网页' ? '15–25' : row.kind === '选修' ? '30–60' : '25–40')
 const lessons = import.meta.glob('../../content/lessons/*.mdx')
 const { Content, getHeadings } = (await lessons['../../content/lessons/' + id + '.mdx']()) as any
 const headings = getHeadings().filter((h: any) => h.depth === 2)
@@ -45,7 +60,13 @@ const parts = id === '1.01' ? ['规则分类器', '特征向量', '训练分类�
 ---
 
 <Page title={id + ' ' + courseTitle(id)} active="系统课程" kind="reader">
-  <div class="columns" data-id={id} data-kind={row.kind} data-name={row.title}>
+  <div
+    class="columns"
+    data-practice={JSON.stringify(practice)}
+    data-id={id}
+    data-kind={row.kind}
+    data-name={row.title}
+  >
     <aside class="shelf glass">
       <button class="rail-heading" aria-expanded="true" id="collapse">
         <BookOpen size={21} />
@@ -85,18 +106,59 @@ const parts = id === '1.01' ? ['规则分类器', '特征向量', '训练分类�
       </div>
       <h1>{courseTitle(id)}</h1>
       <div class="tagline">
-        {row.kind}实验　·　预计 {estimate} 分钟{row.kind!=='网页'&&'（环境准备与推理另计）'}　·　{id==='1.01'?'3 次动手练习':row.goal}
+        {prep.mode}　·　预计 {estimate} 分钟{row.kind !== '网页' && '（环境准备与推理另计）'}　·　
+        {id === '1.01' ? '3 次动手练习' : row.goal}
       </div>
       <div class="prereqs row">
-        {prereq.length>0?<><span>建议先读</span>{prereq.map(({key,name})=><a href={url(key)}>{key} {name}</a>)}</>:<span>可以直接开始</span>}
-        {term&&<a href={'/map/#c'+id}>查看概念关系 ↗</a>}
+        {prereq.length > 0 ? (
+          <>
+            <span>建议先读</span>
+            {prereq.map(({ key, name }) => (
+              <a href={url(key)}>
+                {key} {name}
+              </a>
+            ))}
+          </>
+        ) : (
+          <span>可以直接开始</span>
+        )}
+        {term && <a href={'/map/#c' + id}>查看概念关系 ↗</a>}
         <a href="/concepts/">查概念 ↗</a>
+        {workshops
+          .filter((d) => d.lessons.includes(id))
+          .map((d) => (
+            <a href={workshopPath(d.id)}>网页实验 · {d.name} →</a>
+          ))}
+        {['3.04', '3.08', '3.10'].includes(id) && (
+          <a href="/start/0.03/#memory">导读 · 对比两种记忆</a>
+        )}
+        {['5.01', '5.05'].includes(id) && <a href="/start/0.04/#evidence">导读 · 核对条款版本</a>}
       </div>
+      {row.kind !== '网页' && (
+        <div class="prereqs row">
+          <a href={'/prepare/#p' + id}>本课环境与步骤 ↗</a>
+          {prep.before.map((n) => (
+            <a href={url(n)}>
+              {prep.extraOnly ? '对比选做' : '准备'} {n} · {courseTitle(n)}
+            </a>
+          ))}
+          {prep.note && <span>{prep.note}</span>}
+          {prep.optional && <span>云端比较为选做，默认不外发。</span>}
+        </div>
+      )}
       <details class="mobile-toc">
         <summary>本页目录</summary>
         <nav aria-label="本页目录">
-          {headings.map((h:any,i:number)=><a href={'#'+h.slug}>{id==='1.01'?labels[i]:h.text}</a>)}
-          {parts.map((name,i)=><a href={'#lab-'+(i+1)}>实验 {i+1}　{name}</a>)}
+          {headings.map((h: any, i: number) => (
+            <a href={'#' + h.slug}>{id === '1.01' ? labels[i] : h.text}</a>
+          ))}
+          {parts.map((name, i) => (
+            <a href={'#lab-' + (i + 1)}>
+              实验 {i + 1}　{name}
+            </a>
+          ))}
+          <a href="#predict">实验预测</a>
+          <a href="#transfer">换个场景</a>
           <a href="#notes">我的实验笔记</a>
         </nav>
       </details>
@@ -108,13 +170,14 @@ const parts = id === '1.01' ? ['规则分类器', '特征向量', '训练分类�
           <NotebookPen size={20} /> 我的实验笔记
         </h3>
         <textarea
+          disabled
           placeholder="我的预判是什么？哪一个结果改变了我的看法？"
           aria-label="个人笔记"
           rows={4}
         ></textarea>
         <div class="row">
-          <span class="muted" id="save-message">
-            仅保存在本浏览器
+          <span class="muted" id="save-message" role="status">
+            正在读取笔记，加载后可编辑
           </span>
           <button class="chip save-star">
             <Bookmark size={16} /> 收藏本课
@@ -168,5 +231,5 @@ const parts = id === '1.01' ? ['规则分类器', '特征向量', '训练分类�
     </aside>
   </div>
   <Reader client:only="react" />
-  <Gloss/>
+  <Gloss />
 </Page>

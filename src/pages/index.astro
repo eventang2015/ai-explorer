@@ -20,12 +20,11 @@ import { short } from '../data/course'
       </p>
       <div class="actions">
         <a class="btn primary" id="start" href="/learn/1.01/">
-          <span>试试第一课</span>
+          <span>1.01 分类实验</span>
           <ArrowRight />
         </a>
-        <a class="btn glass" href="/labs/">
-          <FlaskConical size={21} />
-          浏览实验
+        <a class="btn glass" href="/start/">
+          从零认识 AI
         </a>
       </div>
     </div>
@@ -44,9 +43,21 @@ import { short } from '../data/course'
         </a>
       ))}
     </div>
+    <a class="next-read" href="/labs/">
+      <span>
+        <FlaskConical size={19} /> 实验室
+      </span>
+      <span>
+        浏览实验 <ArrowRight size={18} />
+      </span>
+    </a>
     <a class="next-read prelude" href="/start/">
-      <span><strong>导读</strong> 用六个问题认识 AI 助手</span>
-      <span>快速入门 <ArrowRight size={18}/></span>
+      <span>
+        <strong>导读</strong> 用六个问题认识 AI 助手
+      </span>
+      <span>
+        快速入门 <ArrowRight size={18} />
+      </span>
     </a>
     <a class="next-read" href="/learn/1.01/">
       <span>

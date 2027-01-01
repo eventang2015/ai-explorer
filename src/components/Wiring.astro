@@ -29,13 +29,18 @@ const ids = [...new Set(relations.flatMap(([a, b]) => [a, b]))]
     {relations.map(([from, to, type, explain]) => (
       <article data-from={from} data-to={to} data-type={type}>
         <div class="edge-pair">
-          <a href={detail(from)}>{word(from).name}</a>
+          <a href={detail(from)}>{from === 'knn' ? '全量精确扫描' : word(from).name}</a>
           <span>
             {type === '替代' ? '↔' : type === '调用' ? '┄→' : '⟶'} {type}
           </span>
           <a href={detail(to)}>{word(to).name}</a>
         </div>
         <p>{explain}。</p>
+        {from === 'knn' && (
+          <a class="text-link" href="/experiments/neighbors/">
+            同一个 KNN 目标，比较两种搜索 →
+          </a>
+        )}
       </article>
     ))}
   </div>

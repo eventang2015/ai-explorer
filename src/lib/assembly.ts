@@ -1,3 +1,4 @@
+import { photos, refund } from './store-terms.ts'
 export const pieces = {
   llm: 'LLM · 组织语言',
   rag: 'RAG · 查制度',
@@ -45,8 +46,8 @@ export const full: Setup = {
 export type Options = { task: Case; allowed: boolean; confirmed: boolean; budget: number }
 export const initial: Options = { task: 'submit', allowed: true, confirmed: false, budget: 3 }
 const documents = [
-  { id: 'S10-P@2', terms: ['S10', '换货', '破损', '拍'], fact: '须拍机身破损处和外箱面单。' },
-  { id: 'S10-T@1', terms: ['S10', '退款', '到账'], fact: '退款退回原支付渠道。' },
+  { ...photos, terms: ['S10', '换货', '破损', '拍'] },
+  { ...refund, terms: ['S10', '退款'] },
 ]
 export function assemble(s: Setup, o: Options) {
   const msg = samples[o.task]
