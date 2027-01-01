@@ -1,0 +1,132 @@
+---
+import { word, detail, relations } from '../data/guide'
+const ids = [...new Set(relations.flatMap(([a, b]) => [a, b]))]
+---
+
+<section id="wiring" class="wiring">
+  <h2>放到应用里，它们怎么合作？</h2>
+  <p class="muted">
+    这是一种可选的售后设计。实线指向组成部分，虚线指向调用对象，双向箭头表示在给定条件下可以换做法。
+  </p>
+  <div class="g-buttons">
+    {['全部', '组成', '调用', '替代'].map((v, i) => (
+      <button data-edge={v} aria-pressed={i === 0}>
+        {v}
+      </button>
+    ))}
+    <label>
+      聚焦组件　
+      <select class="field" id="part">
+        <option value="">全部组件</option>
+        {ids.map((id) => (
+          <option value={id}>{word(id).name}</option>
+        ))}
+      </select>
+    </label>
+  </div>
+  <p id="edgeCount" class="fine" role="status"></p>
+  <div class="edge-list">
+    {relations.map(([from, to, type, explain]) => (
+      <article data-from={from} data-to={to} data-type={type}>
+        <div class="edge-pair">
+          <a href={detail(from)}>{word(from).name}</a>
+          <span>
+            {type === '替代' ? '↔' : type === '调用' ? '┄→' : '⟶'} {type}
+          </span>
+          <a href={detail(to)}>{word(to).name}</a>
+        </div>
+        <p>{explain}。</p>
+      </article>
+    ))}
+  </div>
+  <div class="g-links">
+    <a href="/start/0.06/#assembly">组装助手，拆掉一个组件 →</a>
+    <a href="/compare/">辨析相似概念 →</a>
+  </div>
+</section>
+<style>
+  .wiring {
+    margin: 34px 0;
+    scroll-margin: 100px;
+  }
+  .wiring .field {
+    max-width: 100%;
+    width: auto;
+    font-size: 15px;
+  }
+  .edge-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 292px), 1fr));
+    gap: 14px;
+  }
+  .edge-list article {
+    padding: 16px;
+    border-radius: 16px;
+    background: var(--soft);
+  }
+  .edge-pair {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 6px;
+    align-items: center;
+    font-size: 15px;
+  }
+  .edge-pair a {
+    font-weight: 700;
+    color: var(--blue);
+  }
+  .edge-pair a:last-child {
+    text-align: right;
+  }
+  .edge-pair span {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .edge-list p {
+    margin: 14px 0 0;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+</style>
+<script>
+  const part = document.querySelector<HTMLSelectElement>('#part')!
+  const edgeButtons = document.querySelectorAll<HTMLButtonElement>('[data-edge]')
+  const edges = document.querySelectorAll<HTMLElement>('[data-from]')
+  let type = '全部'
+  function renderEdges(sync = true) {
+    let n = 0
+    for (const item of edges) {
+      item.hidden =
+        (type !== '全部' && type !== item.dataset.type) ||
+        !!(part.value && ![item.dataset.from, item.dataset.to].includes(part.value))
+      if (!item.hidden) n++
+    }
+    for (const b of edgeButtons) b.setAttribute('aria-pressed', String(b.dataset.edge === type))
+    document.querySelector('#edgeCount')!.textContent = n
+      ? '显示 ' + n + ' 条关系，点击名称可查看解释。'
+      : '这里没有这种关系。试试「全部」或换一个组件。'
+    if (sync) {
+      const u = new URL(location.href)
+      if (part.value) u.searchParams.set('part', part.value)
+      else u.searchParams.delete('part')
+      if (type !== '全部') u.searchParams.set('edge', type)
+      else u.searchParams.delete('edge')
+      u.hash = 'wiring'
+      history.replaceState(null, '', u)
+    }
+  }
+  const params = new URLSearchParams(location.search)
+  part.value = params.get('part') || ''
+  if (!part.value) part.value = ''
+  if (Array.from(edgeButtons).some((b) => b.dataset.edge === params.get('edge')))
+    type = params.get('edge')!
+  edgeButtons.forEach(
+    (b) =>
+      (b.onclick = () => {
+        type = b.dataset.edge!
+        renderEdges()
+      }),
+  )
+  part.onchange = () => renderEdges()
+  renderEdges(false)
+</script>

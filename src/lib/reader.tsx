@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { Lab, Quiz } from '../components/Lab'
 import { save, read } from './learn'
+import { mountGloss } from './gloss'
 const col = document.querySelector<HTMLElement>('.columns')!
 const id = col.dataset.id!
 try {
@@ -51,6 +52,7 @@ if (quizTitle) {
   }
   if (host.isConnected) createRoot(host).render(<Quiz id={id} questions={questions} />)
 }
+void mountGloss()
 const input = document.querySelector<HTMLTextAreaElement>('#notes textarea')!
 input.value = read(id).note || ''
 input.oninput = () => {

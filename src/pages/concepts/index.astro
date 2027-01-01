@@ -1,0 +1,114 @@
+---
+import Page from '../../layouts/Page.astro'
+import { words, categories, names, featured, detail } from '../../data/guide'
+import { Search, ArrowUpRight } from 'lucide-react'
+import '../../styles/guide.css'
+---
+
+<Page title="概念百科" active="概念百科">
+  <div class="guide">
+    <p class="eyeline">8 个主题　/　{words.length} 个概念</p>
+    <h1>AI 概念百科</h1>
+    <p class="deck">
+      从一张音箱换货单理解术语。先读一句解释，点开看它怎样工作、哪里会出错，再用一道题验证。
+    </p>
+    <div class="g-links">
+      <a href="/start/">第一次来？先看六节入门 →</a>
+      <a href="/compare/">概念辨析 ↗</a>
+      <a href="/map/#wiring">组件怎样协作 ↗</a>
+    </div>
+    <div class="search-box">
+      <Search size={21} />
+      <input
+        id="query"
+        type="search"
+        placeholder="搜索中英文、缩写或课号，如 Harness、长期记忆"
+        aria-label="搜索百科"
+      />
+      <span id="count" role="status">
+        {words.length} 项
+      </span>
+    </div>
+    <div class="g-buttons" id="categories">
+      {['全部', '常用', ...categories].map((v, i) => (
+        <button data-category={i - 2} aria-pressed={i === 0}>
+          {v}
+        </button>
+      ))}
+    </div>
+    <div id="no-words" hidden>
+      没有找到匹配项。<button>清空搜索与筛选</button>
+    </div>
+    <div class="g-index dictionary">
+      {[...words]
+        .sort((a, b) => Number(featured.includes(b.id)) - Number(featured.includes(a.id)))
+        .map((w) => (
+          <a
+            data-key={w.id}
+            data-group={w.group}
+            data-featured={featured.includes(w.id) ? 'yes' : 'no'}
+            data-names={[...names(w.id), w.lesson].join(' ').toLowerCase()}
+            href={detail(w.id)}
+          >
+            <small>
+              {categories[w.group]}　·　{w.lesson}
+            </small>
+            <h2>
+              {w.name} <ArrowUpRight size={18} />
+            </h2>
+            <strong>{w.en}</strong>
+            <p>{w.brief}</p>
+          </a>
+        ))}
+    </div>
+  </div>
+</Page>
+<script>
+  const field = document.querySelector<HTMLInputElement>('#query')!
+  const groups = document.querySelectorAll<HTMLButtonElement>('[data-category]')
+  const terms = document.querySelectorAll<HTMLElement>('[data-names]')
+  let group = -2
+  function apply(sync = true) {
+    const q = field.value.trim().toLowerCase()
+    let n = 0
+    for (const t of terms) {
+      const match =
+        group === -2 ||
+        (group === -1 ? t.dataset.featured === 'yes' : Number(t.dataset.group) === group)
+      t.hidden = !(match && t.dataset.names!.includes(q))
+      if (!t.hidden) n++
+    }
+    groups.forEach((b) =>
+      b.setAttribute('aria-pressed', String(Number(b.dataset.category) === group)),
+    )
+    document.getElementById('count')!.textContent = n + ' 项'
+    document.getElementById('no-words')!.hidden = n > 0
+    if (sync) {
+      const u = new URL(location.href)
+      if (q) u.searchParams.set('q', field.value)
+      else u.searchParams.delete('q')
+      if (group !== -2) u.searchParams.set('g', String(group))
+      else u.searchParams.delete('g')
+      history.replaceState(null, '', u)
+    }
+  }
+  const params = new URLSearchParams(location.search)
+  field.value = params.get('q') || ''
+  if (Array.from(groups).some((b) => b.dataset.category === params.get('g')))
+    group = Number(params.get('g'))
+  field.oninput = () => apply()
+  groups.forEach(
+    (b) =>
+      (b.onclick = () => {
+        group = Number(b.dataset.category)
+        apply()
+      }),
+  )
+  document.querySelector<HTMLButtonElement>('#no-words button')!.onclick = () => {
+    group = -2
+    field.value = ''
+    apply()
+    field.focus()
+  }
+  apply(false)
+</script>

@@ -1,0 +1,10 @@
+---
+import { word, detail } from '../data/guide'
+const { tags } = Astro.props as { tags: string[] }
+---
+
+<div class="g-links">
+  {tags.map((t) => (
+    <a href={detail(t)}>{word(t).name} ↗</a>
+  ))}
+</div>

@@ -1,0 +1,46 @@
+---
+const { steps } = Astro.props as { steps: string[] }
+---
+
+<div class="walk">
+  <ol aria-live="polite">
+    {steps.map((s, i) => (
+      <li>
+        <b>{i + 1}</b>
+        <span>{s}</span>
+      </li>
+    ))}
+  </ol>
+  <div class="g-buttons">
+    <button type="button">分步看</button>
+    <button type="button" hidden>
+      上一步
+    </button>
+    <button type="button" hidden>
+      下一步
+    </button>
+    <output aria-live="polite"></output>
+  </div>
+</div>
+<script>
+  for (const root of document.querySelectorAll('.walk')) {
+    const rows = root.querySelectorAll('li')
+    const [toggle, prev, next] = root.querySelectorAll('button')
+    let index = -1
+    function show(n: number) {
+      index = n
+      rows.forEach((li, i) => {
+        li.hidden = n >= 0 && i > n
+        li.toggleAttribute('data-active', i === n)
+      })
+      toggle.textContent = n < 0 ? '分步看' : '看全部'
+      prev.hidden = next.hidden = n < 0
+      prev.disabled = n <= 0
+      next.textContent = n === rows.length - 1 ? '重播' : '下一步'
+      root.querySelector('output')!.textContent = n < 0 ? '' : n + 1 + ' / ' + rows.length
+    }
+    toggle.onclick = () => show(index < 0 ? 0 : -1)
+    prev.onclick = () => show(index - 1)
+    next.onclick = () => show((index + 1) % rows.length)
+  }
+</script>

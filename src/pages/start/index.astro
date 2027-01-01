@@ -1,0 +1,39 @@
+---
+import Page from '../../layouts/Page.astro'
+import { quick, introPath } from '../../data/quick'
+import { ArrowUpRight } from 'lucide-react'
+import '../../styles/guide.css'
+---
+
+<Page title="快速入门" active="快速入门">
+  <div class="guide">
+    <p class="eyeline">第零阶段　/　6 节入门 · 无需编程</p>
+    <h1>从一句「帮我换货」开始</h1>
+    <p class="deck">
+      模型会说，助手会查，谁能真正办成一件事？沿着同一张音箱工单，先看全貌，再自己拆掉一个部件试试。
+    </p>
+    <div class="g-links">
+      <a class="accent" href={introPath(1)}>
+        从头开始 →
+      </a>
+      <a href="/start/0.03/#memory">试试记忆实验</a>
+      <a href="/start/0.06/#assembly">直接组装助手</a>
+    </div>
+    <div class="g-index">
+      {quick.map((q, i) => (
+        <a href={introPath(i + 1)}>
+          <span class="eyeline">
+            0.0{i + 1}　{q.kicker}
+          </span>
+          <h2>
+            {q.title} <ArrowUpRight size={19} />
+          </h2>
+          <p>{q.hook}</p>
+        </a>
+      ))}
+    </div>
+    <p class="fine">
+      这六节是可选导读，独立于原有九阶段课程。做完后可继续 <a href="/learn/1.01/">第 1.01 课</a>。
+    </p>
+  </div>
+</Page>

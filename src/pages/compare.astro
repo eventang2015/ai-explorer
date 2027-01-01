@@ -1,0 +1,47 @@
+---
+import Page from '../layouts/Page.astro'
+import { contrasts } from '../data/contrasts'
+import TopicLinks from '../components/TopicLinks.astro'
+import '../styles/guide.css'
+---
+
+<Page title="概念辨析" active="概念百科">
+  <div class="guide story">
+    <a class="eyeline" href="/concepts/">
+      ← 概念百科
+    </a>
+    <h1>相似的词，差在哪一步？</h1>
+    <p class="deck">
+      用 {contrasts.length} 组对照看同一个任务。只改一个条件，先猜结果，再打开分析。
+    </p>
+    <div class="pair-list">
+      {contrasts.map(([title, tags, sample, explanation, transfer], i) => (
+        <details id={'pair-' + (i + 1)}>
+          <summary>
+            <b>{String(i + 1).padStart(2, '0')}</b>
+            {title}
+          </summary>
+          <p class="fine">{sample}</p>
+          <p>{explanation}</p>
+          <p class="takeaway">{transfer}</p>
+          <TopicLinks tags={tags} />
+        </details>
+      ))}
+    </div>
+    <div class="g-links">
+      <a href="/start/0.06/#assembly">动手组装助手 →</a>
+      <a href="/map/">在图谱里找关系</a>
+    </div>
+  </div>
+</Page>
+<script>
+  function openPair() {
+    const d = document.getElementById(location.hash.slice(1))
+    if (d instanceof HTMLDetailsElement) {
+      d.open = true
+      d.scrollIntoView()
+    }
+  }
+  openPair()
+  window.addEventListener('hashchange', openPair)
+</script>

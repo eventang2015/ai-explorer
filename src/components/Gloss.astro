@@ -1,0 +1,79 @@
+<aside id="explain" aria-label="术语速查" popover="auto">
+  <button aria-label="关闭解释" type="button">
+    ×
+  </button>
+  <strong></strong>
+  <small></small>
+  <p></p>
+  <ol></ol>
+  <div></div>
+</aside>
+<style is:global>
+  .g-term {
+    color: var(--blue);
+    text-decoration: underline dotted;
+    text-underline-offset: 0.22em;
+    cursor: help;
+  }
+  #explain {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    color: var(--ink);
+    background: var(--sheet);
+    border: 1px solid var(--stroke);
+    box-shadow: 0 15px 55px #08153438;
+    border-radius: 22px;
+    padding: 20px;
+    width: min(400px, calc(100vw - 24px));
+    max-height: min(460px, 75dvh);
+    overflow: auto;
+    font-size: 15px;
+    line-height: 1.6;
+    backdrop-filter: blur(22px);
+    overflow-wrap: anywhere;
+  }
+  #explain strong {
+    font-size: 20px;
+  }
+  #explain small {
+    display: block;
+    font-size: 13px;
+    color: var(--blue);
+  }
+  #explain button {
+    float: right;
+    width: 36px;
+    height: 36px;
+    background: var(--soft);
+    border-radius: 50%;
+    font-size: 23px;
+    line-height: 1;
+  }
+  #explain p {
+    margin: 12px 0;
+  }
+  #explain ol {
+    background: var(--soft);
+    padding: 12px 12px 12px 30px;
+    border-radius: 12px;
+    font-size: 14px;
+    list-style: decimal;
+  }
+  #explain div {
+    display: flex;
+    gap: 8px 14px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  #explain a {
+    color: var(--blue);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    font-weight: 600;
+  }
+</style>
+<script>
+  import { mountGloss } from '../lib/gloss'
+  if (!document.querySelector('.reader')) void mountGloss()
+</script>

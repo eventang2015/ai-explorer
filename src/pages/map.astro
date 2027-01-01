@@ -1,5 +1,8 @@
 ---
 import Page from '../layouts/Page.astro'
+import Wiring from '../components/Wiring.astro'
+import {words} from '../data/guide'
+import '../styles/guide.css'
 import {concepts,neighbors} from '../data/concepts'
 import {stages,url} from '../data/course'
 import {ArrowRight,Search} from 'lucide-react'
@@ -7,9 +10,10 @@ import '../styles/library.css'
 ---
 <Page title="知识图谱" active="知识图谱">
 <div class="paper atlas" aria-label="课程概念关系">
-<p class="eyebrow">9 个阶段 · {concepts.length} 个概念</p>
+<p class="eyebrow">9 个阶段 · {concepts.length} 个课程节点</p>
 <h1>知识图谱</h1>
-<p class="muted">从一个术语出发，看看它用到了什么，又让哪些问题有了解法。</p>
+<p class="muted">先修图告诉你先学什么，组件关系告诉你运行时谁会用到谁。</p>
+<div class="g-links"><a href="#connections">学习先修</a><a href="#wiring">组成、调用与替代 ↓</a><a href="/concepts/">100 个概念速查 →</a></div>
 <section id="connections" aria-live="polite" tabindex="-1">
 {concepts.map(([id,name,english,definition])=>{
  const {before,after}=neighbors(id)
@@ -24,6 +28,7 @@ import '../styles/library.css'
  <h2>{name}</h2>
  <p>{definition}</p>
  <a href={url(id)}>进入第 {id} 课 <ArrowRight size={17}/></a>
+{words.some(w=>w.lesson===id)&&<a href={'/concepts/?q='+id}>查相关词条 ↗</a>}
  </article>
  <div class="links after">
  <strong>接下来探索</strong>
@@ -40,6 +45,7 @@ import '../styles/library.css'
 <div class="row">{concepts.filter(([id])=>Number(id[0])===i+1).map(([id,name,en])=><a class="chip" data-term={id} data-english={en} href={'#c'+id}>{name}</a>)}</div></div>)}
 <p id="nomatch" hidden>没有匹配的术语，可以试试英文缩写或课号。</p>
 </section>
+<Wiring/>
 </div>
 </Page>
 <style>
@@ -85,7 +91,7 @@ function activate(){
  for(const node of nodes)node.hidden=node.dataset.focus!==active
  for(const a of terms){if(a.dataset.term===active)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')}
 }
-function reveal(){activate();container.focus({preventScroll:true});container.scrollIntoView({block:'start'})}
+function reveal(){if(!/^#c\d/.test(location.hash))return;activate();container.focus({preventScroll:true});container.scrollIntoView({block:'start'})}
 activate()
 window.addEventListener('hashchange',reveal)
 document.querySelector('.atlas')?.addEventListener('click',e=>{

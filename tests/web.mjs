@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { guideChecks } from './guide-web.mjs'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { unzipSync } from 'fflate'
@@ -52,8 +53,9 @@ console.log(zip ? '从静态 ZIP 读取 ' + Object.keys(zip).length + ' 个文�
 let browser
 try {
   browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined })
+  if (!process.argv.includes('--original')) await guideChecks(browser,baseURL,out+'/guide')
   const errors = []
-  for (const [width, height] of [
+  for (const [width, height] of process.argv.includes('--guide')?[]:[
     [1440, 920],
     [390, 844],
   ]) {
@@ -186,7 +188,7 @@ try {
     assert.equal(await $('.network:visible h2').innerText(), '检索增强生成')
     await $('.network:visible .before a[href="#c4.03"]').click()
     await $('[data-focus="4.03"]:visible').waitFor()
-    assert.equal(await $('.network:visible article a').getAttribute('href'), '/learn/4.03/')
+    assert.equal(await $('.network:visible article a[href^="/learn/"]').getAttribute('href'), '/learn/4.03/')
     await $('.lookup input').fill('SSE')
     assert.equal(await $('[data-term]:visible').count(), 1)
     await $('[data-term]:visible').click()

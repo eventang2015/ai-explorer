@@ -1,6 +1,7 @@
 ---
 import Page from '../../layouts/Page.astro'
 import Reader from '../../components/Reader'
+import Gloss from '../../components/Gloss.astro'
 import { catalog, stages, url, courseTitle } from '../../data/course'
 import {byId} from '../../data/concepts'
 import { BookOpen, Bookmark, NotebookPen, ChevronsLeft, ArrowLeft, ArrowRight } from 'lucide-react'
@@ -89,6 +90,7 @@ const parts = id === '1.01' ? ['规则分类器', '特征向量', '训练分类�
       <div class="prereqs row">
         {prereq.length>0?<><span>建议先读</span>{prereq.map(({key,name})=><a href={url(key)}>{key} {name}</a>)}</>:<span>可以直接开始</span>}
         {term&&<a href={'/map/#c'+id}>查看概念关系 ↗</a>}
+        <a href="/concepts/">查概念 ↗</a>
       </div>
       <details class="mobile-toc">
         <summary>本页目录</summary>
@@ -166,4 +168,5 @@ const parts = id === '1.01' ? ['规则分类器', '特征向量', '训练分类�
     </aside>
   </div>
   <Reader client:only="react" />
+  <Gloss/>
 </Page>

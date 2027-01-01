@@ -1,0 +1,148 @@
+---
+import Page from '../../layouts/Page.astro'
+import { words, categories, source, relations, word } from '../../data/guide'
+import { contrasts } from '../../data/contrasts'
+import { courseTitle, url } from '../../data/course'
+import { byId } from '../../data/concepts'
+import { quick, introPath } from '../../data/quick'
+import TopicLinks from '../../components/TopicLinks.astro'
+import Check from '../../components/Check.astro'
+import Walk from '../../components/Walk.astro'
+import { deep } from '../../data/deep'
+import '../../styles/guide.css'
+export function getStaticPaths() {
+  return words.map((w) => ({ params: { id: w.id }, props: { w } }))
+}
+const { w } = Astro.props
+const pairs = contrasts
+  .map(([title, tags], i) => ({ title, tags, i }))
+  .filter((p) => p.tags.includes(w.id))
+const hints = deep[w.id]
+const ref = source(w.id)
+const linked = quick.findIndex((q) => q.tags.includes(w.id))
+const lab = [
+  'memory',
+  'short-memory',
+  'long-memory',
+  'context',
+  'summary',
+  'context-engineering',
+].includes(w.id)
+  ? 'memory'
+  : linked >= 3 ||
+      [
+        'harness',
+        'agent',
+        'tool',
+        'skill',
+        'prompt',
+        'mcp',
+        'workflow',
+        'rag',
+        'llm',
+        'function-calling',
+        'loop',
+      ].includes(w.id)
+    ? 'assembly'
+    : ''
+const nearby = relations.filter(([a, b]) => a === w.id || b === w.id)
+---
+
+<Page title={w.name + ' · ' + w.en} active="概念百科">
+  <div class="guide story">
+    <div class="way">
+      <a href="/concepts/">概念百科</a>　/　
+      <a href={'/concepts/?g=' + w.group}>{categories[w.group]}</a>　/　{w.en}
+    </div>
+    <div class="dictionary-layout">
+      <article class="narrative">
+        <div class="one-minute">
+          <span class="eyeline">30 秒理解</span>
+          <h1>{w.name}</h1>
+          <strong>{w.en}</strong>
+          <p class="deck">{w.brief}</p>
+        </div>
+        <h2>为什么需要它？</h2>
+        <p>{w.problem}</p>
+        <h2>跟着工单走一遍</h2>
+        <Walk steps={w.steps} />
+        {hints && (
+          <>
+            <h2>{hints.title}</h2>
+            {hints.body.map((t) => (
+              <p>{t}</p>
+            ))}
+            <details class="predict">
+              <summary>
+                用最小步骤复现<small>展开查看手写示意与工程做法</small>
+              </summary>
+              <pre><code>{hints.sample}</code></pre>
+              <p>{hints.practice}</p>
+            </details>
+          </>
+        )}
+        <h2>哪里容易判断错？</h2>
+        <p>{w.limit}</p>
+        <Check ask={w.ask} right={w.right} wrong={w.wrong} why={hints?.reason ?? w.limit} />
+        {pairs.length > 0 && (
+          <>
+            <h2>容易混淆的概念</h2>
+            {pairs.map((p) => (
+              <a class="text-link" href={'/compare/#pair-' + (p.i + 1)}>
+                {p.title} ↗
+              </a>
+            ))}
+          </>
+        )}
+        {ref && (
+          <p class="fine">
+            延伸阅读　
+            <a class="source-link" href={ref[1]}>
+              {ref[0]} ↗
+            </a>
+          </p>
+        )}
+      </article>
+      <aside class="explore">
+        <h2>动手验证</h2>
+        {lab && (
+          <a
+            class="text-link"
+            href={lab === 'memory' ? '/start/0.03/#memory' : '/start/0.06/#assembly'}
+          >
+            {lab === 'memory' ? '切换会话，核对记忆' : '拆一项组件看变化'} →
+          </a>
+        )}
+        <a class="text-link" href={url(w.lesson)}>
+          {w.lesson} · {courseTitle(w.lesson)} →
+        </a>
+        {linked >= 0 && (
+          <a class="text-link" href={introPath(linked + 1)}>
+            入门 · {quick[linked].kicker} →
+          </a>
+        )}
+        <h2>关联概念</h2>
+        <TopicLinks tags={w.refs} />
+        {nearby.slice(0, 3).map(([a, b, kind, info]) => (
+          <p class="edge-note">
+            <b>
+              {kind} · {word(a).name}与{word(b).name}
+            </b>
+            <br />
+            {info}。
+          </p>
+        ))}
+        {nearby.length > 0 && (
+          <a class="text-link" href={'/map/?part=' + w.id + '#wiring'}>
+            查看组件关系 →
+          </a>
+        )}
+        {byId.has(w.lesson) && (
+          <a class="text-link" href={'/map/#c' + w.lesson}>
+            查看课程先修 →
+          </a>
+        )}
+      </aside>
+    </div>
+  </div>
+</Page>

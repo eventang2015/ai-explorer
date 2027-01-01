@@ -1,12 +1,14 @@
 # AI 探索者 · AI Explorer
 
-[在线学习](https://ai-explorer-1nw.pages.dev/) · [课程目录](https://ai-explorer-1nw.pages.dev/courses/) · [实验室](https://ai-explorer-1nw.pages.dev/labs/) · [知识图谱](https://ai-explorer-1nw.pages.dev/map/)
+[在线学习](https://ai-explorer-1nw.pages.dev/) · [快速入门](https://ai-explorer-1nw.pages.dev/start/) · [概念百科](https://ai-explorer-1nw.pages.dev/concepts/) · [课程目录](https://ai-explorer-1nw.pages.dev/courses/) · [实验室](https://ai-explorer-1nw.pages.dev/labs/) · [知识图谱](https://ai-explorer-1nw.pages.dev/map/)
 
 从第一个 Token 到能处理售后工单的 AI 助手。中文交互课程面向所有想动手了解 AI 的人，第一节无需编程。需要模型的练习使用 Node.js 和 TypeScript，核心实验无需付费 API。
 
 **[9 个阶段、20 周](docs/roadmap.md)**　70 项网页实验、90 项本机实验和 10 项选修。每课附测验和验收要求，最后用 12 道设计题复盘。
 
 ## 先在浏览器里试一次
+
+第一次接触 AI，可以先读[第零阶段的六节导读](https://ai-explorer-1nw.pages.dev/start/)。先在[记忆实验](https://ai-explorer-1nw.pages.dev/start/0.03/#memory)里换用户、换会话，再[组装一个售后助手](https://ai-explorer-1nw.pages.dev/start/0.06/#assembly)，对照 Agent、Harness、MCP、Skills 和 RAG 在同一张工单里的作用。浏览器用虚构数据演示，不调用模型。100 个词条和 [18 组概念辨析](https://ai-explorer-1nw.pages.dev/compare/)可以按需查阅，导读和百科独立于 170 节系统课程。
 
 打开 [第一课](https://ai-explorer-1nw.pages.dev/learn/1.01/)，比较两张工单。「我不想换了，直接退款」和「我不想退款了，直接换一个」明明要求相反，为什么会得到同一组数字？试着加上「不想换」这个特征，看哪一位变了。这个实验无需安装依赖或下载模型。
 

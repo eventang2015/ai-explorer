@@ -1,0 +1,214 @@
+---
+const tour = [
+  [
+    'Prompt',
+    '说清目标',
+    '只让助手核查申请状态，再列出所需照片。',
+    '顾客原话是「上次申请处理到哪了？还要拍什么？」这次只读，不要求新建工单。',
+    'prompt',
+  ],
+  [
+    'Context',
+    '带上材料',
+    '任务指令、当前问题、会话 A 的 AX1234。',
+    '只给最后一句，助手不知道「上次」指哪单。记忆里还保存着邮件偏好，这次不用。',
+    'context',
+  ],
+  [
+    'Skill',
+    '读操作卡',
+    '先核对原申请，再引用有效制度。',
+    '手册约定怎样处理，暂时还不知道申请状态。把卡片改成五段输出也不会产生新的订单事实。',
+    'skill',
+  ],
+  [
+    'Agent',
+    '选择动作',
+    '模型提议先查 AX1234，再决定是否还需办理。',
+    '这里只展示动作提案。此时订单查询 0 次，换货提交 0 次。',
+    'agent',
+  ],
+  [
+    'Harness',
+    '检查并派发',
+    '查单已获授权，选择次数剩 2，允许这次读取。',
+    '程序核对身份、参数与预算。若订单属于另一位用户，在这里停止，业务服务也要独立校验。',
+    'harness',
+  ],
+  [
+    'MCP',
+    '连接工具',
+    '客户端从工具清单中选择 lookupOrder，提交查询参数。',
+    '这次采用 MCP。把接入换成本地函数，后面核验的仍然是同一张回执。',
+    'mcp',
+  ],
+  [
+    'Tool',
+    '取回事实',
+    '订单服务返回 AX1234、S10、已有申请 R7、处理中。',
+    '查询 1 次，写入 0 次。结果回到上下文。模型据此跳过新建申请，转去核对材料。',
+    'tool',
+  ],
+  [
+    'RAG',
+    '查证并回答',
+    'S10-P 第 2 版要求拍机身破损处和外箱面单。',
+    '从本店有效制度中检索，连同 R7 的状态交给模型生成答复。材料说明和办理进度各有来源。',
+    'rag',
+  ],
+  [
+    'LLM',
+    '交付答复',
+    '「申请 R7 正在处理中。按 S10-P 第 2 版，请准备机身破损处和外箱面单的照片。」',
+    '结束。查单 1 次，查制度 1 次，建单 0 次。你能在前两步分别找到这两句话的依据吗？',
+    'llm',
+  ],
+]
+---
+
+<section class="tour" aria-label="一张工单的协作图">
+  <p class="eyeline">逐步推演 · 固定教学样例</p>
+  <h2>把一条回复拆成九步</h2>
+  <p>「上次申请处理到哪了？还要拍什么？」</p>
+  <div class="tour-track">
+    {tour.map(([name, action], i) => (
+      <button aria-pressed={i === 0} data-point={i}>
+        <small>0{i + 1}</small>
+        <strong>{name}</strong>
+        <span>{action}</span>
+      </button>
+    ))}
+  </div>
+  <div aria-live="polite">
+    {tour.map(([name, action, observation, why, id], i) => (
+      <div class="stop" hidden={i !== 0}>
+        <b>
+          0{i + 1}　{name} · {action}
+        </b>
+        <p>{observation}</p>
+        <p class="fine">{why}</p>
+        <a href={'/concepts/' + id + '/'}>了解 {name} →</a>
+      </div>
+    ))}
+  </div>
+  <div class="g-buttons">
+    <button data-back disabled>
+      退一步
+    </button>
+    <button data-go>继续推演 →</button>
+  </div>
+  <small class="fine">这是一条示例路径。技能可提前加载，工具也能直连，固定流程无需模型选路。</small>
+</section>
+<style>
+  .tour {
+    border-radius: 24px;
+    margin: 30px auto;
+    background: var(--sheet);
+    padding: clamp(14px, 3vw, 28px);
+    box-shadow: var(--lift);
+  }
+  .tour h2 {
+    margin: 0.3em 0;
+  }
+  .tour-track {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 22px;
+  }
+  .tour-track button {
+    border-radius: 15px;
+    border: 1px solid var(--line);
+    font-size: 16px;
+    position: relative;
+    background: var(--soft);
+    padding: 12px;
+    line-height: 1.5;
+  }
+  .tour-track button[aria-pressed='true'] {
+    background: #3344dd;
+    color: white;
+  }
+  .tour-track strong,
+  .tour-track span {
+    display: block;
+  }
+  .tour-track small,
+  .tour-track span {
+    font-size: 14px;
+    color: inherit;
+  }
+  .tour-track button:nth-child(4) {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .tour-track button:nth-child(5) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .tour-track button:nth-child(6) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .tour-track button:not(:last-child)::after {
+    content: '→';
+    position: absolute;
+    left: 100%;
+    width: 24px;
+    top: calc(50% - 12px);
+    color: var(--blue);
+  }
+  .tour-track button:is(:nth-child(4), :nth-child(5))::after {
+    left: auto;
+    right: 100%;
+    content: '←';
+  }
+  .tour-track button:nth-child(3n):not(:last-child)::after {
+    left: calc(50% - 12px);
+    top: calc(100% - 5px);
+    content: '↓';
+  }
+  .stop {
+    margin-top: 20px;
+    border-left: 3px solid var(--blue);
+    padding-left: 14px;
+  }
+  .stop a {
+    color: var(--blue);
+    font-weight: 600;
+  }
+  @media (max-width: 560px) {
+    .tour-track button {
+      padding: 7px 0;
+      font-size: 14px;
+    }
+    .tour-track span {
+      font-size: 12px;
+    }
+    .tour-track {
+      gap: 14px 16px;
+    }
+    .tour-track button:not(:last-child)::after {
+      font-size: 13px;
+      width: 18px;
+    }
+  }
+</style>
+<script>
+  const pts = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-point]'))
+  const notes = document.querySelectorAll<HTMLElement>('.tour .stop')
+  const back = document.querySelector<HTMLButtonElement>('[data-back]')!
+  const go = document.querySelector<HTMLButtonElement>('[data-go]')!
+  let active = 0
+  function view(i: number) {
+    active = i
+    pts.forEach((b, j) => {
+      b.setAttribute('aria-pressed', String(i === j))
+      notes[j].hidden = i !== j
+    })
+    back.disabled = i === 0
+    go.textContent = i === pts.length - 1 ? '从头看' : '继续推演 →'
+  }
+  pts.forEach((b, i) => (b.onclick = () => view(i)))
+  back.onclick = () => view(Math.max(0, active - 1))
+  go.onclick = () => view((active + 1) % pts.length)
+</script>

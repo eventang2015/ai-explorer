@@ -1,0 +1,32 @@
+---
+const { ask, right, wrong, why } = Astro.props
+const first = Array.from(ask as string).reduce((n, c) => n + c.charCodeAt(0), 0) % 2 === 0
+---
+
+<section class="g-check">
+  <h2>换个条件，试着判断</h2>
+  <p>{ask}</p>
+  <div class="g-buttons">
+    {(first ? [right, wrong] : [wrong, right]).map((answer) => (
+      <button aria-pressed="false" data-ok={answer === right ? '1' : '0'}>
+        {answer}
+      </button>
+    ))}
+  </div>
+  <p hidden data-why>
+    {why}
+  </p>
+  <p role="status"></p>
+</section>
+<script>
+  for (const quiz of document.querySelectorAll('.g-check')) {
+    const buttons = quiz.querySelectorAll('button')
+    for (const btn of buttons)
+      btn.onclick = () => {
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)))
+        const ok = btn.dataset.ok === '1'
+        quiz.querySelector('[role=status]')!.textContent =
+          (ok ? '判断正确。' : '再试一次。') + quiz.querySelector('[data-why]')!.textContent
+      }
+  }
+</script>

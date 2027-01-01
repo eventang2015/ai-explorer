@@ -1,0 +1,87 @@
+---
+import Page from '../../layouts/Page.astro'
+import { quick, introPath } from '../../data/quick'
+import Check from '../../components/Check.astro'
+import Walk from '../../components/Walk.astro'
+import TopicLinks from '../../components/TopicLinks.astro'
+import Assembly from '../../components/Assembly'
+import MemoryLab from '../../components/MemoryLab'
+import RequestTour from '../../components/RequestTour.astro'
+import Gloss from '../../components/Gloss.astro'
+import '../../styles/guide.css'
+export function getStaticPaths() {
+  return quick.map((q, i) => ({ params: { id: '0.0' + (i + 1) }, props: { q, n: i + 1 } }))
+}
+const { q, n } = Astro.props
+---
+
+<Page title={q.title} active="快速入门">
+  <div class="guide story">
+    <div class="way">
+      <a href="/start/">快速入门</a>　/　0.0{n}　/　{q.kicker}　·　约{' '}
+      {n === 3 || n === 6 ? '10' : '5'} 分钟
+    </div>
+    <nav aria-label="快速入门六节课" class="g-path">
+      {quick.map((l, i) => (
+        <a
+          href={introPath(i + 1)}
+          title={l.title}
+          aria-label={'0.0' + (i + 1) + ' ' + l.kicker}
+          aria-current={i + 1 === n ? 'page' : undefined}
+        >
+          <b>0.0{i + 1}</b>
+          <span>{l.kicker}</span>
+        </a>
+      ))}
+    </nav>
+    <div class="narrative">
+      <h1>{q.title}</h1>
+      <p class="deck">{q.hook}</p>
+      <details class="predict">
+        <summary>
+          {q.guess}
+          <small>想一想，展开看解释</small>
+        </summary>
+        <p>{q.reveal}</p>
+      </details>
+      <Walk steps={q.walk} />
+      {n === 5 && <RequestTour />}
+      <div data-explain>
+        {q.parts.map(([heading, a, b]) => (
+          <section>
+            <h2>{heading}</h2>
+            <p>{a}</p>
+            <p>{b}</p>
+          </section>
+        ))}
+      </div>
+    </div>
+    {n === 3 && (
+      <section class="station" id="memory">
+        <p class="eyeline">实验 01　/　两个人 · 两段对话</p>
+        <h2>换一个会话，还能记得什么？</h2>
+        <MemoryLab client:load />
+      </section>
+    )}
+    {n === 6 && (
+      <section class="station" id="assembly">
+        <p class="eyeline">实验 02　/　拆装对照</p>
+        <h2>一张工单，九个开关</h2>
+        <Assembly client:load />
+      </section>
+    )}
+    <div class="narrative">
+      <Check ask={q.check} right={q.yes} wrong={q.no} why={q.why} />
+      <h2>带着问题查百科</h2>
+      <TopicLinks tags={q.tags} />
+      <p>{q.next}</p>
+      <div class="g-links">
+        <a href={n === 1 ? '/start/' : introPath(n - 1)}>{n === 1 ? '入门目录' : '← 上一节'}</a>
+        <a class="accent" href={n === 6 ? '/learn/1.01/' : introPath(n + 1)}>
+          {n === 6 ? '进入系统课程' : '下一节 · ' + quick[n].kicker} →
+        </a>
+      </div>
+    </div>
+  </div>
+  <Gloss />
+</Page>
