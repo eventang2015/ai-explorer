@@ -11,13 +11,41 @@ node tools/audit.ts --release
 pnpm exec playwright install chromium
 pnpm test:web
 node tools/static.ts
+node tests/web.mjs --zip
 pnpm pack:labs
 pnpm test:packages
 ```
 
 已有兼容浏览器可在运行配置中将 BROWSER_CHANNEL 设为 chrome 或 msedge，跳过下载 Chromium。浏览器检查使用独立会话，覆盖桌面与手机视口、目录、知识图谱、课程、测验和进度。真实模型、权限及数据范围还要按课程逐项复现。依赖内的 PGlite 浏览器包较大，按需加载。验证 4.03 点击前不会请求数据库资源，点击后四组排名与全量扫描一致。
 
-直接上传静态站时，可使用 `node tools/static.ts` 从已验收的 `dist/` 生成 `build/ai-explorer-static.zip`。脚本将归档逐项解压，与原始构建产物逐字节比较，首页位于压缩包根目录。
+## Cloudflare Pages 与 GitHub
+
+在 Cloudflare Pages 新建项目并[导入现有 GitHub 仓库](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/)。选择 `eventang2015/ai-explorer`，生产分支为 `main`。无需授予其他仓库权限。
+
+| 设置 | 值 |
+| --- | --- |
+| 根目录 | 保持默认，使用仓库根目录 |
+| 构建命令 | `pnpm build && node tools/audit.ts --release` |
+| 静态输出目录 | `dist` |
+| Node.js | 按仓库根目录的 `.node-version` 选用 24 系列 |
+| 构建环境变量 | `PNPM_VERSION=10.30.3` |
+
+版本选择见 [Pages 构建环境](https://developers.cloudflare.com/pages/configuration/build-image/)。构建不需要模型权重、模型服务地址或 API 密钥。生产分支推送后，核对部署对应的提交和构建日志，再执行下方公网检查。
+
+## 本机检查发布包
+
+可使用 `node tools/static.ts` 从已验收的 `dist/` 生成 `build/ai-explorer-static.zip`。脚本将归档逐项解压，与原始构建产物逐字节比较，首页位于压缩包根目录。GitHub 连接部署无需上传这个压缩包。
+
+`node tests/web.mjs --zip` 在本机从压缩包提供网页，两个视口都要能从错误课号进入搜索、保留明暗主题，且缺失的 WebAssembly 请求应返回 404。第 4.03 课会实际启动浏览器数据库，核对四次查询的前五条记录和距离。这个检查只证明本机可复现。
+
+## 部署后复核
+
+只发布构建出的静态文件。保留根目录的 `404.html`，避免无效链接落到首页。详见 [Cloudflare Pages 路由说明](https://developers.cloudflare.com/pages/configuration/serving-pages/)。
+
+1. 用新浏览器会话打开公网首页，修改输入，进入 1.01。直接打开 `/learn/7.01/?expand`，按 Esc 应能回到课文。
+2. 在 `/map/` 找到向量检索相关概念，进入 4.03。确认点击前未加载数据库，点击后排名一致，网络面板中 WASM 的响应类型为 `application/wasm`。
+3. 检查 `/courses/`、`/labs/`、`/capstone/` 和 `/learn/9.48/`。下载末课实验包，核对版本、文件名与 GitHub Release 一致。
+4. 打开 `/learn/0.00/`，确认 HTTP 404。切换主题，点击「搜索课程」应保留主题并自动聚焦搜索框。再确认 `/_astro/missing.wasm` 返回 404。
 
 ## 固定版本
 

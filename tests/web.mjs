@@ -1,13 +1,29 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
-import { mkdirSync, existsSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
+import { unzipSync } from 'fflate'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
-import { extname, resolve, sep } from 'node:path'
+import { extname } from 'node:path'
+import preview from '../labs/04/preview.json' with { type: 'json' }
+import { scan } from '../labs/04/vector.ts'
 import catalog from '../src/data/catalog.json' with { type: 'json' }
 import { tag, lessonArchive } from '../src/lib/links.ts'
-const out = '.local/evidence/web'
+const zip = process.argv.includes('--zip')
+  ? unzipSync(await readFile('build/ai-explorer-static.zip'))
+  : null
+const out = zip ? '.local/evidence/zip-web' : '.local/evidence/web'
 mkdirSync(out, { recursive: true })
+async function asset(key) {
+  if (zip) return Object.hasOwn(zip, key) ? zip[key] : undefined
+  try {
+    return await readFile('dist/' + key)
+  } catch (err) {
+    if (err.code !== 'ENOENT' && err.code !== 'ENOTDIR') throw err
+  }
+}
+const missing = await asset('404.html')
+assert.ok(missing, '缺少 404.html')
 const mime = {
   '.html': 'text/html;charset=utf-8',
   '.css': 'text/css',
@@ -18,20 +34,21 @@ const mime = {
 }
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost')
-  const file = resolve('dist', '.' + url.pathname + (url.pathname.endsWith('/') ? 'index.html' : ''))
-  if (!file.startsWith(resolve('dist') + sep)) {
+  const file = url.pathname.slice(1) + (url.pathname.endsWith('/') ? 'index.html' : '')
+  if (!/^[\w./-]+$/.test(file) || file.split('/').includes('..')) {
     res.writeHead(400).end()
     return
   }
-  try {
-    const buf = await readFile(file)
+  const buf = await asset(file)
+  if (buf) {
     res.writeHead(200, { 'content-type': mime[extname(file)] || 'application/octet-stream' }).end(buf)
-  } catch {
-    res.writeHead(404).end()
+  } else {
+    res.writeHead(404, { 'content-type': mime['.html'] }).end(missing)
   }
 })
 await new Promise((r) => server.listen(0, '127.0.0.1', r))
 const baseURL = 'http://127.0.0.1:' + server.address().port
+console.log(zip ? '从静态 ZIP 读取 ' + Object.keys(zip).length + ' 个文件' : '从 dist 读取静态站点')
 let browser
 try {
   browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined })
@@ -43,7 +60,11 @@ try {
     const p = await browser.newPage({ baseURL, viewport: { width, height } })
     p.setDefaultTimeout(5500)
     p.on('pageerror', (err) => errors.push(p.url() + ': ' + err.message))
+    const dbFiles = []
+    const invalidLesson = '/learn/0.00/'
     p.on('response', (r) => {
+      if (r.url() === baseURL + invalidLesson && r.status() === 404) return
+      if (/\.(wasm|data)$|vector\.tar|\/database\./.test(r.url())) dbFiles.push(r)
       if (r.status() >= 400) errors.push('HTTP ' + r.status() + ' ' + r.url())
     })
     const $ = (s) => p.locator(s)
@@ -57,7 +78,18 @@ try {
         'overflow ' + p.url() + ' ' + width,
       )
     const snap = async (name) => p.screenshot({ path: out + '/' + name + '-' + width + '.png' })
+    assert.equal((await p.goto(invalidLesson)).status(), 404)
+    assert.equal(await $('h1').innerText(), '找不到这个页面')
+    await fits()
+    await $('.theme-btn').click()
+    await snap('missing')
+    await $('.missing a[href="/courses/?search"]').click()
+    await $('#filter:focus').waitFor()
+    assert.equal(await $('html').getAttribute('data-theme'), 'dark')
+    await $('.theme-btn').click()
+    assert.equal((await p.request.get('/_astro/missing.wasm')).status(), 404)
     await go('/')
+    assert.equal(await $('html').getAttribute('data-theme'), 'light')
     await p.waitForSelector('astro-island:not([ssr])')
     await fits()
     await snap('home')
@@ -182,7 +214,6 @@ try {
     await $('#gate').check()
     assert.match(await $('#total').innerText(), /达到建议/)
     for (const row of catalog) {
-      assert.ok(existsSync('dist/learn/' + row.id + '/index.html'), row.id)
       await go('/learn/' + row.id + '/')
       await $('.quiz').waitFor()
       await $('.boxlab').first().waitFor()
@@ -197,7 +228,27 @@ try {
       }
       const slide = async (index, value) => lab.locator('[type=range]').nth(index).fill(String(value))
       const id = row.id
-      if (row.kind !== '网页') {
+      if (id === '4.03') {
+        assert.equal(dbFiles.length, 0, '点击前不应加载数据库')
+        await tap('启动浏览器数据库')
+        const status = lab.locator('[role=status],[role=alert]')
+        await status.waitFor({ timeout: 90000 })
+        assert.match(await status.innerText(), /前五名顺序一致 4\/4/)
+        const wasm = dbFiles.filter((r) => r.url().endsWith('.wasm'))
+        assert.ok(wasm.length > 0)
+        for (const response of wasm) assert.match(response.headers()['content-type'], /^application\/wasm/)
+        for (const [i, query] of preview.queries.entries()) {
+          await tap('问题 ' + (i + 1))
+          const rows = await lab.locator('.fx-value').allInnerTexts()
+          assert.equal(rows.length, 10)
+          for (const [j, hit] of scan(preview.documents, query.vector, 5).entries()) {
+            const [doc, distance] = rows[2 * j + 1].split(' · ')
+            assert.equal(doc, hit.id)
+            assert.ok(Math.abs(Number(distance) + hit.score - 1) < 0.000002)
+          }
+        }
+        console.log(width + 'px：404、主题恢复、数据库按需加载及 4 × 5 条排名和距离复核通过')
+      } else if (row.kind !== '网页') {
         assert.ok((await body()).includes('pnpm lab ' + id))
         assert.equal(await lab.locator('a').first().getAttribute('href'), lessonArchive(id))
         assert.ok(

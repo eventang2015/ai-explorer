@@ -46,4 +46,6 @@ for (const dir of ['dist', 'src', 'labs', 'docs', 'public']) {
   }
 }
 if (count > 20000) throw Error('超出静态文件数')
+if (!statSync('dist/404.html', { throwIfNoEntry: false })?.isFile())
+  throw Error('缺少静态站点的 404.html')
 console.log('静态产物检查通过，共 ' + count + ' 个文件')

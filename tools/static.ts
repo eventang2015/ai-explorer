@@ -15,6 +15,7 @@ for (const entry of readdirSync('dist', { recursive: true, withFileTypes: true }
   files[key] = readFileSync(file)
 }
 assert.ok(files['index.html'] && files['map/index.html'])
+assert.ok(files['404.html'], '缺少顶层 404.html，失效的链接可能被重写到首页')
 assert.equal(
   Object.keys(files).filter((name) => /^learn\/[1-9]\.\d{2}\/index\.html$/.test(name)).length,
   170,
