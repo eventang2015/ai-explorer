@@ -1,0 +1,103 @@
+---
+import { catalog, stages, url } from '../data/course'
+import { ArrowUpRight } from 'lucide-react'
+import '../styles/library.css'
+const labs = Astro.props.labs
+const live = catalog.filter((r) => r.ready).length
+---
+
+<div class="paper">
+  <p class="eyebrow">{labs ? '看见 AI 的内部' : '9 个阶段 · 20 周'}</p>
+  <h1>{labs ? '实验室' : '系统课程'}</h1>
+  <a class="library-link" href="/capstone/">
+    毕业答辩 · 12 道系统设计题与评分表 →
+  </a>
+  <p class="muted">
+    {live === catalog.length ? '170 项动手练习' : '当前可读 ' + live + ' 项，共规划 170 项'}
+    。网页实验可直接动手，本机实验请先阅读准备说明。
+  </p>
+  <div class="catalog-tools row">
+    <input
+      id="filter"
+      class="field"
+      type="search"
+      placeholder="搜索课号、主题或目标"
+      aria-label="搜索课程"
+    />
+    <select class="field" id="kind" aria-label="筛选类型">
+      <option value="">全部类型</option>
+      <option>网页</option>
+      <option>本机</option>
+      <option>选修</option>
+    </select>
+    <label>
+      <input id="live" type="checkbox" checked={labs} /> 仅看可用
+    </label>
+  </div>
+  <nav class="row shortcuts">
+    {stages.map((s, i) => (
+      <a class="chip" href={'#s' + (i + 1)}>
+        {i + 1} {s}
+      </a>
+    ))}
+  </nav>
+  <p id="empty" hidden>
+    没有匹配结果。试着清除搜索词或调整类型。
+  </p>
+  {stages.map((s, i) => (
+    <section id={'s' + (i + 1)} class="chapter">
+      <h2>
+        0{i + 1}　{s}
+      </h2>
+      {catalog
+        .filter((x) => x.stage === i + 1)
+        .map((row) => (
+          <div class="course-row" data-available={row.ready ? 'yes' : 'no'} data-kind={row.kind}>
+            <span>{row.id}</span>
+            <div>
+              <b>{row.title}</b>
+              <p>{row.goal}</p>
+            </div>
+            <span>{row.kind}</span>
+            {row.ready ? (
+              <a href={url(row.id) + (labs && row.kind === '网页' ? '?expand' : '')}>
+                {labs && row.kind === '网页' ? '动手试试' : '阅读课程'}
+                <ArrowUpRight size={17} />
+              </a>
+            ) : (
+              <span>规划中</span>
+            )}
+          </div>
+        ))}
+    </section>
+  ))}
+</div>
+<script>
+  const filter = document.querySelector<HTMLInputElement>('#filter')!
+  const kind = document.querySelector<HTMLSelectElement>('#kind')!
+  const live = document.querySelector<HTMLInputElement>('#live')!
+  const chapters = document.querySelectorAll<HTMLElement>('.chapter')
+  const tiles = document.querySelectorAll<HTMLAnchorElement>('.shortcuts a')
+  function applyFilters() {
+    let count = 0
+    chapters.forEach((chapter, i) => {
+      let visible = false
+      for (const el of chapter.querySelectorAll<HTMLElement>('.course-row')) {
+        el.hidden =
+          (live.checked && el.dataset.available !== 'yes') ||
+          (!!kind.value && kind.value !== el.dataset.kind) ||
+          !el.textContent?.toLowerCase().includes(filter.value.trim().toLowerCase())
+        if (!el.hidden) {
+          visible = true
+          count++
+        }
+      }
+      chapter.hidden = !visible
+      tiles[i].hidden = !visible
+    })
+    document.querySelector<HTMLElement>('#empty')!.hidden = count > 0
+  }
+  for (const c of [filter, kind, live]) c.addEventListener('input', applyFilters)
+  applyFilters()
+  if (location.search.includes('search')) filter.focus()
+</script>

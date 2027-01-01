@@ -1,0 +1,46 @@
+name: Publish lesson archives
+on:
+  push:
+    tags: ['labs-v*']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@10.30.3
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm build && node tools/audit.ts --release
+      - run: pnpm pack:labs && pnpm test:packages
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: lesson-archives
+          path: build/packages/*.zip
+          retention-days: 1
+          if-no-files-found: error
+  release:
+    needs: package
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: lesson-archives
+          path: packages
+      - name: Attach verified packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test "$(find packages -name '*.zip' | wc -l)" -eq 100
+          gh release create "$GITHUB_REF_NAME" packages/*.zip --verify-tag --title "AI Explorer · $GITHUB_REF_NAME" --notes "每个实验包包含本课说明、Node.js 源码与依赖锁文件。完整站点请下载 Source code。模型权重不随包分发。"

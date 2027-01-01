@@ -1,8 +1,21 @@
 # AI 探索者 · AI Explorer
 
-从第一个 Token 到能处理售后工单的 AI 助手。面向后端开发者的中文学习笔记与实验课程，使用 Node.js 和 TypeScript，核心实验无需付费模型 API。
+从第一个 Token 到能处理售后工单的 AI 助手。中文交互课程面向所有想动手了解 AI 的人，第一节无需编程。需要模型的练习使用 Node.js 和 TypeScript，核心实验无需付费 API。
 
-**当前进度**　课程设计阶段。已整理 [9 个阶段、20 周的学习路线](docs/roadmap.md)。交互网站和可运行的实验源码将随学习过程逐步补充。
+**[9 个阶段、20 周](docs/roadmap.md)**　70 项网页实验、90 项本机实验和 10 项选修。每课附测验和验收要求，最后用 12 道设计题复盘。
+
+## 五分钟起步
+
+使用 Node.js 24.14 或更高版本和 pnpm 10。在解压后含有 package.json 的目录运行下列命令。Windows、macOS 和 Linux 的项目内路径相同。
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+按终端里的地址打开首页，进入第一课。也可以直接运行 `pnpm lab 2.13` 模拟断流，或用 `pnpm lab 7.05` 跟踪审批状态。两项都不需要模型。
+
+网页进度保存在当前浏览器，换设备前可从「我的学习」导出。需要本机推理时请看 [Qwen 与本地配置](labs/shared/README.md)、[BGE 与向量检索](labs/04/README.md)、[知识库](labs/05/README.md)、[百题评测](labs/08/README.md)和[独立服务选修](labs/09/README.md)。可从 [GitHub Releases](https://github.com/eventang2015/ai-explorer/releases) 获取固定版本课包。
 
 ## 从一张换货单开始
 
@@ -23,7 +36,7 @@
 - **网页学原理，本机跑模型。** 浏览器实验使用可调参数、教学数据或标明来源的实测回放。真实推理通过本地 Node.js 实验完成。
 - **保留失败记录。** 每次实验记录模型、输入、参数、实际输出和失败原因。模拟结果与本机实测分开呈现。
 
-## 本地模型计划
+## 实验使用的本地模型
 
 | 模型 | 实验用途 |
 | --- | --- |
@@ -38,3 +51,4 @@
 
 - [20 周课程大纲与验收标准](docs/roadmap.md)
 - [第一份实验记录怎么写](docs/roadmap.md#实验记录模板)
+- [静态构建、检查与实验打包](docs/release.md)

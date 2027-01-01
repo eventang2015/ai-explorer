@@ -1,0 +1,28 @@
+{
+  "source": "const note = \"createTicket(key)\"\ncreateTicket(\"E1\")\ncreateTicket(\"E2\", \"S10\")",
+  "nodes": [
+    {
+      "kind": "StringLiteral",
+      "start": 13,
+      "end": 32,
+      "args": []
+    },
+    {
+      "kind": "CallExpression",
+      "start": 33,
+      "end": 51,
+      "args": [
+        "\"E1\""
+      ]
+    },
+    {
+      "kind": "CallExpression",
+      "start": 52,
+      "end": 77,
+      "args": [
+        "\"E2\"",
+        "\"S10\""
+      ]
+    }
+  ]
+}

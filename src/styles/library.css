@@ -1,0 +1,66 @@
+@import './reader.css';
+.paper {
+  max-width: 1150px;
+  margin: auto;
+  min-height: 70dvh;
+}
+.paper h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin: 1.8em 0 0.65em;
+}
+.catalog-tools {
+  margin: 2em 0 1em;
+}
+#filter {
+  width: min(100%, 400px);
+}
+#kind {
+  width: auto;
+}
+.course-row:not([hidden]) {
+  display: grid;
+  grid-template-columns: 4em 1fr 3em 6em;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.course-row a,
+.library-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--blue);
+  font-weight: 550;
+}
+.course-row span:first-child {
+  font-feature-settings: 'tnum';
+  font-weight: 600;
+}
+.course-row p,
+.course-row span {
+  font-size: 15px;
+  color: var(--muted);
+}
+.course-row p {
+  margin-top: 5px;
+}
+.shortcuts a[hidden] {
+  display: none;
+}
+@media (max-width: 620px) {
+  .course-row:not([hidden]) {
+    grid-template-columns: 3em 1fr;
+    gap: 7px;
+  }
+  .shortcuts {
+    gap: 6px;
+  }
+  .shortcuts .chip {
+    font-size: 13px;
+  }
+  .course-row p {
+    font-size: 14px;
+  }
+}

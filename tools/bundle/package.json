@@ -1,0 +1,27 @@
+{
+  "name": "ai-explorer-lab",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24.14"
+  },
+  "packageManager": "pnpm@10.30.3",
+  "scripts": {
+    "lab": "node labs/run.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-pgvector": "^0.2.0",
+    "@langchain/core": "^1.5.7",
+    "@langchain/langgraph": "^1.8.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "bullmq": "^6.9.13",
+    "ioredis": "^6.2.0",
+    "openai": "^7.83.0",
+    "pg": "^8.23.1",
+    "sqlite-vec": "^0.1.9",
+    "zod": "^4.6.7",
+    "typescript": "^5.9.3"
+  }
+}

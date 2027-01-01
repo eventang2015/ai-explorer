@@ -1,0 +1,293 @@
+.fxlab {
+  --fx-ink: #20263a;
+  --fx-sub: #56617a;
+  --fx-line: #d8deef;
+  --fx-panel: #f6f8fe;
+  --fx-paper: #fff;
+  --fx-main: #5145c8;
+  --fx-alt: #08796d;
+  --fx-hot: #b14022;
+  --fx-wash: color-mix(in srgb, var(--fx-main) 9%, var(--fx-paper));
+  container-type: inline-size;
+  color: var(--fx-ink);
+  font: inherit;
+  font-size: 0.93rem;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  padding: clamp(0.82rem, 2vw, 1.4rem);
+}
+.fxlab[data-expanded='true'] {
+  max-width: 1020px;
+  margin: clamp(1rem, 4vh, 4rem) auto;
+  border: 1px solid var(--fx-line);
+  background: var(--fx-paper);
+  border-radius: 20px;
+}
+[data-theme='dark'] .fxlab,
+.fxlab[data-theme='dark'] {
+  --fx-ink: #e7eaf8;
+  --fx-sub: #b4bcd2;
+  --fx-line: #3c435a;
+  --fx-panel: #1b2233;
+  --fx-paper: #131929;
+  --fx-main: #b3a8ff;
+  --fx-alt: #66d6c0;
+  --fx-hot: #ffa889;
+  color-scheme: dark;
+}
+.fxlab *,
+.fxlab *::before,
+.fxlab *::after {
+  box-sizing: border-box;
+}
+.fxlab .fx-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.fxlab .fx-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+}
+.fxlab .fx-panel {
+  padding: 0.9rem;
+  background: var(--fx-panel);
+  border-radius: 15px;
+  min-width: 0;
+}
+.fxlab .fx-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+}
+.fxlab .fx-between {
+  justify-content: space-between;
+}
+.fxlab .fx-title {
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  font-size: 0.96rem;
+  color: var(--fx-ink);
+}
+.fxlab .fx-note {
+  color: var(--fx-sub);
+  font-size: 0.84rem;
+}
+.fxlab .fx-badge {
+  padding: 0.14rem 0.55rem;
+  border-radius: 8px;
+  background: var(--fx-wash);
+  font-weight: 600;
+  color: var(--fx-main);
+}
+.fxlab .fx-result {
+  padding: 0.8rem;
+  border: 1px solid var(--fx-line);
+  background: var(--fx-paper);
+  border-radius: 12px;
+  color: var(--fx-ink);
+}
+.fxlab .fx-accent {
+  color: var(--fx-main);
+  font-weight: 650;
+}
+.fxlab .fx-alt {
+  color: var(--fx-alt);
+  font-weight: 650;
+}
+.fxlab .fx-warn {
+  color: var(--fx-hot);
+}
+.fxlab button,
+.fxlab input {
+  font: inherit;
+  margin: 0;
+  letter-spacing: inherit;
+}
+.fxlab button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  background: var(--fx-paper);
+  color: var(--fx-ink);
+  padding: 0.35rem 0.72rem;
+  border: 1px solid var(--fx-line);
+  line-height: 1.45;
+  font-weight: 550;
+  font-size: 0.88rem;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.fxlab button:enabled:hover,
+.fxlab button[aria-pressed='true'] {
+  color: var(--fx-main);
+  border-color: var(--fx-main);
+  background: var(--fx-wash);
+}
+.fxlab button.fx-action {
+  background: var(--fx-main);
+  border-color: var(--fx-main);
+  color: var(--fx-paper);
+}
+.fxlab button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.fxlab button:focus-visible,
+.fxlab input:focus-visible {
+  outline: 3px solid var(--fx-alt);
+  outline-offset: 2px;
+}
+.fxlab input[type='text'] {
+  width: 100%;
+  background: var(--fx-paper);
+  color: var(--fx-ink);
+  border: 1px solid var(--fx-line);
+  border-radius: 10px;
+  padding: 0.55rem 0.7rem;
+  min-width: 0;
+  font-size: 1rem;
+}
+.fxlab input[type='range'] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 1.6rem;
+  cursor: pointer;
+  accent-color: var(--fx-main);
+}
+.fxlab .fx-slider {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.9rem;
+}
+.fxlab .fx-meter {
+  height: 9px;
+  border-radius: 5px;
+  background: var(--fx-line);
+  overflow: hidden;
+}
+.fxlab .fx-meter > div {
+  height: 100%;
+  border-radius: 5px;
+  background: var(--fx-main);
+}
+.fxlab .fx-meter > .fx-secondary {
+  background: var(--fx-alt);
+}
+.fxlab .fx-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.fxlab .fx-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.18rem;
+  padding: 0.1rem 0;
+}
+.fxlab .fx-chip {
+  padding: 0.18rem 0.42rem;
+  border-radius: 0.4rem;
+  background: var(--fx-wash);
+  color: var(--fx-main);
+}
+.fxlab .fx-chip[data-long='true'] {
+  background: color-mix(in srgb, var(--fx-alt) 12%, var(--fx-paper));
+  color: var(--fx-alt);
+}
+.fxlab .fx-cells {
+  display: grid;
+  grid-template-columns: repeat(var(--fx-count, 3), minmax(0, 1fr));
+  gap: 0.3rem;
+  text-align: center;
+  align-items: center;
+}
+.fxlab .fx-cells > * {
+  min-width: 0;
+}
+.fxlab .fx-value {
+  display: grid;
+  place-items: center;
+  padding: 0.4rem 0.15rem;
+  border-radius: 7px;
+  background: var(--fx-paper);
+  font-size: 0.87rem;
+}
+.fxlab .fx-value[data-highlight='true'] {
+  color: var(--fx-main);
+  background: var(--fx-wash);
+  font-weight: 700;
+}
+.fxlab .fx-figure {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  color: var(--fx-sub);
+}
+.fxlab .fx-figure text {
+  fill: currentColor;
+  font-size: 12px;
+}
+.fxlab .fx-forecast {
+  padding-block: 0.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  color: var(--fx-sub);
+  font-size: 0.87rem;
+}
+.fxlab .fx-forecast button {
+  font-size: 0.84rem;
+  min-height: 34px;
+}
+.fxlab .fx-tick {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--fx-main);
+}
+@container (min-width: 620px) {
+  .fxlab .fx-grid {
+    grid-template-columns: minmax(240px, 0.85fr) minmax(0, 1.15fr);
+  }
+}
+@container (min-width: 900px) {
+  .fxlab .fx-grid {
+    grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.2fr);
+    gap: 1.55rem;
+  }
+  .fxlab .fx-panel {
+    padding: 1.3rem;
+  }
+}
+@container (max-width: 360px) {
+  .fxlab .fx-panel,
+  .fxlab .fx-result {
+    padding: 0.63rem;
+  }
+  .fxlab .fx-cells {
+    font-size: 0.8rem;
+    gap: 0.15rem;
+  }
+  .fxlab .fx-value {
+    font-size: 0.79rem;
+  }
+}
+@media (pointer: coarse) {
+  .fxlab button,
+  .fxlab .fx-forecast button {
+    min-height: 42px;
+  }
+  .fxlab input[type='range'] {
+    height: 2rem;
+  }
+}

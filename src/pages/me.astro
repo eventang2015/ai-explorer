@@ -1,0 +1,120 @@
+---
+import Page from '../layouts/Page.astro'
+import { catalog, url } from '../data/course'
+import '../styles/library.css'
+---
+
+<Page title="我的学习">
+  <section class="paper">
+    <p class="eyebrow">仅此浏览器</p>
+    <h1>我的学习</h1>
+    <p class="muted">笔记、收藏和自测进度保存在当前设备。清除浏览器数据前，请先导出备份。</p>
+    <div class="row catalog-tools">
+      <button id="backup" class="btn primary">
+        导出进度
+      </button>
+      <label class="chip">
+        导入备份
+        <input id="restore" type="file" accept=".json" class="max-w-44" />
+      </label>
+    </div>
+    <p role="status" id="message"></p>
+    <h2 id="progress"></h2>
+    <a href="/courses/" class="library-link">
+      前往课程目录 →
+    </a>
+    {catalog
+      .filter((r) => r.ready)
+      .map((r) => (
+        <div class="course-row" hidden data-item={r.id}>
+          <span>{r.id}</span>
+          <div>
+            <b>{r.title}</b>
+            <p></p>
+            <p class="whitespace-pre-wrap"></p>
+          </div>
+          <span></span>
+          <a href={url(r.id) + '?resume'}>继续学习</a>
+        </div>
+      ))}
+  </section>
+  <script>
+    import { read, save, type Progress } from '../lib/learn'
+    import catalog from '../data/catalog.json'
+    const list = document.querySelectorAll<HTMLElement>('[data-item]')
+    const message = document.querySelector('#message')!
+    function render() {
+      let count = 0
+      for (const el of list) {
+        const s = read(el.dataset.item!)
+        el.hidden = !Object.values(s).some(Boolean)
+        if (s.done) count++
+        el.querySelector('p')!.textContent = [
+          s.done ? '已学完' : '学习中',
+          s.quiz ? '自测通过' : '',
+          s.labs?.length ? '已操作 ' + s.labs.length + ' 个实验' : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')
+        el.querySelectorAll('p')[1].textContent = s.note ?? ''
+        el.querySelectorAll('span')[1].textContent = s.star ? '已收藏' : ''
+      }
+      document.querySelector('#progress')!.textContent = '已学完 ' + count + ' 课'
+    }
+    render()
+    document.querySelector('#backup')!.addEventListener('click', () => {
+      const items = Object.fromEntries(
+        catalog.map((r) => [r.id, read(r.id)]).filter(([, v]) => Object.keys(v).length > 0),
+      )
+      const a = document.createElement('a')
+      a.download = 'ai-explorer-progress.json'
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify({ version: 1, items }, null, 2)], { type: 'application/json' }),
+      )
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    })
+    document.querySelector<HTMLInputElement>('#restore')!.onchange = async (e) => {
+      const input = e.target as HTMLInputElement
+      const f = input.files?.[0]
+      if (!f) return
+      try {
+        if (f.size > 5_000_000) throw Error()
+        const backup = JSON.parse(await f.text())
+        if (
+          backup?.version !== 1 ||
+          !backup.items ||
+          Array.isArray(backup.items) ||
+          typeof backup.items !== 'object'
+        )
+          throw Error()
+        const entries = Object.entries<Progress>(backup.items)
+        for (const [id, s] of entries) {
+          if (!catalog.some((r) => r.id === id) || !s || typeof s !== 'object' || Array.isArray(s))
+            throw Error()
+          for (const [k, v] of Object.entries(s)) {
+            const ok =
+              k === 'labs'
+                ? Array.isArray(v) && v.every((x) => typeof x === 'string')
+                : k === 'scroll'
+                  ? Number.isFinite(v)
+                  : k === 'note'
+                    ? typeof v === 'string'
+                    : ['star', 'done', 'quiz'].includes(k) && typeof v === 'boolean'
+            if (!ok) throw Error()
+          }
+        }
+        if (!confirm('即将导入 ' + entries.length + ' 条进度，同一课的同名记录会被覆盖。继续吗？'))
+          return
+        message.textContent = entries.every(([id, s]) => save(id, s))
+          ? '导入完成。'
+          : '存储空间不足，部分记录未能导入。'
+        render()
+      } catch {
+        message.textContent = '无法读取备份，请检查版本与文件内容。'
+      } finally {
+        input.value = ''
+      }
+    }
+  </script>
+</Page>

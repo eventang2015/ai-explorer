@@ -1,0 +1,66 @@
+---
+import Page from '../layouts/Page.astro'
+import { FlaskConical, ArrowRight } from 'lucide-react'
+import Hero from '../components/Hero'
+import { short } from '../data/course'
+---
+
+<Page title="看见 AI 的内部" kind="homepage" active="首页">
+  <section class="hero">
+    <div class="hero-type">
+      <p class="eyebrow">看见 AI 的内部</p>
+      <h1>
+        从第一个 <em>Token</em>，<br />
+        到构建自己的 AI 应用。
+      </h1>
+      <p class="lead">
+        从一句话开始，动手看懂 AI。
+        <br />
+        不用写代码，就能完成第一个实验。
+      </p>
+      <div class="actions">
+        <a class="btn primary" id="start" href="/learn/1.01/">
+          <span>开始学习</span>
+          <ArrowRight />
+        </a>
+        <a class="btn glass" href="/labs/">
+          <FlaskConical size={21} />
+          浏览实验
+        </a>
+      </div>
+    </div>
+    <Hero client:load />
+  </section>
+  <section class="road glass">
+    <div class="flex justify-between items-center">
+      <h2>学习路线</h2>
+      <span>9 个阶段 · 20 周</span>
+    </div>
+    <div class="timeline">
+      {short.map((name, i) => (
+        <a href={'/courses/#s' + (i + 1)}>
+          <b>{String(i + 1).padStart(2, '0')}</b>
+          <span>{name}</span>
+        </a>
+      ))}
+    </div>
+    <a class="next-read" href="/learn/1.01/">
+      <span>
+        <strong>1.01</strong> 为什么我们需要机器学习？
+      </span>
+      <span>
+        进入课程 <ArrowRight size={18} />
+      </span>
+    </a>
+  </section>
+</Page>
+<script>
+  try {
+    const last = localStorage.getItem('ae-last')
+    if (last && /^[1-9]\.\d{2}$/.test(last)) {
+      const a = document.querySelector<HTMLAnchorElement>('#start')!
+      a.href = '/learn/' + last + '/?resume'
+      a.querySelector('span')!.textContent = '继续学习'
+    }
+  } catch {}
+</script>

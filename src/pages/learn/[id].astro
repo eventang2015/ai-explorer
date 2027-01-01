@@ -1,0 +1,148 @@
+---
+import Page from '../../layouts/Page.astro'
+import Reader from '../../components/Reader'
+import { catalog, stages, url, courseTitle } from '../../data/course'
+import { BookOpen, Bookmark, NotebookPen, ChevronsLeft, ArrowLeft, ArrowRight } from 'lucide-react'
+import '../../styles/reader.css'
+export function getStaticPaths() {
+  return catalog
+    .filter((r) => r.ready)
+    .map((row, i, ready) => ({
+      params: { id: row.id },
+      props: { row, prev: ready[i - 1], next: ready[i + 1] },
+    }))
+}
+const { row, prev, next } = Astro.props
+const { id, stage } = row
+const lessons = import.meta.glob('../../content/lessons/*.mdx')
+const { Content, getHeadings } = (await lessons['../../content/lessons/' + id + '.mdx']()) as any
+const headings = getHeadings().filter((h: any) => h.depth === 2)
+const labels = [
+  '业务场景',
+  '规则分类',
+  '机器学习',
+  '特征提取',
+  '训练模型',
+  '在线实验',
+  '特征的局限',
+  '后端职责',
+  '知识地图',
+  '随堂测验',
+  '本节验收',
+  '下一节',
+]
+const parts = id === '1.01' ? ['规则分类器', '特征向量', '训练分类器'] : [row.kind + '实验']
+---
+
+<Page title={id + ' ' + courseTitle(id)} active="系统课程" kind="reader">
+  <div class="columns" data-id={id} data-kind={row.kind} data-name={row.title}>
+    <aside class="shelf glass">
+      <button class="rail-heading" aria-expanded="true" id="collapse">
+        <BookOpen size={21} />
+        <b>课程目录</b>
+        <ChevronsLeft size={18} />
+      </button>
+      <div class="chapter-list">
+        {stages.map((s, i) => (
+          <details open={stage === i + 1}>
+            <summary>
+              {'0' + (i + 1)}　{s}
+            </summary>
+            {catalog
+              .filter((r) => r.stage === i + 1)
+              .map((r) =>
+                r.ready ? (
+                  <a href={url(r.id)} aria-current={r.id === id ? 'page' : undefined}>
+                    <span>{r.id}</span>
+                    {r.title}
+                  </a>
+                ) : (
+                  <span class="future">
+                    {r.id}　{r.title}
+                  </span>
+                ),
+              )}
+          </details>
+        ))}
+      </div>
+    </aside>
+    <div class="reading">
+      <div class="crumbs">
+        <a href={'/courses/#s' + stage}>{stages[stage - 1]}</a>　 /　 第 {row.week} 周　 /　 {id}
+      </div>
+      <div id="notice" hidden>
+        浏览器无法保存记录，离开页面后可能丢失进度。
+      </div>
+      <h1>{courseTitle(id)}</h1>
+      <div class="tagline">
+        {row.kind}实验　·　{id === '1.01' ? '约 20 分钟　·　3 次动手练习' : row.goal}
+      </div>
+      <article class="prose">
+        <Content />
+      </article>
+      <div class="study-notes" id="notes">
+        <h3>
+          <NotebookPen size={20} /> 我的实验笔记
+        </h3>
+        <textarea
+          placeholder="我的预判是什么？哪一个结果改变了我的看法？"
+          aria-label="个人笔记"
+          rows={4}
+        ></textarea>
+        <div class="row">
+          <span class="muted" id="save-message">
+            仅保存在本浏览器
+          </span>
+          <button class="chip save-star">
+            <Bookmark size={16} /> 收藏本课
+          </button>
+          <button class="btn primary finish">标记已学完</button>
+        </div>
+      </div>
+      <nav class="lesson-nav">
+        {prev ? (
+          <a href={url(prev.id)}>
+            <ArrowLeft />
+            {prev.id} {prev.title}
+          </a>
+        ) : (
+          <a href="/courses/">所有课程</a>
+        )}
+        {next && (
+          <a href={url(next.id)}>
+            {next.id} {next.title}
+            <ArrowRight />
+          </a>
+        )}
+      </nav>
+    </div>
+    <aside class="outline glass">
+      <h3>本页目录</h3>
+      <div class="toc">
+        {headings.map((h: any, i: number) => (
+          <a href={'#' + h.slug}>
+            <span>{String(i + 1).padStart(2, '0')}</span>
+            {id === '1.01' ? labels[i] : h.text.replace(/^\d+\s*/, '')}
+          </a>
+        ))}
+      </div>
+      <h3>本课实验</h3>
+      {parts.map((label, i) => (
+        <a href={'#lab-' + (i + 1)} class="part">
+          {label}
+        </a>
+      ))}
+      <div class="row">
+        <button class="chip save-star">
+          <Bookmark size={16} />
+          收藏
+        </button>
+        <a class="chip" href="#notes">
+          <NotebookPen size={16} />
+          笔记
+        </a>
+      </div>
+    </aside>
+  </div>
+  <Reader client:only="react" />
+</Page>

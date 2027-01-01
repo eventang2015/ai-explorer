@@ -1,0 +1,26 @@
+name: ai-explorer-search
+services:
+  embed:
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:70418097fb0c345b461a32359a2ac0273e7bf455180037ee4ebc0952dbe220c2
+    ports:
+      - "127.0.0.1:${BGE_PORT:-18082}:8080"
+    volumes:
+      - type: bind
+        source: ${BGE_GGUF_DIR:-../../models}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    command: ["-m", "/models/bge-small-zh-v1.5-f16.gguf", "--alias", "bge-small-zh-v1.5", "--embedding", "--pooling", "cls", "--host", "0.0.0.0", "--port", "8080", "-c", "512", "-np", "1", "-t", "3"]
+  rerank:
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:70418097fb0c345b461a32359a2ac0273e7bf455180037ee4ebc0952dbe220c2
+    ports:
+      - "127.0.0.1:${RERANK_PORT:-18083}:8080"
+    volumes:
+      - type: bind
+        source: ${BGE_GGUF_DIR:-../../models}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    command: ["-m", "/models/bge-reranker-base-Q4_K_M.gguf", "--alias", "bge-reranker-base", "--reranking", "--host", "0.0.0.0", "--port", "8080", "-c", "512", "-np", "1", "-t", "3"]

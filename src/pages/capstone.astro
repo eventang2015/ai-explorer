@@ -1,0 +1,121 @@
+---
+import Page from '../layouts/Page.astro'
+import { prompts, score } from '../data/defense.json'
+import '../styles/library.css'
+const ids = [
+  '9.05',
+  '9.12',
+  '9.16',
+  '9.18',
+  '9.23',
+  '9.31',
+  '9.33',
+  '9.36',
+  '9.34',
+  '9.48',
+  '8.12',
+  '8.16',
+]
+---
+
+<Page title="毕业答辩" active="系统课程">
+  <article class="paper prose">
+    <p class="eyebrow">第 20 周 · 应用架构</p>
+    <h1>一张换货单的完整旅程</h1>
+    <p>
+      甲店收到申请 E-1，顾客想给到货破损的 S10
+      换货。主管跨天批准，旧版制度已替换，工单写入后回执又丢了。第二天，乙店也送来一张 E-1。
+    </p>
+    <h2>讲清每一步的证据</h2>
+    <ol>
+      <li>画出从顾客到工具的路径，标出同步、排队、鉴权、审批和数据出界点。</li>
+      <li>
+        列出门店、业务号、执行号、文档和工具版本、审批依据、回执与计量。用一条真实实验轨迹说明它们怎样关联。
+      </li>
+      <li>交一张容量与费用表，注明单位和假设。演示一个迟到回执和一次撤权，比较迁移前后的失败路径。</li>
+      <li>
+        复用第八阶段冻结的 100
+        题，分别核对分组结果、权限与恢复。写清什么时候灰度、什么时候退回旧版。把实测、模拟和估算分开。
+      </li>
+    </ol>
+    <h2>12 道设计题</h2>
+    <p>
+      任选一题开场，先陈述假设，再比较两种方案。给出至少一条能推翻自己选择的反例，以及可测量的改造条件。
+    </p>
+    {prompts.map((item, i) => (
+      <details>
+        <summary>
+          {String(i + 1).padStart(2, '0')}　{item.name}
+        </summary>
+        <p>{item.prompt}</p>
+        <a href={'/learn/' + ids[i] + '/'}>回看实验 {ids[i]} →</a>
+      </details>
+    ))}
+    <h2>用证据给自己打分</h2>
+    <p>
+      建议目标 80
+      分。权限与恢复需要逐条检查。发现跨店泄露、未授权操作或重复建单时，先修复再重测。这里的自评只在本页有效，不会修改课程进度。
+    </p>
+    {score.map((item) => (
+      <label class="score">
+        <span>
+          <b>{item.name}</b> · {item.goal}
+        </span>
+        <input type="range" min="0" max={item.max} value="0" aria-label={item.name} />
+        <output>0 / {item.max}</output>
+      </label>
+    ))}
+    <label>
+      <input id="gate" type="checkbox" /> 已逐条核实权限与恢复，没有未处理的越权、泄露或重复写入
+    </label>
+    <p class="summary" id="total" role="status">
+      0 / 100　待核实关键风险
+    </p>
+    <a href="/courses/">返回系统课程 →</a>
+  </article>
+</Page>
+<style>
+  details,
+  .score {
+    border-top: 1px solid var(--line);
+    padding: 15px 0;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 650;
+  }
+  input {
+    accent-color: var(--blue);
+  }
+  .score {
+    display: grid;
+    grid-template-columns: 1fr 180px 70px;
+    gap: 10px;
+    align-items: center;
+  }
+  @media (max-width: 700px) {
+    .score {
+      grid-template-columns: 1fr 70px;
+    }
+    .score span {
+      grid-column: 1/-1;
+    }
+  }
+</style>
+<script>
+  document.addEventListener('input', () => {
+    let total = 0
+    for (const el of document.querySelectorAll<HTMLInputElement>('.score input')) {
+      total += Number(el.value)
+      el.nextElementSibling!.textContent = el.value + ' / ' + el.max
+    }
+    document.querySelector('#total')!.textContent =
+      total +
+      ' / 100　' +
+      (!document.querySelector<HTMLInputElement>('#gate')!.checked
+        ? '待核实关键风险'
+        : total >= 80
+          ? '达到建议自评分数'
+          : '对照证据补齐薄弱环节')
+  })
+</script>

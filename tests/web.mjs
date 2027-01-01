@@ -1,0 +1,279 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { mkdirSync, existsSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
+import { extname, resolve, sep } from 'node:path'
+import catalog from '../src/data/catalog.json' with { type: 'json' }
+import { tag, lessonArchive } from '../src/lib/links.ts'
+const out = '.local/evidence/web'
+mkdirSync(out, { recursive: true })
+const mime = {
+  '.html': 'text/html;charset=utf-8',
+  '.css': 'text/css',
+  '.js': 'text/javascript',
+  '.svg': 'image/svg+xml',
+  '.json': 'application/json',
+  '.wasm': 'application/wasm',
+}
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost')
+  const file = resolve('dist', '.' + url.pathname + (url.pathname.endsWith('/') ? 'index.html' : ''))
+  if (!file.startsWith(resolve('dist') + sep)) {
+    res.writeHead(400).end()
+    return
+  }
+  try {
+    const buf = await readFile(file)
+    res.writeHead(200, { 'content-type': mime[extname(file)] || 'application/octet-stream' }).end(buf)
+  } catch {
+    res.writeHead(404).end()
+  }
+})
+await new Promise((r) => server.listen(0, '127.0.0.1', r))
+const baseURL = 'http://127.0.0.1:' + server.address().port
+let browser
+try {
+  browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined })
+  const errors = []
+  for (const [width, height] of [
+    [1440, 920],
+    [390, 844],
+  ]) {
+    const p = await browser.newPage({ baseURL, viewport: { width, height } })
+    p.setDefaultTimeout(5500)
+    p.on('pageerror', (err) => errors.push(p.url() + ': ' + err.message))
+    p.on('response', (r) => {
+      if (r.status() >= 400) errors.push('HTTP ' + r.status() + ' ' + r.url())
+    })
+    const $ = (s) => p.locator(s)
+    const go = async (path) => {
+      const res = await p.goto(path)
+      assert.equal(res.status(), 200, path)
+    }
+    const fits = async () =>
+      assert.ok(
+        await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+        'overflow ' + p.url() + ' ' + width,
+      )
+    const snap = async (name) => p.screenshot({ path: out + '/' + name + '-' + width + '.png' })
+    await go('/')
+    await p.waitForSelector('astro-island:not([ssr])')
+    await fits()
+    await snap('home')
+    await $('.home-demo input').fill('换')
+    await p.waitForFunction(() => document.querySelector('.vector')?.textContent.includes('[1, 0]'))
+    await $('#start').click()
+    await $('#lab-1 .boxlab').waitFor()
+    await fits()
+    await $('#lab-1 button').filter({ hasText: '批量测试' }).click()
+    assert.match(await $('#lab-1').innerText(), /正确 3 \/ 6/)
+    await $('#lab-1 [aria-label=下移]').first().click()
+    assert.match(await $('#lab-1').innerText(), /换货 → 退款/)
+    await $('#lab-2').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await snap('reader')
+    await $('#lab-2 label')
+      .filter({ hasText: /^不想换$/ })
+      .click()
+    assert.match(await $('#lab-2 .summary').innerText(), /第 3 位不同/)
+    await $('#lab-2 .expand-lab').click()
+    await $('.fullscreen').waitFor()
+    await p.keyboard.press('Escape')
+    await $('.fullscreen').waitFor({ state: 'detached' })
+    assert.match(await $('#lab-2 .summary').innerText(), /第 3 位不同/)
+    await $('#lab-3 .expand-lab').click()
+    await $('.fullscreen').waitFor()
+    await snap('lab')
+    assert.equal(
+      await $('.fullscreen').evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      true,
+      'lab overflow',
+    )
+    for (const expect of ['人工处理', '换货']) {
+      await $('.config button').filter({ hasText: '添加样本' }).click()
+      await $('.config button').filter({ hasText: '重新训练' }).click()
+      assert.ok((await $('.prediction').innerText()).includes(expect))
+    }
+    await $('.config label')
+      .filter({ hasText: /^不想换$/ })
+      .click()
+    await $('.config button').filter({ hasText: '重新训练' }).click()
+    assert.match(await $('.prediction').innerText(), /退款/)
+    await $('.case').nth(1).click()
+    assert.match(await $('.prediction').innerText(), /换货/)
+    await p.keyboard.press('Escape')
+    await $('#notes textarea').fill('第一次差异出在向量。')
+    await $('.save-star').first().click()
+    await $('.finish').click()
+    await go('/me/')
+    assert.match(await $('body').innerText(), /第一次差异出在向量。/)
+    const [file] = await Promise.all([p.waitForEvent('download'), $('#backup').click()])
+    const backup = await file.path()
+    const snapshot = JSON.parse(await readFile(backup, 'utf8'))
+    assert.equal(snapshot.items['1.01'].note, '第一次差异出在向量。')
+    assert.equal(snapshot.items['1.01'].done, true)
+    await p.evaluate(() => localStorage.clear())
+    await go('/me/')
+    p.once('dialog', (d) => d.accept())
+    await $('#restore').setInputFiles(backup)
+    await p.getByText('导入完成。', { exact: true }).waitFor()
+    assert.match(await $('body').innerText(), /第一次差异出在向量。/)
+    await go('/journal/')
+    await fits()
+    await go('/learn/7.01/?expand')
+    await $('.fullscreen').waitFor()
+    await p.keyboard.press('Escape')
+    await $('.fullscreen').waitFor({ state: 'detached' })
+    await go('/courses/')
+    await $('#filter').fill('1.02')
+    await fits()
+    assert.equal(await $('.course-row:visible').count(), 1)
+    await go('/labs/')
+    await fits()
+    await go('/capstone/')
+    await fits()
+    assert.equal(await $('details').count(), 12)
+    for (const slider of await $('.score input').all())
+      await slider.fill(await slider.getAttribute('max'))
+    assert.match(await $('#total').innerText(), /100 .*待核实/)
+    await $('#gate').check()
+    assert.match(await $('#total').innerText(), /达到建议/)
+    for (const row of catalog) {
+      assert.ok(existsSync('dist/learn/' + row.id + '/index.html'), row.id)
+      await go('/learn/' + row.id + '/')
+      await $('.quiz').waitFor()
+      await $('.boxlab').first().waitFor()
+      assert.ok((await $('.experiment').first().innerText()).trim().length > 0, 'missing ' + row.id)
+      await fits()
+      assert.ok(!/答案\s*[ABC][。．]/.test(await $('.quiz').innerText()), 'quiz spoiler ' + row.id)
+      assert.ok(!/\[\[LAB/.test(await $('article').innerText()))
+      const lab = $('.experiment').first(),
+        body = () => lab.innerText()
+      const tap = async (...names) => {
+        for (const name of names) await lab.getByRole('button', { name, exact: true }).click()
+      }
+      const slide = async (index, value) => lab.locator('[type=range]').nth(index).fill(String(value))
+      const id = row.id
+      if (row.kind !== '网页') {
+        assert.ok((await body()).includes('pnpm lab ' + id))
+        assert.equal(await lab.locator('a').first().getAttribute('href'), lessonArchive(id))
+        assert.ok(
+          (await lab.getByText('查看源码', { exact: false }).getAttribute('href')).includes(
+            '/' + tag + '/labs/0' + id[0] + '/' + id + '.ts',
+          ),
+        )
+      } else if (!['1', '4', '5'].includes(id[0])) {
+        const before = await body()
+        switch (id) {
+          case '2.01':
+            await lab.locator('input[type=checkbox]').check()
+            await slide(1, 540)
+            assert.match(await body(), /取消，部分/)
+            break
+          case '2.02':
+            await lab.locator('input[type=checkbox]').check()
+            assert.match(await body(), /已还原/)
+            break
+          case '2.03':
+            await lab.locator('input[type=checkbox]').first().uncheck()
+            break
+          case '2.04':
+            await tap('凭空编号')
+            assert.match(await body(), /不能执行/)
+            break
+          case '3.01':
+          case '3.02':
+          case '3.03':
+            await slide(0, 10)
+            assert.match(await body(), /超出/)
+            break
+          case '3.04':
+            await tap('同意短信', '改为邮件', '撤回同意')
+            assert.match(await body(), /已撤回/)
+            break
+          case '6.01':
+          case '6.02':
+          case '6.03':
+          case '6.04':
+            await tap('下一步')
+            break
+          case '7.01':
+            await tap('确认', '取消', '通过')
+            assert.match(await body(), /拦截，保留已取消/)
+            break
+          case '7.03':
+            await tap('E1 / S10', 'E1 / S10', 'E1 / S11')
+            assert.match(await body(), /冲突/)
+            break
+          case '7.04':
+            await tap('换号重发')
+            assert.match(await body(), /2 张/)
+            break
+          case '8.01':
+            await slide(4, 1)
+            assert.match(await body(), /5.60 点/)
+            break
+          case '8.02':
+            await slide(1, 1000)
+            assert.match(await body(), /TPM 不足/)
+            break
+          case '9.03':
+            await tap('鉴权', '检索', '外部模型')
+            assert.match(await body(), /已拦截/)
+            break
+          case '9.06':
+            await tap('从头重放')
+            assert.match(await body(), /重复 5/)
+            break
+          case '9.19':
+            await tap('查单', '查制度', '审批', '提交')
+            assert.match(await body(), /模拟提交/)
+            await tap('拒绝')
+            assert.match(await body(), /审批拒绝/)
+            break
+          case '9.30':
+            await tap('未知')
+            assert.match(await body(), /等待对账/)
+            break
+          case '9.43':
+            await lab.locator('button').last().click()
+            assert.match(await body(), /CallExpression/)
+            break
+          default:
+            await tap('保留本次对照')
+            if (await lab.locator('input[type=range]').count()) {
+              const first = lab.locator('input[type=range]').first()
+              await first.press(
+                (await first.inputValue()) === (await first.getAttribute('max')) ? 'Home' : 'End',
+              )
+            } else await lab.locator('button[aria-pressed=false]').first().click()
+            assert.match(await body(), /上一次记录/)
+        }
+        assert.notEqual(await body(), before, 'no change ' + id)
+        await fits()
+        const after = await body()
+        await $('.expand-lab').first().click()
+        await $('.fullscreen').waitFor()
+        assert.equal(await body(), after)
+        assert.ok(
+          await $('.fullscreen').evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+          'lab overflow ' + id,
+        )
+        await p.keyboard.press('Escape')
+        await $('.fullscreen').waitFor({ state: 'detached' })
+        assert.equal(await body(), after)
+        await $('button[aria-label="重置实验"]').first().click()
+        assert.equal(await body(), before, 'reset ' + id)
+      }
+      for (const field of await $('.quiz fieldset').all()) await field.locator('label').first().click()
+      await $('.quiz button').click()
+      await $('.quiz [role=status]').first().waitFor()
+    }
+    console.log(width + 'px：导航、首页、每课内容与自测、规则、向量、训练、状态恢复及进度检查完成')
+    await p.close()
+  }
+  assert.deepEqual(errors, [])
+} finally {
+  await browser?.close()
+  server.close()
+}
