@@ -156,6 +156,27 @@ export async function learningChecks(browser, baseURL) {
 export async function workshopChecks(browser, baseURL, out) {
   const { mkdirSync } = await import('node:fs')
   mkdirSync(out, { recursive: true })
+  const slow = await browser.newPage({ baseURL })
+  const block = Promise.withResolvers()
+  await slow.route('**/_astro/Workshop.*.js', async (route) => {
+    await block.promise
+    await route.continue()
+  })
+  try {
+    const pending = slow.waitForRequest('**/_astro/Workshop.*.js')
+    await slow.goto('/experiments/graph/', { waitUntil: 'commit' })
+    await pending
+    const second = slow.getByRole('button', { name: '第二跳 · 找同批单' })
+    await second.waitFor()
+    assert.ok(await second.isDisabled(), '脚本到达前不可点实验控件')
+    block.resolve()
+    await second.click()
+    assert.match(await slow.locator('.lab-readout').innerText(), /AX2、AX3/)
+    console.log('慢网实验加载前禁用，就绪后第一击生效')
+  } finally {
+    block.resolve()
+    await slow.close()
+  }
   for (const width of [390, 1440]) {
     const p = await browser.newPage({ baseURL, viewport: { width, height: 900 } })
     p.setDefaultTimeout(15000)
@@ -197,7 +218,7 @@ export async function workshopChecks(browser, baseURL, out) {
       'diagnose',
     ]) {
       if (id !== 'graph') await go('/experiments/' + id + '/')
-      await bench.waitFor()
+      await $('.bench:enabled').waitFor()
       const before = await bench.innerText()
       switch (id) {
         case 'graph':

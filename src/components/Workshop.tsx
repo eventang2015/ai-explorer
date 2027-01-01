@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { graphSearch, order, type Point } from './labs/search/geometry'
 import records from '../data/diagnosis.json'
 import card from '../../labs/06/exchange-check/SKILL.md?raw'
@@ -487,14 +487,18 @@ const demos = {
   diagnose: Diagnose,
 }
 export default function Workshop({ id }: { id: string }) {
+  const [ready, setReady] = useState(false)
+  useEffect(() => setReady(true), [])
   const [round, reset] = useState(0)
   const View = demos[id as keyof typeof demos]
   return (
-    <div className="bench">
+    <fieldset className="bench" disabled={!ready} aria-busy={!ready}>
+      <legend className="sr-only">实验操作与结果</legend>
+      {!ready && <p role="status">正在准备实验，启用 JavaScript 后即可操作。</p>}
       <View key={round} />
       <div className="g-buttons">
         <button onClick={() => reset(round + 1)}>重置实验</button>
       </div>
-    </div>
+    </fieldset>
   )
 }
