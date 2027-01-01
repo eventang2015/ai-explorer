@@ -1,10 +1,16 @@
 # AI 探索者 · AI Explorer
 
+[在线学习](https://ai-explorer-1nw.pages.dev/) · [课程目录](https://ai-explorer-1nw.pages.dev/courses/) · [实验室](https://ai-explorer-1nw.pages.dev/labs/) · [知识图谱](https://ai-explorer-1nw.pages.dev/map/)
+
 从第一个 Token 到能处理售后工单的 AI 助手。中文交互课程面向所有想动手了解 AI 的人，第一节无需编程。需要模型的练习使用 Node.js 和 TypeScript，核心实验无需付费 API。
 
 **[9 个阶段、20 周](docs/roadmap.md)**　70 项网页实验、90 项本机实验和 10 项选修。每课附测验和验收要求，最后用 12 道设计题复盘。
 
-## 五分钟起步
+## 先在浏览器里试一次
+
+打开 [第一课](https://ai-explorer-1nw.pages.dev/learn/1.01/)，比较两张工单。「我不想换了，直接退款」和「我不想退款了，直接换一个」明明要求相反，为什么会得到同一组数字？试着加上「不想换」这个特征，看哪一位变了。这个实验无需安装依赖或下载模型。
+
+## 在本机运行
 
 使用 Node.js 24.14 或更高版本和 pnpm 10。在解压后含有 package.json 的目录运行下列命令。Windows、macOS 和 Linux 的项目内路径相同。
 
