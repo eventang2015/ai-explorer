@@ -31,6 +31,35 @@ export async function journeyChecks(browser, baseURL, out) {
     colorScheme: 'dark',
   })
   p.setDefaultTimeout(15000)
+  const cold = await browser.newPage({ baseURL })
+  const hold = Promise.withResolvers()
+  try {
+    await cold.addInitScript(() =>
+      localStorage.setItem(
+        'ae-progress-0.07',
+        JSON.stringify({ operated: true, quiz: true, transfer: true }),
+      ),
+    )
+    await cold.route('**/_astro/me.*.js', async (route) => {
+      await hold.promise
+      await route.continue()
+    })
+    const boot = cold.waitForRequest('**/_astro/me.*.js', { timeout: 15000 })
+    await cold.goto('/me/#map', { waitUntil: 'commit' })
+    await boot
+    await cold.locator('#map[aria-busy=true]').waitFor()
+    assert.ok(await cold.locator('#backup').isDisabled())
+    assert.ok(await cold.locator('#restore').isDisabled())
+    hold.resolve()
+    await cold.locator('#map[aria-busy=false]').waitFor()
+    assert.equal(await cold.locator('[data-result="完成"]').count(), 3)
+    assert.ok(await cold.locator('#backup').isEnabled())
+    assert.ok(await cold.locator('#restore').isEnabled())
+    console.log('慢网下标记进度读取中，绑定导入导出后显示真实进度')
+  } finally {
+    hold.resolve()
+    await cold.close()
+  }
   const errors = []
   p.on('pageerror', (e) => errors.push(p.url() + ' ' + e.message))
   const $ = (s) => p.locator(s)
@@ -136,12 +165,13 @@ export async function journeyChecks(browser, baseURL, out) {
     await go('/start/')
     assert.match(await $('[data-primer-progress]').innerText(), /三项完成 24 \/ 24/)
     await $('[data-primer-start]').click()
-    await $('#map').waitFor()
+    await $('#map[aria-busy="false"]').waitFor()
     assert.equal(await $('[data-result="完成"]').count(), 72)
     await shot('progress')
     const [backup] = await Promise.all([p.waitForEvent('download'), $('#backup').click()])
     await p.evaluate(() => localStorage.clear())
     await go('/me/')
+    await $('#map[aria-busy="false"]').waitFor()
     assert.equal(await $('[data-result="完成"]').count(), 0)
     p.once('dialog', (d) => d.accept())
     await $('#restore').setInputFiles(await backup.path())

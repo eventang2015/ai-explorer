@@ -18,15 +18,18 @@ import '../styles/library.css'
       <a class="library-link" href="/paths/">
         切换路线
       </a>
-      <button id="backup" class="btn primary">
+      <button id="backup" disabled class="btn primary">
         导出进度
       </button>
       <label class="chip">
         导入备份
-        <input id="restore" type="file" accept=".json" class="max-w-44" />
+        <input id="restore" disabled type="file" accept=".json" class="max-w-44" />
       </label>
     </div>
-    <p role="status" id="message"></p>
+    <p role="status" id="message">
+      正在读取本浏览器的学习记录…
+    </p>
+    <noscript>请启用 JavaScript 读取本机进度。仍可通过下方目录浏览课程。</noscript>
     <section class="overview">
       <div>
         <h2 id="progress">系统课</h2>
@@ -71,7 +74,7 @@ import '../styles/library.css'
       <p class="muted">按最近一次提交列出未通过的练习，重新答对后移出。</p>
       <div class="row"></div>
     </section>
-    <details id="map" open>
+    <details id="map" open aria-busy="true">
       <summary>通识学习地图</summary>
 
       <p class="muted">
@@ -91,7 +94,7 @@ import '../styles/library.css'
               {dimensions.map(([key, title, hash]) => (
                 <a href={q.href + hash} data-skill={key}>
                   {title}
-                  <span>　—</span>
+                  <span>…</span>
                 </a>
               ))}
             </div>
@@ -160,9 +163,8 @@ import '../styles/library.css'
       const latest = document.querySelector<HTMLAnchorElement>('#last-guide')!
       const rows = guides.map((g) => read(g.dataset.guide!))
       const route = overview(rows)
-      if (!map.dataset.initialized) {
+      if (map.getAttribute('aria-busy') === 'true') {
         map.open = location.hash === '#map' || route.last >= 0 || route.counts.some(Boolean)
-        map.dataset.initialized = 'true'
       }
       revealMap()
       latest.href = route.last < 0 ? '/start/' : guides[route.last].pathname
@@ -334,9 +336,18 @@ import '../styles/library.css'
         input.value = ''
       }
     }
+    message.textContent = ''
+    map.setAttribute('aria-busy', 'false')
+    document.querySelector<HTMLButtonElement>('#backup')!.disabled = false
+    document.querySelector<HTMLInputElement>('#restore')!.disabled = false
   </script>
 </Page>
 <style>
+  #backup:disabled,
+  #restore:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
   [data-demo][hidden] {
     display: none;
   }
