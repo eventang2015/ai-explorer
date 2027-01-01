@@ -84,7 +84,9 @@ export async function unknownChecks(browser, baseURL, out) {
       if (id === '0.07') {
         await find('restart').click()
         await page.reload()
-        await find('lock').waitFor()
+        // The server-rendered form is already visible while progress is still loading.
+        await page.locator('#unknown[open][data-ready="true"] fieldset:enabled').waitFor()
+        assert.ok(await find('lock').isDisabled())
         assert.match(await find('unknown-summary').innerText(), /借助提示完成/)
       }
     }

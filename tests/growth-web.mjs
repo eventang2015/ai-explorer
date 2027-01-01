@@ -8,6 +8,7 @@ export async function growthChecks(browser, baseURL, out) {
   const $ = (s) => p.locator(s)
   const errors = []
   p.setDefaultTimeout(11000)
+  if (baseURL.startsWith('https://')) p.setDefaultNavigationTimeout(45000)
   p.on('pageerror', (err) => errors.push(err.message))
   const tap = async (name, scope = p) => scope.getByRole('button', { name, exact: true }).click()
   const go = async (url) => {
@@ -32,6 +33,7 @@ export async function growthChecks(browser, baseURL, out) {
     assert.ok(p.url().includes('/learn/2.15/'))
     assert.equal(await tab.evaluate(() => !!window.opener), false)
     await tab.close()
+    await p.context().unroute('https://github.com/**')
     await go('/start/')
     const links = await $('[data-primer-id]').evaluateAll((ns) =>
       ns.map((n) => n.getAttribute('href')),
