@@ -1,0 +1,187 @@
+---
+import { questions, retrieve } from '../lib/policy-demo'
+const initial = retrieve(0, false, false)
+---
+
+<section class="station" id="evidence">
+  <p class="eyeline">RAG 实验　/　从原文到回答</p>
+  <h2>命中最多的条款，能直接拿来回答吗？</h2>
+  <p class="fine">
+    试着只改版本条件，看看哪张照片会被漏掉。浏览器实际匹配关键词，答复用固定模板模拟。全部制度均为虚构。
+  </p>
+  <fieldset disabled>
+    <legend class="sr-only">选择问题与检索条件</legend>
+    <div class="g-buttons">
+      {questions.map((q, i) => (
+        <button aria-pressed={i === 0}>{q.label}</button>
+      ))}
+    </div>
+    <div class="query">
+      <strong data-question>{questions[0].text}</strong>
+      <label>
+        <input type="checkbox" data-current /> 只查生效条款
+      </label>
+      <label hidden data-extra>
+        <input type="checkbox" data-expand /> 补搜「破损」
+      </label>
+    </div>
+  </fieldset>
+  <div class="trace">
+    <div>
+      <h3>① 找原文</h3>
+      <p class="fine">
+        每个词命中一次记 1 分，取最高正分。
+        <br />
+        查找词　<span data-terms></span>
+      </p>
+      {initial.rows.map((row) => (
+        <article>
+          <div>
+            <b>
+              {row.id} · {row.active ? '生效' : '已失效'}
+            </b>
+            <span></span>
+          </div>
+          <p>{row.text}</p>
+        </article>
+      ))}
+    </div>
+    <div aria-live="polite" aria-atomic="true">
+      <h3>② 看答复</h3>
+      <p class="answer" data-answer>
+        {initial.answer}
+      </p>
+      <b data-source></b>
+      <hr />
+      <h3>③ 核对依据</h3>
+      <p data-note>{initial.note}</p>
+    </div>
+  </div>
+  <p class="fine">
+    本例把问题拆成了预设词组。编号里的 @ 表示各自的版本号，拍照制度更新到第 2 版，退款制度的第 1
+    版仍有效。
+  </p>
+</section>
+<style>
+  #evidence {
+    padding: clamp(14px, 3vw, 32px);
+    border-radius: 24px;
+    background: var(--sheet);
+    box-shadow: var(--lift);
+  }
+  fieldset {
+    min-width: 0;
+  }
+  .query,
+  article div {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+  }
+  .query strong {
+    margin-right: auto;
+  }
+  .query label {
+    font-size: 16px;
+    cursor: pointer;
+    padding: 6px 0;
+  }
+  input {
+    accent-color: #3344dd;
+    width: 17px;
+    height: 17px;
+    vertical-align: middle;
+  }
+  .trace {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 16px;
+    margin: 16px 0;
+  }
+  .trace > div {
+    background: var(--soft);
+    padding: clamp(12px, 2vw, 22px);
+    border-radius: 18px;
+    font-size: 16px;
+  }
+  h3 {
+    font-size: 18px;
+    font-weight: 700;
+  }
+  article {
+    padding: 10px 14px;
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    margin-top: 8px;
+  }
+  article div {
+    justify-content: space-between;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  article[data-selected] {
+    border-color: var(--blue);
+    background: var(--wash);
+  }
+  article[data-selected] div,
+  [data-source] {
+    color: var(--blue);
+    font-weight: 650;
+  }
+  article p {
+    margin: 4px 0 0;
+  }
+  hr {
+    border-color: var(--line);
+    margin: 20px 0;
+  }
+  .answer {
+    font-size: clamp(18px, 1.6vw, 23px);
+    font-weight: 650;
+  }
+  @media (max-width: 760px) {
+    .trace {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+<script>
+  import { questions, retrieve } from '../lib/policy-demo'
+  const root = document.querySelector('#evidence')!
+  const options = root.querySelectorAll('button')
+  const current = root.querySelector<HTMLInputElement>('[data-current]')!
+  const expand = root.querySelector<HTMLInputElement>('[data-expand]')!
+  let selected = 0
+  function show() {
+    options.forEach((btn, i) => btn.setAttribute('aria-pressed', String(selected === i)))
+    root.querySelector<HTMLElement>('[data-extra]')!.hidden = selected !== 1
+    root.querySelector('[data-question]')!.textContent = questions[selected].text
+    const result = retrieve(selected, current.checked, expand.checked)
+    root.querySelector('[data-terms]')!.textContent = result.terms.join(' / ')
+    root.querySelectorAll('article').forEach((article, i) => {
+      const row = result.rows[i]
+      const chosen = result.source === row.id
+      article.toggleAttribute('data-selected', chosen)
+      article.querySelector('span')!.textContent = row.filtered
+        ? '已排除'
+        : (chosen ? '选中 · ' : '') + row.hits.length + ' 分'
+    })
+    root.querySelector('[data-answer]')!.textContent = result.answer
+    root.querySelector('[data-source]')!.textContent = result.source
+      ? '依据　' + result.source
+      : '无可引用原文'
+    root.querySelector('[data-note]')!.textContent = result.note
+  }
+  options.forEach(
+    (btn, i) =>
+      (btn.onclick = () => {
+        selected = i
+        show()
+      }),
+  )
+  current.onchange = expand.onchange = show
+  show()
+  root.querySelector('fieldset')!.disabled = false
+</script>

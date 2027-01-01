@@ -6,6 +6,7 @@ import Walk from '../../components/Walk.astro'
 import TopicLinks from '../../components/TopicLinks.astro'
 import Assembly from '../../components/Assembly'
 import MemoryLab from '../../components/MemoryLab'
+import PolicyLab from '../../components/PolicyLab.astro'
 import RequestTour from '../../components/RequestTour.astro'
 import Gloss from '../../components/Gloss.astro'
 import '../../styles/guide.css'
@@ -63,6 +64,7 @@ const { q, n } = Astro.props
         <MemoryLab client:load />
       </section>
     )}
+    {n === 4 && <PolicyLab />}
     {n === 6 && (
       <section class="station" id="assembly">
         <p class="eyeline">实验 02　/　拆装对照</p>

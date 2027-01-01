@@ -105,6 +105,9 @@ const nearby = relations.filter(([a, b]) => a === w.id || b === w.id)
       </article>
       <aside class="explore">
         <h2>动手验证</h2>
+        {['rag','retrieval','citation','rerank','inverted'].includes(w.id) && (
+          <a class="text-link" href="/start/0.04/#evidence">比一比新旧条款，核对出处 →</a>
+        )}
         {lab && (
           <a
             class="text-link"

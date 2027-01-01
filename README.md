@@ -1,62 +1,67 @@
-# AI 探索者 · AI Explorer
+# AI Explorer · AI 探索者
 
-[在线学习](https://ai-explorer-1nw.pages.dev/) · [快速入门](https://ai-explorer-1nw.pages.dev/start/) · [概念百科](https://ai-explorer-1nw.pages.dev/concepts/) · [课程目录](https://ai-explorer-1nw.pages.dev/courses/) · [实验室](https://ai-explorer-1nw.pages.dev/labs/) · [知识图谱](https://ai-explorer-1nw.pages.dev/map/)
+一套面向中文读者的 AI 应用交互教程。跟着一张音箱换货单，从看懂模型的一次回答，到用 Node.js 搭建能查制度、调工具、处理失败的售后助手。
 
-从第一个 Token 到能处理售后工单的 AI 助手。中文交互课程面向所有想动手了解 AI 的人，第一节无需编程。需要模型的练习使用 Node.js 和 TypeScript，核心实验无需付费 API。
+**[在线学习](https://ai-explorer-1nw.pages.dev/)** · [六节入门](https://ai-explorer-1nw.pages.dev/start/) · [概念百科](https://ai-explorer-1nw.pages.dev/concepts/) · [系统课程](https://ai-explorer-1nw.pages.dev/courses/) · [实验源码包](https://github.com/eventang2015/ai-explorer/releases/tag/labs-v0.1.0)
 
-**[9 个阶段、20 周](docs/roadmap.md)**　70 项网页实验、90 项本机实验和 10 项选修。每课附测验和验收要求，最后用 12 道设计题复盘。
+## 先做一个不用写代码的实验
 
-## 先在浏览器里试一次
+> 顾客问「S10 到货就坏了，换货要拍哪里？」
+>
+> 助手答「请拍机身破损处。」
 
-第一次接触 AI，可以先读[第零阶段的六节导读](https://ai-explorer-1nw.pages.dev/start/)。先在[记忆实验](https://ai-explorer-1nw.pages.dev/start/0.03/#memory)里换用户、换会话，再[组装一个售后助手](https://ai-explorer-1nw.pages.dev/start/0.06/#assembly)，对照 Agent、Harness、MCP、Skills 和 RAG 在同一张工单里的作用。浏览器用虚构数据演示，不调用模型。100 个词条和 [18 组概念辨析](https://ai-explorer-1nw.pages.dev/compare/)可以按需查阅，导读和百科独立于 170 节系统课程。
+门店手册里确实有这项要求。**顾客照着做，为什么还要补交一张照片？**
 
-打开 [第一课](https://ai-explorer-1nw.pages.dev/learn/1.01/)，比较两张工单。「我不想换了，直接退款」和「我不想退款了，直接换一个」明明要求相反，为什么会得到同一组数字？试着加上「不想换」这个特征，看哪一位变了。这个实验无需安装依赖或下载模型。
+[打开实验，勾选「只查生效条款」](https://ai-explorer-1nw.pages.dev/start/0.04/#evidence)。保持问题不变，比较前后两次选中的条款、分数和照片清单。
 
-## 在本机运行
+[![RAG 实验中，已失效的第 1 版命中 3 个词，现行第 2 版只命中 2 个词。点击进入实验。](docs/rag-lab.png)](https://ai-explorer-1nw.pages.dev/start/0.04/#evidence)
 
-使用 Node.js 24.14 或更高版本和 pnpm 10。在解压后含有 package.json 的目录运行下列命令。Windows、macOS 和 Linux 的项目内路径相同。
+这就是学习检索增强生成（RAG）的起点。先找资料，再依据资料作答。关键词命中得多，仍可能引用过期制度。浏览器会实际计算匹配分数，回答由模板模拟。这里用的是虚构工单，无需安装软件或购买 API。
+
+## 选一条适合你的路线
+
+| 你想弄清什么 | 从这里动手 | 试着解释 |
+| --- | --- | --- |
+| AI 为什么好像记得我？ | [在两段对话间切换](https://ai-explorer-1nw.pages.dev/start/0.03/#memory) | 偏好还在，为什么这次没用上？ |
+| Agent、MCP、Skills、Harness 各管什么？ | [逐步拆解一次回答](https://ai-explorer-1nw.pages.dev/start/0.05/) → [组装助手](https://ai-explorer-1nw.pages.dev/start/0.06/#assembly) | 拔掉 MCP，什么时候仍能查单？ |
+| 怎么从零做出这个助手？ | [从第一课开始](https://ai-explorer-1nw.pages.dev/learn/1.01/) → [20 周学习路线](docs/roadmap.md) | 只改一个「不」字，分类结果为什么没变？ |
+
+遇到陌生术语，可以直接点正文中的词，也可以在[站内搜索](https://ai-explorer-1nw.pages.dev/courses/?search)中查课号和概念。另有 [18 组易混概念](https://ai-explorer-1nw.pages.dev/compare/)和[知识图谱](https://ai-explorer-1nw.pages.dev/map/)供对照。
+
+六节导读可以单独体验。九阶段系统课共 170 节，含 70 项网页实验、90 项本机实验和 10 项选修。先手写最小实现，再用同一批输入对照框架。最后用 [12 道设计题](https://ai-explorer-1nw.pages.dev/capstone/)复盘权限、成本与故障恢复。
+
+笔记和进度保存在当前浏览器，换设备前可从[我的学习](https://ai-explorer-1nw.pages.dev/me/)导出。
+
+## 在本机跑第一条实验
+
+只想试一课，可以从该课下载独立源码包，按包内说明操作。要运行完整站点或修改课程，准备 Git、Node.js 24.14 或更高版本、pnpm 10，在终端运行以下命令。
 
 ```sh
+git clone https://github.com/eventang2015/ai-explorer.git
+cd ai-explorer
 pnpm install --frozen-lockfile
-pnpm dev
+pnpm lab 2.13
 ```
 
-按终端里的地址打开首页，进入第一课。也可以直接运行 `pnpm lab 2.13` 模拟断流，或用 `pnpm lab 7.05` 跟踪审批状态。两项都不需要模型。
+2.13 不需要模型。它模拟网络故障。看输出的 `text` 和 `status` 两列，断流时只有「请提供」，状态为 `disconnected`。恢复重发后是「请提供订单号」，状态为 `complete`。完整记录写入 `runs/2.13.json`，重复运行会覆盖同名记录。
 
-网页进度保存在当前浏览器，换设备前可从「我的学习」导出。需要本机推理时请看 [Qwen 与本地配置](labs/shared/README.md)、[BGE 与向量检索](labs/04/README.md)、[知识库](labs/05/README.md)、[百题评测](labs/08/README.md)和[独立服务选修](labs/09/README.md)。可从 [GitHub Releases](https://github.com/eventang2015/ai-explorer/releases) 获取固定版本课包。
+要预览网站，在仓库根目录运行 `pnpm dev`，打开终端打印的网址。
 
-## 从一张换货单开始
+### 需要真实模型时
 
-> 我刚收到的音箱摔坏了，想换一个。需要拍什么照片？能帮我提交吗？
+生成实验用 Qwen2.5 0.5B / 1.5B，向量检索和重排序用 BGE。可复用已有的 GGUF 文件或兼容的本机服务。仓库不含模型权重，云端 API 仅用于自选对照。
 
-如果只把这句话交给模型，它可能给出一段听起来很合理的回复。要让它真正帮用户办好这件事，后端还得回答三个问题。
+- [配置本机推理](labs/shared/README.md) · [向量检索](labs/04/README.md) · [知识库](labs/05/README.md)
+- [百题评测](labs/08/README.md) · [独立服务选修](labs/09/README.md) · [实验记录模板](docs/roadmap.md#实验记录模板)
 
-1. **它听懂了吗？** 把「想换一个」改成「不想换了，直接退款」，看看模型能否识别这一个「不」字带来的变化。
-2. **它有依据吗？** 用户说「摔坏了」，制度里写的是「破损」。用同一批文档比较关键词检索、向量检索和重排序，查明正确条款在哪一步被找回或丢掉。
-3. **它真的办好了吗？** 如果换货申请已写入，回执却丢了，助手该怎么查回结果，避免用户收到两张申请单？
+## 修改课程或网站
 
-这张虚构工单会贯穿整套课程。每次给项目增加一个组件，都要解释它为什么出现、解决了哪个问题、还有什么局限。
-
-## 怎么学
-
-- **先猜，再验证。** 用熟悉的后端场景讲清直觉，写下预期，亲手改一个条件，观察结果。
-- **先手写，再用框架。** 从最小实现开始，用同一组样本比较框架接管了哪些工作，哪些责任仍归业务代码。
-- **网页学原理，本机跑模型。** 浏览器实验使用可调参数、教学数据或标明来源的实测回放。真实推理通过本地 Node.js 实验完成。
-- **保留失败记录。** 每次实验记录模型、输入、参数、实际输出和失败原因。模拟结果与本机实测分开呈现。
-
-## 实验使用的本地模型
-
-| 模型 | 实验用途 |
+| 位置 | 内容 |
 | --- | --- |
-| Qwen2.5-0.5B-Instruct · Q4_K_M | 意图分类、指令遵循、生成基线 |
-| Qwen2.5-1.5B-Instruct · Q4_K_M | 对话、结构化提取、基于证据回答 |
-| BGE-small-zh-v1.5 · F16 | 将中文问题和条款编码为 512 维向量 |
-| BGE-reranker-base · Q4_K_M | 对候选条款重新排序 |
+| [src/content/lessons](src/content/lessons) | 系统课程正文 |
+| [src/data](src/data) | 导读、词条、概念关系和课程目录 |
+| [src/components](src/components) | 阅读与交互组件 |
+| [labs](labs) | 按阶段组织的 Node.js 与 TypeScript 实验 |
+| [tests](tests) | 课程内容、实验行为与浏览器回归测试 |
 
-模型权重放在仓库外。已有 GGUF 文件时，优先让本机 llama.cpp 只读加载原文件，或复用已运行的推理服务。无需为课程另装 Ollama，也无需为每个实验各存一份模型。云端模型仅用于自选对照，默认不自动转发本地请求。
-
-## 阅读入口
-
-- [20 周课程大纲与验收标准](docs/roadmap.md)
-- [第一份实验记录怎么写](docs/roadmap.md#实验记录模板)
-- [静态构建、检查与实验打包](docs/release.md)
+提交前运行 `pnpm check`、`pnpm test` 和 `pnpm build`。浏览器验收、静态站点发布和课包打包见[发布与复核](docs/release.md)。

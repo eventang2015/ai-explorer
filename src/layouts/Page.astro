@@ -49,10 +49,10 @@ const nav = [
         ))}
       </nav>
       <div class="utilities flex items-center">
-        <a class="search" href="/courses/?search" aria-label="搜索课程">
+        <a class="search" href="/courses/?search" aria-label="搜索导读、概念与课程">
           <Search size={18} />
           <span>搜索</span>
-          <kbd>⌘ K</kbd>
+          <kbd>Ctrl K</kbd>
         </a>
         <button class="theme-btn" aria-label="切换明暗模式">
           <Moon size={20} />
@@ -76,6 +76,8 @@ const nav = [
     </main>
     <script>
       const menu = document.querySelector('#main-menu')!
+      if (/Macintosh|iPhone|iPad/.test(navigator.userAgent))
+        document.querySelector('.search kbd')!.textContent = '⌘ K'
       document.querySelector('.menu-btn')?.addEventListener('click', function (this: HTMLElement) {
         this.setAttribute('aria-expanded', String(menu.classList.toggle('open')))
       })
