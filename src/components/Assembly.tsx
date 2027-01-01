@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   assemble,
   initial,
@@ -18,6 +18,8 @@ const presets: [string, Setup, Case][] = [
   ['一起办理', full, 'submit'],
 ]
 export default function Assembly() {
+  const [ready, setReady] = useState(false)
+  useEffect(() => setReady(true), [])
   const [setup, configure] = useState(full)
   const [options, change] = useState(initial)
   const [cursor, move] = useState<number | null>(null)
@@ -40,7 +42,8 @@ export default function Assembly() {
       (x, j) => x.label !== saved.run.steps[j]?.label || x.info !== saved.run.steps[j]?.info,
     )
   return (
-    <div className="assembly">
+    <fieldset className="assembly" disabled={!ready} aria-label="组装售后助手">
+      {!ready && <p role="status">正在加载实验，准备好后即可操作。</p>}
       <p className="fine">
         浏览器教学模拟 ·
         选路和回复由预设规则演示，关键词匹配与计数在本页计算。每次修改从头推演，不会访问真实订单。
@@ -207,6 +210,6 @@ export default function Assembly() {
           )}
         </div>
       )}
-    </div>
+    </fieldset>
   )
 }

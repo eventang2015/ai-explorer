@@ -7,6 +7,30 @@ import { contrasts } from '../src/data/contrasts.ts'
 export async function guideChecks(browser, baseURL, out, live = false) {
   mkdirSync(out, { recursive: true })
   const errors = []
+  if (!live) {
+    const cold = await browser.newPage({ baseURL })
+    const { promise, resolve } = Promise.withResolvers()
+    await cold.route('**/_astro/Assembly.*.js', async (route) => {
+      await promise
+      await route.continue()
+    })
+    const pending = cold.waitForRequest('**/_astro/Assembly.*.js', { timeout: 7500 })
+    try {
+      await cold.goto('/start/0.06/#assembly', { waitUntil: 'commit' })
+      await pending
+      const confirm = cold.getByLabel('模拟确认 AX1234 换货')
+      await confirm.waitFor()
+      assert.ok(await confirm.isDisabled(), '脚本就绪前不能确认模拟换货')
+      assert.equal(await cold.locator('.assembly :is(button,input,select):enabled').count(), 0)
+      resolve()
+      await confirm.check({ timeout: 7500 })
+      assert.match(await cold.locator('.totals').innerText(), /写入 1/)
+      console.log('延迟加载组装台时控件保持禁用，就绪后首次确认有效')
+    } finally {
+      resolve()
+      await cold.close()
+    }
+  }
   for (const width of [1440, 390]) {
     const touch = width < 600
     const p = await browser.newPage({
