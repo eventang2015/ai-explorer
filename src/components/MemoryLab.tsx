@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
+import './discovery.css'
 const key = 'ae-memory-demo-v1'
 const people = ['小林', '小陈']
 const choices = ['邮件', '短信']
@@ -171,6 +172,13 @@ export default function MemoryLab() {
             本轮上下文 · {user} / {room}
           </b>
           <p>问题　「哪一单？通过什么方式通知我？」</p>
+          <div className="flow-chips" aria-label="偏好经过了哪几步">
+            <span>
+              {user} · {pref ? '已同意保存' + pref : '尚无记录'}
+            </span>
+            →<span>{!recall ? '本轮不读' : pref ? '读到' + pref : '未读到偏好'}</span>→
+            <span>{visible ? '附到问题后' : '未附偏好'}</span>
+          </div>
           <p data-material>附加　{material}</p>
           <p>
             模拟答复　{order ? '你刚提到 ' + order + '。' : '请提供订单号。'}
@@ -195,6 +203,20 @@ export default function MemoryLab() {
             清空记忆实验
           </button>
         </div>
+        <details className="record">
+          <summary>再试一次 · 暂停读取和删除有什么差别？</summary>
+          <p>
+            保存邮件后，先关闭读取，再打开。然后改存短信，撤回并删除，再关开一次。哪一次可以找回偏好？
+          </p>
+          <p aria-live="polite">
+            {pref
+              ? visible
+                ? '本轮用了' + pref + '。改存另一种偏好会覆盖原值。'
+                : '本轮看不见，浏览器仍有' + pref + '。重新打开就能读到。'
+              : '没有保存的偏好。打开读取也不会凭空出现。'}
+          </p>
+          <p>这里只演示当前浏览器中的一份记录。真实服务还要分别说明聊天记录和备份怎样处理。</p>
+        </details>
         {prior && <p className="compare-note">对照记录　{prior}</p>}
       </fieldset>
     </div>

@@ -189,3 +189,123 @@
     transform: translateY(4px);
   }
 }
+
+.act-board details summary {
+  color: var(--blue);
+  cursor: pointer;
+  padding-block: 6px;
+  font-size: 15px;
+}
+.act-ticket {
+  border-inline-start: 3px solid var(--blue);
+  padding: 6px 12px;
+  background: var(--soft);
+  border-radius: 0 12px 12px 0;
+}
+.act-settings,
+.act-selects {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+}
+.act-settings legend,
+.act-wiring figcaption {
+  font-weight: 650;
+}
+.act-settings label,
+.act-selects label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 15px;
+  flex-wrap: wrap;
+}
+.act-settings input[type='checkbox'] {
+  width: 19px;
+  height: 19px;
+  accent-color: #3344dd;
+}
+.act-input {
+  width: 100%;
+}
+.act-input input {
+  min-width: 0;
+  flex: 1 1 140px;
+  background: var(--soft);
+  color: var(--ink);
+  padding: 8px;
+  border-radius: 12px;
+}
+.act-wiring {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.act-wiring svg {
+  width: 100%;
+  max-width: 408px;
+  display: block;
+  margin: 8px auto;
+}
+.act-wiring text {
+  font-size: 15px;
+  text-anchor: middle;
+  fill: var(--ink);
+}
+.act-log {
+  border-inline-start: 2px solid var(--blue);
+  padding-inline-start: 12px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.act-log li {
+  margin: 6px 0;
+}
+.act-log b {
+  color: var(--blue);
+}
+.act-design .act-ticket {
+  min-height: 3.8em;
+}
+.act-settings {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 4px 12px 10px;
+  margin-block: 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .act-wiring path {
+    stroke-dasharray: 210;
+    animation: act-wire 0.45s ease-out;
+  }
+  .act-log li {
+    animation: act-appear 0.3s ease-out;
+  }
+}
+@keyframes act-wire {
+  from {
+    stroke-dashoffset: 210;
+  }
+}
+
+.act-reason {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 15px;
+}
+.act-reason input {
+  border: 1px solid var(--line);
+}
+.act-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  gap: 8px;
+  font-size: 15px;
+}
+.act-compare > div {
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 12px;
+}

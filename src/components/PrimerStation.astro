@@ -10,10 +10,11 @@ const { id, title, task, hint } = Astro.props
     <button data-controls>回操作</button>
     <button data-output>看结果</button>
     <button data-help>任务</button>
+    <button data-snapshot hidden></button>
   </nav>
   <div class="assignment">
     <strong data-task-state role="status">
-      动手任务
+      跟着做 · 动手任务
     </strong>
     <p>{task}</p>
     <details>
@@ -141,11 +142,24 @@ const { id, title, task, hint } = Astro.props
     jump(result() ?? pane)
     output.removeAttribute('data-fresh')
   }
-  let last = result()?.textContent
+  const summary = button('snapshot')
+  summary.onclick = () => output.click()
+  function summarize(target?: HTMLElement | null) {
+    const row = target?.querySelector<HTMLElement>(
+      '#graduation-result p, [data-material], [data-answer], :not(#graduation-result) > strong, [data-model]:not([hidden]), .decision [role=status]',
+    )
+    const short = (row?.textContent?.trim() || target?.innerText || '').replace(/\s+/g, ' ').trim()
+    summary.hidden = !short
+    summary.textContent = '结果 · ' + short
+    summary.setAttribute('aria-label', '跳到结果 · ' + short)
+  }
+  summarize(result())
+  let last = result()?.innerText
   const observer = new MutationObserver(() => {
     const target = result()
-    if (!target || target.textContent === last) return
-    last = target.textContent
+    if (!target || target.innerText === last) return
+    last = target.innerText
+    summarize(target)
     output.setAttribute('data-fresh', '')
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
       target.animate(
@@ -227,7 +241,7 @@ const { id, title, task, hint } = Astro.props
     color: var(--blue);
     font-weight: 600;
   }
-  .practice button:hover {
+  .practice button:not([aria-pressed='true']):not([data-focus]):hover {
     background: var(--wash);
   }
   .practice button[data-focus] {
@@ -285,6 +299,40 @@ const { id, title, task, hint } = Astro.props
   .practice :global(.flashed:focus) {
     outline: 2px solid var(--blue);
     outline-offset: 2px;
+  }
+  .practice [data-snapshot] {
+    display: none;
+  }
+  @media (max-width: 760px) {
+    .practice {
+      --offset: 112px;
+    }
+    .practice[data-full] {
+      --offset: 126px;
+    }
+    .practice-bar {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr));
+      justify-content: stretch;
+      gap: 2px 4px;
+      width: 100%;
+      padding: 4px;
+    }
+    .practice [data-snapshot]:not([hidden]) {
+      display: block;
+      grid-column: 1/-1;
+      min-width: 0;
+      width: 100%;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      overflow: hidden;
+      min-height: 34px;
+      padding: 4px 10px;
+      font-size: 14px;
+      background: var(--wash);
+      color: var(--ink);
+      font-weight: 500;
+    }
   }
   @media (max-width: 420px) {
     .practice-bar {

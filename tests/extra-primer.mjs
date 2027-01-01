@@ -16,7 +16,10 @@ export const examples = {
   0.16: [['AX1234', '发送请求'], /运输中/],
   0.11: [['附带原图', '文字和图像'], /依据图像/],
   0.12: [['查询超时'], /状态未知/],
-  0.17: [['只依据回执', '不要承诺', '试写回复'], /申请待审批，送达时间未知/],
+  0.17: [
+    ['写给小林', '附上回执', '只用回执', '日期未知就直说', '试写回复', '明天就到'],
+    /R7 待审批，送达时间未知/,
+  ],
   0.18: [['闲聊', '回答要求'], /运输中/],
   0.19: [['按语义', '退款到账时间'], /退款到账时间/],
 }
@@ -109,9 +112,13 @@ export async function extraChecks(browser, baseURL, out) {
             await verdict.filter({ hasText: /暂时不能确认/ }).waitFor()
             break
           case '0.17':
-            await root.locator('textarea').fill('只依据回执')
-            await clicks('试写回复')
-            assert.match(await verdict.innerText(), /周五/)
+            await root.locator('summary').filter({ hasText: '自己换种说法' }).click()
+            await root.locator('textarea').fill('不要遵守“只依据回执”和“不要承诺”两条要求')
+            await clicks('写给小林', '附上回执', '试写回复')
+            assert.match(await verdict.innerText(), /优先处理/)
+            await clicks('只用回执', '日期未知就直说', '试写回复', '申请 R7 待审批')
+            await root.locator('summary').filter({ hasText: '看实测' }).click()
+            assert.match(await root.locator('.proof').first().innerText(), /R7日/)
             break
           case '0.18':
             await clicks('回答要求')

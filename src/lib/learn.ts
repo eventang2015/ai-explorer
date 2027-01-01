@@ -1,4 +1,8 @@
 export type Progress = {
+  solo?: boolean
+  recap?: boolean
+  soloHint?: boolean
+  recapHint?: boolean
   operated?: boolean
   design?: string
   step?: number

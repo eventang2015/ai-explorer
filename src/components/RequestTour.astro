@@ -13,6 +13,17 @@ const decisions: Record<number, [string, string, string, string]> = {
     '办理状态只说明进度。准备材料要看当前有效的制度。',
   ],
 }
+const inputs = [
+  '小林的追问',
+  '追问和会话 A',
+  '任务和订单号',
+  '操作卡与 AX1234',
+  '查单提案和权限',
+  '已获准的查单请求',
+  '服务返回的原始记录',
+  'S10 和拍照问题',
+  'R7 状态与照片条款',
+]
 const tour = [
   [
     'Prompt',
@@ -87,6 +98,17 @@ const tour = [
     先读中文动作。头三步准备材料，中间三步决定怎么查，最后三步拿到依据再回答。每次只看一个新名词。
   </p>
   <p>「上次申请处理到哪了？还要拍什么？」</p>
+  <div class="g-buttons">
+    <button data-mode disabled aria-pressed="true">
+      自由查看
+    </button>
+    <button data-mode disabled aria-pressed="false">
+      进入挑战
+    </button>
+  </div>
+  <p class="fine" data-rule>
+    可跳站查看。进入挑战后要依次走完九站，做两次决定，并给答复找依据。
+  </p>
   <div class="tour-track">
     {tour.map(([, action], i) => (
       <button disabled aria-pressed={i === 0} data-point={i}>
@@ -101,6 +123,7 @@ const tour = [
         <b>
           0{i + 1}　{action} · {name}
         </b>
+        <p class="fine">接到　{inputs[i]}</p>
         {decisions[i] && (
           <div class="decision">
             <p>{decisions[i][0]}</p>
@@ -118,6 +141,7 @@ const tour = [
           </div>
         )}
         <p data-model hidden={!!decisions[i]}>
+          <b>交出　</b>
           {observation}
         </p>
         <div class="tour-facts">
@@ -128,6 +152,26 @@ const tour = [
         <p class="fine" data-model hidden={!!decisions[i]}>
           {why}
         </p>
+        {i === 8 && (
+          <fieldset data-verify hidden>
+            <legend>分别给两句话找依据</legend>
+            {['申请 R7 处理中', '需要外箱面单照片'].map((text, j) => (
+              <label>
+                {text}
+                <select data-proof={j}>
+                  <option value="">选出处</option>
+                  <option>换货操作手册</option>
+                  <option>现行制度 S10-P</option>
+                  <option>订单服务回执</option>
+                </select>
+              </label>
+            ))}
+            <div class="g-buttons">
+              <button data-verify-btn>核对来源</button>
+            </div>
+          </fieldset>
+        )}
+        {i === 6 && <p class="loop">回执 → 放回本轮材料 → 助手重新选路 → 查制度</p>}
         <a href={'/concepts/' + id + '/'}>了解 {name} →</a>
       </div>
     ))}
@@ -144,6 +188,26 @@ const tour = [
   <small class="fine">这是一条示例路径。技能可提前加载，工具也能直连，固定流程无需模型选路。</small>
 </section>
 <style>
+  [data-verify] label,
+  [data-verify] select {
+    display: block;
+    margin: 8px 0;
+    font-size: 16px;
+    max-width: 100%;
+  }
+  [data-verify] select {
+    border: 1px solid var(--line);
+    padding: 10px;
+    border-radius: 12px;
+    background: var(--sheet);
+    color: inherit;
+  }
+  .loop {
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--wash);
+    color: var(--blue);
+  }
   .decision {
     background: var(--wash);
     border-radius: 16px;
@@ -163,6 +227,10 @@ const tour = [
     background: var(--wash);
     color: var(--blue);
     font-size: 14px;
+  }
+  .tour-track button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
   }
   .tour-track button[data-passed] {
     border-color: var(--blue);
@@ -276,6 +344,50 @@ const tour = [
   const finish = document.querySelector<HTMLElement>('[data-finish]')!
   const visited = new Set<number>()
   let active = 0
+  let strict = false
+  const modes = document.querySelectorAll<HTMLButtonElement>('.tour [data-mode]')
+  const proof = document.querySelectorAll<HTMLSelectElement>('.tour [data-proof]')
+  const check = document.querySelector<HTMLButtonElement>('.tour [data-verify-btn]')!
+  const verify = document.querySelector<HTMLElement>('.tour [data-verify]')!
+  modes.forEach((b, i) => {
+    b.disabled = false
+    b.onclick = () => {
+      if (strict === (i === 1)) return
+      strict = i === 1
+      modes.forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+      document.querySelector('.tour [data-rule]')!.textContent = strict
+        ? '挑战中 · 逐站前进，做对决定才能继续。最后为两句话各找一份依据。'
+        : '自由查看 · 可跳站，不计入挑战。'
+      restart()
+    }
+  })
+  function restart() {
+    solved.clear()
+    visited.clear()
+    proof.forEach((s) => (s.selectedIndex = 0))
+    for (const n of [3, 6]) {
+      notes[n]
+        .querySelectorAll('[data-decision]')
+        .forEach((b) => b.setAttribute('aria-pressed', 'false'))
+      notes[n].querySelectorAll<HTMLElement>('[data-model]').forEach((e) => (e.hidden = true))
+      notes[n].querySelector('[role=status]')!.textContent = ''
+    }
+    view(0)
+  }
+  proof.forEach((s) => (s.onchange = () => view(active)))
+  check.onclick = () => {
+    if (!strict || visited.size !== 9 || solved.size !== 2 || active !== 8) return
+    const ok = proof[0].selectedIndex === 3 && proof[1].selectedIndex === 2
+    finish.textContent = ok
+      ? '两句都有依据。回执证明进度，制度说明照片要求。'
+      : proof[0].selectedIndex !== 3
+        ? '谁实际查到了 R7 的状态？回到第 7 站看看。'
+        : '查单能证明照片要求吗？回到第 8 站看看。'
+    if (ok)
+      finish.dispatchEvent(
+        new CustomEvent('ae:task', { bubbles: true, detail: { id: '0.05', pass: true } }),
+      )
+  }
   notes.forEach((note, index) => {
     pts[index].disabled = false
     const choices = note.querySelectorAll<HTMLButtonElement>('[data-decision]')
@@ -300,21 +412,21 @@ const tour = [
     visited.add(i)
     finish.hidden = i !== 8
     if (i === 8) {
-      const done = solved.size === 2
-      finish.textContent = done
-        ? '两次决定都找到了相应依据。试试倒回去，指出中间哪一步真的查了单。'
-        : '还可以回到第 ' +
-          [3, 6]
-            .filter((n) => !solved.has(n))
-            .map((n) => n + 1)
-            .join('、') +
-          ' 站试着作决定，再来核对回执。'
-      if (done)
-        finish.dispatchEvent(
-          new CustomEvent('ae:task', { bubbles: true, detail: { id: '0.05', pass: true } }),
-        )
+      const done = solved.size === 2 && !strict
+      finish.textContent = strict
+        ? '检查两句话的出处，完成最后一步。'
+        : done
+          ? '两次决定都找到了依据。现在可点「进入挑战」，用两份原件核对最后的答复。'
+          : '还可以回到第 ' +
+            [3, 6]
+              .filter((n) => !solved.has(n))
+              .map((n) => n + 1)
+              .join('、') +
+            ' 站试着作决定，再来核对回执。'
+      verify.hidden = !strict
     }
     pts.forEach((b, j) => {
+      b.disabled = strict && j > i
       b.setAttribute('aria-pressed', String(i === j))
       b.toggleAttribute(
         'data-passed',
@@ -322,10 +434,12 @@ const tour = [
       )
       notes[j].hidden = i !== j
     })
+    go.disabled = strict && [3, 6].includes(i) && !solved.has(i)
     back.disabled = i === 0
     go.textContent = i === pts.length - 1 ? '从头看' : '继续推演 →'
   }
   pts.forEach((b, i) => (b.onclick = () => view(i)))
   back.onclick = () => view(Math.max(0, active - 1))
-  go.onclick = () => view((active + 1) % pts.length)
+  go.onclick = () => (active === 8 ? restart() : view(active + 1))
+  view(0)
 </script>

@@ -101,7 +101,7 @@ export async function guideChecks(browser, baseURL, out, live = false) {
     await $('#evidence fieldset:enabled').waitFor()
     assert.match(await source(), /S10-P@1/)
     assert.doesNotMatch(await reply(), /外箱/)
-    if (width === 1440) await p.setViewportSize({ width, height: 1200 })
+    if (width === 1440) await p.setViewportSize({ width, height: 1800 })
     await $('#evidence').evaluate((el) => el.scrollIntoView({ block: 'center' }))
     await $('#evidence').screenshot({
       path: out + '/policy-' + width + '.png',

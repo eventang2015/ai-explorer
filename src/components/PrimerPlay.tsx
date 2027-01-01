@@ -1,3 +1,5 @@
+import { Generation } from './InsideGeneration'
+import { AssembleReply, AutoTrain, CheckClaims, DrawSamples, FourRoutes } from './InsidePractice'
 import { useState, type ReactNode } from 'react'
 import { originalTickets, primerLabs, routeTickets, type Ticket } from '../data/primer-labs'
 import { Choice, Facts, Meters, MiniBench, Trail } from './MiniBench'
@@ -55,11 +57,12 @@ function EditTickets({ tickets, update }: { tickets: Ticket[]; update: (next: Ti
               type="button"
               aria-label={'删除第' + (index + 1) + '张，' + message}
               onClick={(e) => {
-                const group = e.currentTarget.closest('fieldset')
+                const row = e.currentTarget.parentElement?.parentElement
+                const neighbour =
+                  row?.nextElementSibling?.querySelector<HTMLButtonElement>('button:enabled') ??
+                  row?.previousElementSibling?.querySelector<HTMLButtonElement>('button:enabled')
+                neighbour?.focus({ preventScroll: true })
                 update(tickets.filter((t) => t.id !== id))
-                requestAnimationFrame(() =>
-                  group?.querySelector<HTMLButtonElement>('button:enabled')?.focus(),
-                )
               }}
             >
               删除
@@ -79,11 +82,16 @@ function EditTickets({ tickets, update }: { tickets: Ticket[]; update: (next: Ti
 }
 
 export default function PrimerPlay({ id }: { id: string }) {
+  if (id === '0.09') return <Generation id={id} />
+  return <Station id={id} />
+}
+
+function Station({ id }: { id: string }) {
   const lab = primerLabs[id]
   const [choices, select] = useState(() => lab.fields.map(() => 0))
   const [tickets, edit] = useState(originalTickets)
   const [stage, move] = useState(0)
-  const [halted, halt] = useState(false)
+  const [description, describe] = useState('右下角有裂纹')
   const [runs, infer] = useState(0)
   const [status, chooseStatus] = useState(-1)
   const [date, chooseDate] = useState(-1)
@@ -93,7 +101,7 @@ export default function PrimerPlay({ id }: { id: string }) {
     select(lab.fields.map(() => 0))
     edit(originalTickets)
     move(0)
-    halt(false)
+    describe('右下角有裂纹')
     infer(0)
     chooseStatus(-1)
     chooseDate(-1)
@@ -101,10 +109,6 @@ export default function PrimerPlay({ id }: { id: string }) {
   }
   function pick(i: number, n: number) {
     select(choices.map((v, j) => (i === j ? n : v)))
-    if (id === '0.09') {
-      move(0)
-      halt(false)
-    }
     infer(0)
     chooseStatus(-1)
     chooseDate(-1)
@@ -115,6 +119,7 @@ export default function PrimerPlay({ id }: { id: string }) {
   let { verdict, reason } = output
   let before: ReactNode = null
   let after: ReactNode = null
+  let extension: ReactNode = null
   let scene: ReactNode = null
   let facts: ReactNode = <Facts rows={rows} />
   let pass = false
@@ -150,6 +155,7 @@ export default function PrimerPlay({ id }: { id: string }) {
       break
     }
     case '0.08': {
+      extension = <AutoTrain />
       const tune = stage === 1
       before = (
         <Choice
@@ -193,68 +199,8 @@ export default function PrimerPlay({ id }: { id: string }) {
       pass = tune && a === 2 && b === 0 && c === 0 && runs > 0
       break
     }
-    case '0.09': {
-      const pieces = ['换货申请', a ? '已经' : '需要', bars![b][0], '停止']
-      const done = stage === 2
-      after = (
-        <div className="g-buttons">
-          <button
-            type="button"
-            className="mini-primary"
-            disabled={done || halted}
-            onClick={() => {
-              move(stage + 1)
-              mark(true)
-            }}
-          >
-            生成下一片
-          </button>
-          <button
-            type="button"
-            disabled={done || halted}
-            onClick={() => {
-              halt(true)
-              mark(true)
-            }}
-          >
-            提前停止
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              move(0)
-              halt(false)
-              mark(true)
-            }}
-          >
-            重播
-          </button>
-        </div>
-      )
-      scene = (
-        <Trail
-          items={halted ? [...pieces.slice(0, 2 + stage), '手动停下'] : pieces.slice(0, 2 + stage)}
-        />
-      )
-      const hasWord = stage >= 1
-      const current = rows[0][1] + (hasWord ? bars![b][0] : '')
-      facts = <Facts rows={[[hasWord ? '前文已更新' : '当前前文', current], rows[1]]} />
-      verdict = halted
-        ? '手动停止 · ' + current
-        : !stage
-          ? '下一片还没接上'
-          : current + (done ? '' : '…')
-      reason = done
-        ? '最后一片是停止标记，它不显示在回复里。' + reason
-        : halted
-          ? '你叫停了生成，也可以让它自己遇到停止标记。'
-          : stage === 1
-            ? '这一片也成了前文，再走一步。'
-            : '选好多数或少数票，再生成下一片。'
-      pass = done && a === 1
-      break
-    }
     case '0.10': {
+      extension = <CheckClaims key={a} receipt={a} />
       const labels = ['待审批', '已获批准', '暂不能确认']
       const times = ['周五送到', '预计周五送到', '没有可靠日期']
       after = (
@@ -295,6 +241,7 @@ export default function PrimerPlay({ id }: { id: string }) {
       break
     }
     case '0.01': {
+      extension = <AssembleReply receipt={a} />
       const options = ['暂时无法核实', '已受理，尚未批准', '已批准并发货']
       after = (
         <Choice
@@ -325,6 +272,7 @@ export default function PrimerPlay({ id }: { id: string }) {
       break
     }
     case '0.02': {
+      extension = <DrawSamples key={a} cold={!!a} />
       const picked = Number(rows[1][1])
       scene = (
         <>
@@ -346,6 +294,34 @@ export default function PrimerPlay({ id }: { id: string }) {
       break
     }
     case '0.11': {
+      if (a === 1) {
+        after = (
+          <label className="mini-edit">
+            自己写描述
+            <textarea
+              rows={3}
+              maxLength={96}
+              value={description}
+              onChange={(e) => describe(e.target.value)}
+            />
+          </label>
+        )
+        const value = description.trim()
+        const location = value.includes('右下')
+        const shape = value.includes('圆形') && value.includes('网罩')
+        facts = (
+          <Facts
+            rows={[
+              ['文字提到右下', location ? '是' : '没有'],
+              ['提到圆形和网罩', shape ? '是' : '没有'],
+              ['可回看网罩', '不可以，只有描述'],
+            ]}
+          />
+        )
+        verdict = value ? '只能转述这段文字' : '还没有送出描述'
+        reason =
+          '这里只找「右下」「圆形」「网罩」几个字，不能判断你描述得对不对。写成「没有裂纹」也能发出去。换回原图，检查哪些细节丢了。'
+      }
       scene = (
         <div className="mini-images">
           <div>
@@ -357,7 +333,9 @@ export default function PrimerPlay({ id }: { id: string }) {
             {a === 2 && b ? (
               <Speaker view="model-mesh" />
             ) : (
-              <span>{a === 2 ? '无法读图' : a === 1 ? '右下角有裂纹' : '音箱裂纹.jpg'}</span>
+              <span>
+                {a === 2 ? '无法读图' : a === 1 ? description.trim() || '空白描述' : '音箱裂纹.jpg'}
+              </span>
             )}
           </div>
         </div>
@@ -366,6 +344,7 @@ export default function PrimerPlay({ id }: { id: string }) {
       break
     }
     case '0.12': {
+      extension = <FourRoutes cloud={a} tool={b} />
       scene = (
         <>
           <Trail items={['本机', b ? 'AX1234 → 门店' : '未查单', rows[1][1]]} />
@@ -379,19 +358,43 @@ export default function PrimerPlay({ id }: { id: string }) {
   return (
     <MiniBench
       {...{ id, title: lab.title, task: lab.task, pass, reset }}
+      extension={extension}
       controls={
         <>
           {before}
-          {lab.fields.map(([label, labels], i) => (
-            <Choice
-              key={label}
-              group={i}
-              {...{ label, labels }}
-              value={choices[i]}
-              pick={(n) => pick(i, n)}
-            />
-          ))}
+          {lab.fields.map(([label, labels], i) =>
+            id === '0.07' && i === 0 ? (
+              <Choice
+                key={label}
+                group={0}
+                label={label}
+                labels={labels.slice(0, 2)}
+                value={a}
+                pick={(n) => pick(0, n)}
+              />
+            ) : (
+              <Choice
+                key={label}
+                group={i}
+                {...{ label, labels }}
+                value={choices[i]}
+                pick={(n) => pick(i, n)}
+              />
+            ),
+          )}
           {after}
+          {id === '0.07' && (
+            <details className="in-depth">
+              <summary>再看两种复杂方法</summary>
+              <p>先把条件和计票对照完，再看两个模拟结果。它们不会随便签变化。</p>
+              <Choice
+                label="预设案例"
+                labels={lab.fields[0][1].slice(2)}
+                value={a - 2}
+                pick={(n) => pick(0, n + 2)}
+              />
+            </details>
+          )}
         </>
       }
     >

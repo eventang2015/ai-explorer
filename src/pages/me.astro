@@ -1,4 +1,5 @@
 ---
+import { stops } from '../data/stops'
 import { dimensions } from '../lib/primer-progress'
 import { primer } from '../data/primer'
 import { workshops, workshopPath } from '../data/workshops'
@@ -83,6 +84,12 @@ import '../styles/library.css'
       <a class="library-link" id="next-guide" href="/start/">
         按顺序学 →
       </a>
+      <p id="depth" class="muted">
+        独立挑战和分组复习另计。
+      </p>
+      <a class="library-link" href="/start/#reviews">
+        五组复习与技术选择 →
+      </a>
       <div class="map-list">
         {primer.map((q, i) => (
           <div class="map-row">
@@ -97,6 +104,16 @@ import '../styles/library.css'
                   <span>…</span>
                 </a>
               ))}
+            </div>
+            <div class="deep-links">
+              <a href={q.href + '#solo'} data-deep="solo">
+                独立挑战
+              </a>
+              {stops[q.id] && (
+                <a href={q.href + '#review-stop'} data-deep="recap">
+                  分组复习
+                </a>
+              )}
             </div>
           </div>
         ))}
@@ -123,7 +140,7 @@ import '../styles/library.css'
   </section>
   <script>
     import { dimensions, overview, complete } from '../lib/primer-progress'
-    import { decodeDesign, readDesign } from '../lib/assembly'
+    import { decodeDesign, designSummary } from '../lib/assembly'
     import { returnTo } from '../lib/recent'
     import { labels, type Mode } from '../lib/practice'
     import { read, save, type Progress } from '../lib/learn'
@@ -173,16 +190,41 @@ import '../styles/library.css'
       const primary = document.querySelector<HTMLAnchorElement>('#next-guide')!
       primary.href = route.next < 0 ? '/paths/' : guides[route.next].pathname
       primary.textContent = (route.next < 0 ? '三项全部完成，选择下一条路线' : route.label) + ' →'
-      const project = readDesign(read('0.06').design)
+      const project = designSummary(read('0.06').design)
       const design = document.querySelector<HTMLAnchorElement>('#design')!
-      design.textContent = project.tested
-        ? '查看毕业作品 · 通过 ' + project.score + ' / 6 →'
-        : project.parts.length
-          ? '继续搭建 · 已选 ' + project.parts.length + ' 个组件 →'
-          : '试着搭建毕业作品 →'
+      design.textContent = project.started
+        ? '毕业作品 · 通过 ' +
+          project.completed +
+          ' / 3' +
+          (project.legacy ? ' · 保留旧档' : '') +
+          ' →'
+        : '试着搭建毕业作品 →'
+      const assisted = rows.filter((r) => r.solo && r.soloHint).length
+      document.querySelector('#depth')!.textContent =
+        '独立挑战通过 ' +
+        rows.filter((r) => r.solo).length +
+        ' / 24（其中借提示 ' +
+        assisted +
+        ' 讲） · 分组复习通过 ' +
+        rows.filter((r) => r.recap).length +
+        ' / 5。两项另计，显示最近一次核对结果。'
       guides.forEach((g, i) => {
         const s = rows[i]
         g.querySelector('span')!.textContent = complete(s) ? ' ✓' : s.visited ? ' · 看过' : ''
+        g.parentElement!.querySelectorAll<HTMLAnchorElement>('[data-deep]').forEach((link) => {
+          const key = link.dataset.deep === 'solo' ? 'solo' : 'recap'
+          const title = key === 'solo' ? '独立挑战' : '分组复习'
+          const used = key === 'solo' ? s.soloHint : s.recapHint
+          link.textContent =
+            title + (s[key] ? (used ? ' · 借提示 ✓' : ' ✓') : s[key] === false ? ' · 再试' : ' →')
+          if (s[key] === false) {
+            const a = document.createElement('a')
+            a.href = link.href
+            a.className = 'chip'
+            a.textContent = '通识 · 第 ' + (i + 1) + ' 讲 · ' + title
+            queue.append(a)
+          }
+        })
         for (const [key, title, hash] of dimensions) {
           const cell = g.parentElement!.querySelector<HTMLAnchorElement>(
             '[data-skill="' + key + '"]',
@@ -311,6 +353,10 @@ import '../styles/library.css'
                       : ['note', 'quizChoice', 'predictChoice', 'transferChoice'].includes(k)
                         ? typeof v === 'string'
                         : [
+                            'solo',
+                            'recap',
+                            'soloHint',
+                            'recapHint',
                             'operated',
                             'principles',
                             'star',
@@ -395,6 +441,14 @@ import '../styles/library.css'
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px 18px;
     margin-top: 14px;
+  }
+  .deep-links {
+    flex-wrap: wrap;
+    color: var(--blue);
+    font-size: 14px;
+  }
+  .deep-links a {
+    padding: 6px;
   }
   .map-row {
     padding: 12px;

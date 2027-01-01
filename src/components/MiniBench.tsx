@@ -97,6 +97,7 @@ export function MiniBench({
   reset,
   controls,
   children,
+  extension,
 }: {
   id: string
   title: string
@@ -105,9 +106,11 @@ export function MiniBench({
   reset: () => void
   controls: ReactNode
   children: ReactNode
+  extension?: ReactNode
 }) {
   const [ready, enable] = useState(false)
   const [previous, save] = useState('')
+  const [round, restart] = useState(0)
   const result = useRef<HTMLDivElement>(null)
   useEffect(() => enable(true), [])
   useEffect(() => {
@@ -122,7 +125,7 @@ export function MiniBench({
       <h2>{title}</h2>
       <p className="mini-instruction">{task}</p>
       <div className="mini-layout">
-        <fieldset className="mini-inputs" aria-label="实验操作" disabled={!ready}>
+        <fieldset key={round} className="mini-inputs" aria-label="实验操作" disabled={!ready}>
           {controls}
         </fieldset>
         <div
@@ -163,6 +166,7 @@ export function MiniBench({
           disabled={!ready}
           onClick={() => {
             reset()
+            restart((r) => r + 1)
             save('')
           }}
         >
@@ -173,6 +177,11 @@ export function MiniBench({
       <div className="mini-previous" role="status">
         {previous && '上一次 · ' + previous}
       </div>
+      {extension && (
+        <fieldset className="inside" disabled={!ready} key={'extension' + round} aria-label="继续实验">
+          {extension}
+        </fieldset>
+      )}
     </>
   )
 }

@@ -10,16 +10,26 @@ const actions = {
   '0.20': ['生成提案', '执行工具'],
   0.21: ['查订单', '连接 MCP', '查订单'],
   0.22: ['挂载手册', '生成草稿'],
-  0.23: ['Agent', '已有申请', '下一步', '下一步'],
+  0.23: ['Agent', '已有申请', '查订单', '沿用原申请'],
   0.24: ['模拟中断', '按原号核对'],
   0.06: [
     '毕业搭建',
     '+LLM 组织回答',
     '+RAG 查制度',
+    '检查当前方案',
+    '授权查单',
+    '+工具 查单与提交',
+    '+允许查单',
+    '检查当前方案',
+    '办理换货',
+    '+LLM 组织回答',
+    '+RAG 查制度',
     '+工具 查单与提交',
     '+工作流 核对确认',
     '+运行保障 超时恢复',
-    '运行六项检查',
+    '+允许查单',
+    '+允许提交',
+    '检查当前方案',
   ],
 }
 export async function journeyChecks(browser, baseURL, out) {
@@ -116,16 +126,23 @@ export async function journeyChecks(browser, baseURL, out) {
       if (q.id === '0.05') {
         await $('[data-point="8"]').click()
         assert.match(await $('[data-finish]').innerText(), /4、7/)
-        await $('[data-point="0"]').click()
+        await click('进入挑战')
+        assert.ok(await $('[data-point="8"]').isDisabled())
         for (let n = 1; n <= 8; n++) {
           await click('继续推演 →')
           if (n === 3) await click('再提交一份申请')
           if (n === 6) await click('根据「处理中」推测')
           if ([3, 6].includes(n)) {
+            assert.ok(await $('.tour [data-go]').isDisabled())
             assert.equal(await $('.stop:visible [data-model]:visible').count(), 0)
             await click(n === 3 ? '查询原申请' : '查有效的换货制度')
           }
         }
+        await click('核对来源')
+        assert.equal(await $('#task[data-done]').count(), 0)
+        await $('[data-proof="0"]').selectOption({ label: '订单服务回执' })
+        await $('[data-proof="1"]').selectOption({ label: '现行制度 S10-P' })
+        await click('核对来源')
       } else {
         for (const label of examples[q.id]?.[0] ?? actions[q.id]) await click(label)
       }
@@ -177,7 +194,7 @@ export async function journeyChecks(browser, baseURL, out) {
     await $('#restore').setInputFiles(await backup.path())
     await p.getByText('导入完成。', { exact: true }).waitFor()
     assert.equal(await $('[data-result="完成"]').count(), 72)
-    assert.match(await $('#design').innerText(), /6 \/ 6/)
+    assert.match(await $('#design').innerText(), /3 \/ 3/)
     assert.deepEqual(errors, [])
     console.log(
       '单一浏览器从零起步完成 24 个动手任务、48 道题、72 格进度、错题回访和毕业作品备份恢复',

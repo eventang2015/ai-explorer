@@ -7,10 +7,21 @@ const initial = retrieve(0, false, false)
   <p class="eyeline">RAG 实验　/　从原文到回答</p>
   <h2>命中最多的条款，能直接拿来回答吗？</h2>
   <p class="fine">
-    试着只改版本条件，看看哪张照片会被漏掉。浏览器实际匹配关键词，答复用固定模板模拟。全部制度均为虚构。
+    试着只改版本条件，看看哪张照片会被漏掉。默认按关键词匹配，也能试手标向量。答复用固定模板模拟。全部制度均为虚构。
   </p>
   <fieldset disabled>
     <legend class="sr-only">选择问题与检索条件</legend>
+    <details class="mini-guide">
+      <summary>自己试 · 从准备资料到核对答案</summary>
+      <p>
+        准备时，把制度切成短段，保留条款号和生效标记，做成可查的目录。回答时，先搜目录，只把选中段落连同问题交给助手。
+      </p>
+      <ol>
+        <li>断开资料，看看还能引用哪条制度。重新接入后，哪一版排在前面？</li>
+        <li>只看生效条款，换个说法。分别试补词和向量，观察同一句话如何找回出处。</li>
+        <li>只收前半段。即使条款号对了，答复还漏了哪张照片？</li>
+      </ol>
+    </details>
     <div class="g-buttons">
       {questions.map((q, i) => (
         <button aria-pressed={i === 0}>{q.label}</button>
@@ -23,6 +34,14 @@ const initial = retrieve(0, false, false)
       </label>
       <label hidden data-extra>
         <input type="checkbox" data-expand /> 补搜「破损」
+      </label>
+    </div>
+    <div class="query">
+      <label>
+        <input type="checkbox" data-disconnect /> 断开店铺资料
+      </label>
+      <label>
+        <input type="checkbox" data-semantic /> 改用手标向量
       </label>
     </div>
     <label class="cut">
@@ -47,9 +66,10 @@ const initial = retrieve(0, false, false)
     <div>
       <h3>① 找原文</h3>
       <p class="fine">
-        每个词最多记 1 分，条形长度表示命中词占比。取最高正分，同分取列表靠前的条款。
+        <span data-strategy>每个词最多记 1 分，条形长度表示命中词占比。</span>
+        取最高正分，同分取列表靠前的条款。
         <br />
-        查找词　<span data-terms></span>
+        <span data-axis>查找词</span> <span data-terms></span>
       </p>
       {initial.rows.map((row) => (
         <article>
@@ -69,6 +89,10 @@ const initial = retrieve(0, false, false)
     </div>
     <div data-policy-output aria-live="polite" aria-atomic="true">
       <h3>② 看答复</h3>
+      <details class="mini-guide">
+        <summary>实际交给助手的材料</summary>
+        <p data-packed></p>
+      </details>
       <p class="answer" data-answer>
         {initial.answer}
       </p>
@@ -84,6 +108,20 @@ const initial = retrieve(0, false, false)
   </p>
 </section>
 <style>
+  .mini-guide {
+    font-size: 15px;
+    line-height: 1.7;
+    margin: 8px 0;
+  }
+  .mini-guide li {
+    list-style: decimal;
+    margin-left: 1.5em;
+  }
+  .mini-guide summary {
+    color: var(--blue);
+    font-weight: 600;
+    cursor: pointer;
+  }
   #evidence {
     padding: clamp(14px, 3vw, 32px);
     border-radius: 24px;
@@ -238,17 +276,44 @@ const initial = retrieve(0, false, false)
   const current = root.querySelector<HTMLInputElement>('[data-current]')!
   const expand = root.querySelector<HTMLInputElement>('[data-expand]')!
   const cut = root.querySelector<HTMLInputElement>('[data-cut]')!
+  const method = root.querySelector<HTMLInputElement>('[data-semantic]')!
+  const disconnect = root.querySelector<HTMLInputElement>('[data-disconnect]')!
   let missed = false
   let selected = 0
   function show() {
     options.forEach((btn, i) => btn.setAttribute('aria-pressed', String(selected === i)))
-    root.querySelector<HTMLElement>('[data-extra]')!.hidden = selected !== 1
+    const vec = method.checked
+    root.querySelector<HTMLElement>('[data-extra]')!.hidden = selected !== 1 || vec
     root.querySelector('[data-question]')!.textContent = questions[selected].text
-    const result = retrieve(selected, current.checked, expand.checked, cut.checked)
+    const result = retrieve(
+      selected,
+      current.checked,
+      expand.checked,
+      cut.checked,
+      vec,
+      disconnect.checked,
+    )
+    root.querySelector('[data-packed]')!.textContent =
+      questions[selected].text +
+      '　' +
+      (result.rows.find((r) => r.id === result.source)?.text || '没有可引用原文')
+    root.querySelector('[data-strategy]')!.textContent = vec
+      ? '两列数字分别代表拍照和退款。对应相乘再相加，条形显示得分。坐标是教学设定。'
+      : '每个词最多记 1 分，条形长度表示命中词占比。'
+    root.querySelector('[data-axis]')!.textContent = vec ? '问题坐标' : '查找词'
     root.querySelector<HTMLElement>('[data-chunks]')!.hidden = !cut.checked
-    if (selected === 1 && current.checked && !expand.checked && !result.source) missed = true
+    if (
+      !vec &&
+      !disconnect.checked &&
+      selected === 1 &&
+      current.checked &&
+      !expand.checked &&
+      !result.source
+    )
+      missed = true
     if (
       missed &&
+      !vec &&
       selected === 1 &&
       current.checked &&
       expand.checked &&
@@ -257,11 +322,13 @@ const initial = retrieve(0, false, false)
       root.dispatchEvent(
         new CustomEvent('ae:task', { bubbles: true, detail: { id: '0.04', pass: true } }),
       )
-    root.querySelector('[data-terms]')!.textContent = result.terms.join(' / ')
+    root.querySelector('[data-terms]')!.textContent = vec
+      ? result.rows[0].vector.join('，')
+      : result.terms.join(' / ')
     root.querySelector('[data-scope]')!.textContent =
       String(result.rows.filter((r) => !r.filtered).length) + ' / ' + result.rows.length
     root.querySelector('[data-hit-count]')!.textContent =
-      String(result.rows.filter((r) => r.hits.length > 0).length) + ' 条'
+      String(result.rows.filter((r) => r.score > 0).length) + ' 条'
     root.querySelector('[data-picked]')!.textContent = result.source || '无'
     root.querySelectorAll('article').forEach((article, i) => {
       const row = result.rows[i]
@@ -269,15 +336,24 @@ const initial = retrieve(0, false, false)
       const chosen = result.source === row.id
       article.toggleAttribute('data-selected', chosen)
       article.querySelector('i')!.style.width =
-        String((100 * row.hits.length) / result.terms.length) + '%'
+        String((100 * row.score) / (vec ? 1 : result.terms.length)) + '%'
       article.querySelector('[data-hits]')!.textContent = row.filtered
-        ? '版本已过期，不参加排名'
-        : row.hits.length
-          ? '命中 ' + row.hits.join(' · ')
-          : '没有命中'
+        ? disconnect.checked
+          ? '资料未接入'
+          : '版本已过期，不参加排名'
+        : vec
+          ? '条款坐标 ' +
+            row.coords.join('，') +
+            ' · ' +
+            row.vector.map((x, k) => x + ' × ' + row.coords[k]).join(' + ') +
+            ' ≈ ' +
+            row.score
+          : row.hits.length
+            ? '命中 ' + row.hits.join(' · ')
+            : '没有命中'
       article.querySelector('span')!.textContent = row.filtered
         ? '已排除'
-        : (chosen ? '选中 · ' : '') + row.hits.length + ' 分'
+        : (chosen ? '选中 · ' : '') + row.score + ' 分'
     })
     root.querySelector('[data-answer]')!.textContent = result.answer
     root.querySelector('[data-source]')!.textContent = result.source
@@ -292,7 +368,7 @@ const initial = retrieve(0, false, false)
         show()
       }),
   )
-  current.onchange = expand.onchange = cut.onchange = show
+  current.onchange = expand.onchange = cut.onchange = method.onchange = disconnect.onchange = show
   show()
   root.querySelector('fieldset')!.disabled = false
 </script>

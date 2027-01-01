@@ -1,3 +1,11 @@
+import {
+  actions,
+  situations,
+  limit,
+  simulate,
+  type Situation,
+  type Action,
+} from '../lib/action-loop'
 import { useEffect, useRef, useState } from 'react'
 import { assemble, initial, initialReceipt, minimal, recover } from '../lib/assembly'
 import { photos, refund } from '../lib/store-terms'
@@ -65,12 +73,35 @@ const lookup = (allowed = true, mcp = false) =>
 
 function Tool({ pass }: Props) {
   const [denied, deny] = useState(false)
+  const [order, setOrder] = useState('AX1234')
   const [stage, step] = useState(0)
-  const result = stage === 2 ? lookup(!denied) : null
+  const reason = !order
+    ? '缺少单号，请补充后再试。'
+    : order !== 'AX1234'
+      ? '单号和小林指定的 AX1234 不一致，不能擅自改查另一单。'
+      : denied
+        ? '当前顾客无权访问这笔订单。'
+        : ''
+  const result = stage === 2 && !reason ? lookup() : null
   return (
     <>
-      <h2>提议查单，谁来执行？</h2>
-      <p>顾客问「AX1234 签收了吗？」让模型先填一张调用单。观察什么时候才有订单事实。</p>
+      <h2>填好查单申请，就查到了吗？</h2>
+      <p>小林问「AX1234 签收了吗？」模拟助手填单，再让程序核验。试试助手看错一位数字会怎样。</p>
+      <div className="g-buttons">
+        {['AX1234', 'AX1239', ''].map((value, i) => (
+          <button
+            type="button"
+            key={value}
+            aria-pressed={value === order}
+            onClick={() => {
+              setOrder(value)
+              step(0)
+            }}
+          >
+            {['正确单号', '错单 AX1239', '缺少单号'][i]}
+          </button>
+        ))}
+      </div>
       <Pair
         options={['有权限', '无权限']}
         value={denied}
@@ -89,26 +120,146 @@ function Tool({ pass }: Props) {
           disabled={stage !== 1}
           onClick={() => {
             step(2)
-            if (!denied) pass()
+            if (!reason) pass()
           }}
         >
           执行工具
         </button>
       </div>
       <Signal
-        path={['问题', '提案', '程序核验', '回执']}
-        active={stage === 2 && !denied ? 3 : stage}
-        title={'业务查单 ' + (result?.reads ?? 0) + ' 次'}
-        text={
-          result
-            ? (denied ? '程序拒绝：' : '工具回执：') + result.result
-            : stage === 1
-              ? 'lookupOrder({ "orderId": "AX1234" })。函数名和参数齐了，签收状态仍未知。'
-              : '尚未提议。直接猜「已签收」能当凭据吗？'
+        path={['问题', '填单', '核验', '回执']}
+        active={result ? 3 : stage}
+        title={
+          (result ? '已签收' : stage === 2 ? '拒绝执行' : stage === 1 ? '已填单' : '待填单') +
+          ' · 业务查单 ' +
+          (result?.reads ?? 0) +
+          ' 次'
         }
-        note="切换权限会开始新一轮。两次提案可以完全一样，程序仍须独立检查订单归属。这里用开关代替身份校验。"
+        text={
+          stage === 0
+            ? '还没有提案。'
+            : stage === 1
+              ? '调用单 · 动作：查签收状态。订单号：' + (order || '未填') + '。此刻签收状态仍未知。'
+              : result
+                ? '工具回执 · ' + result.result
+                : '程序拒绝 · ' + reason
+        }
+        note="程序能调用的功能叫工具。写出要调用的函数名和参数叫提出函数调用。模型可以填单，是否执行由程序决定。"
       />
+      {stage > 0 && (
+        <details>
+          <summary>把中文调用单翻给程序看</summary>
+          <p>查订单对应函数 lookupOrder，单号对应参数 orderId。</p>
+          <code>{'lookupOrder(' + JSON.stringify(order ? { orderId: order } : {}) + ')'}</code>
+          <p>这里只展示调用格式。真实应用还要检查顾客身份和数据范围。</p>
+        </details>
+      )}
     </>
+  )
+}
+
+function Wiring({ direct, onChange }: { direct: boolean; onChange: (value: boolean) => void }) {
+  const [apps, setApps] = useState(2)
+  const [services, setServices] = useState(3)
+  const left = ['客服', '网页', '店员端'].slice(0, apps)
+  const right = ['订单', '物流', '库存'].slice(0, services)
+  const full = apps * services,
+    shared = apps + services
+  const y = (index: number, n: number) => ((index + 0.5) * 132) / n
+  return (
+    <figure className="act-wiring">
+      <figcaption>为什么要约定接法？</figcaption>
+      <p>
+        假设每个应用都要访问全部服务。增加一项服务，谁要改代码？切换接法时，上面的查单示例也会跟着变。
+      </p>
+      <Pair
+        options={['手动接线', '统一适配']}
+        value={!direct}
+        onChange={(unified) => onChange(!unified)}
+      />
+      <div className="act-selects">
+        <label>
+          应用数{' '}
+          <select value={apps} onChange={(e) => setApps(+e.target.value)}>
+            {[1, 2, 3].map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          服务数{' '}
+          <select value={services} onChange={(e) => setServices(+e.target.value)}>
+            {[1, 2, 3].map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <svg
+        role="img"
+        aria-label={
+          (direct ? '逐对专用接线' : '统一协议适配') +
+          '，' +
+          apps +
+          ' 个应用与 ' +
+          services +
+          ' 项服务'
+        }
+        viewBox="0 0 320 132"
+      >
+        <g
+          stroke="var(--blue)"
+          strokeWidth="1.8"
+          fill="none"
+          key={String(direct) + apps + services}
+        >
+          {direct ? (
+            left.flatMap((_, i) =>
+              right.map((_, j) => (
+                <path key={i + '-' + j} d={'M66 ' + y(i, apps) + ' L254 ' + y(j, services)} />
+              )),
+            )
+          ) : (
+            <>
+              {left.map((a, i) => (
+                <path key={a} d={'M66 ' + y(i, apps) + ' H131'} />
+              ))}
+              {right.map((a, i) => (
+                <path key={a} d={'M189 ' + y(i, services) + ' H254'} />
+              ))}
+            </>
+          )}
+        </g>
+        {!direct && (
+          <g>
+            <rect x="131" width="58" y="4" height="124" rx="12" fill="var(--soft)" />
+            <text x="160" y="61">
+              MCP
+            </text>
+            <text x="160" y="81">
+              规范
+            </text>
+          </g>
+        )}
+        {[left, right].map((list, col) =>
+          list.map((item, i) => (
+            <g key={item} transform={'translate(' + col * 254 + ' ' + y(i, list.length) + ')'}>
+              <rect y="-16" width="66" height="32" rx="10" fill="var(--soft)" />
+              <text x="33" y="5">
+                {item}
+              </text>
+            </g>
+          )),
+        )}
+      </svg>
+      <p role="status">
+        逐对接线 {apps} × {services} = {full} 份 · 统一适配 {apps} + {services} = {shared} 份
+      </p>
+      <p className="act-note">
+        {full <= shared ? '这里单独接线也很划算。' : '约定接法后，一项新服务可复用各应用的接口。'}
+        图中只数不同适配代码，每份工作量未必相同。中间是共同规范，不要求共用一台中转服务器。
+      </p>
+    </figure>
   )
 }
 function Protocol({ pass }: Props) {
@@ -118,18 +269,18 @@ function Protocol({ pass }: Props) {
   const [tried, run] = useState(false)
   const blocked = !direct && !connected
   const result = tried && !blocked ? lookup(true, !direct) : null
+  function selectMode(v: boolean) {
+    bypass(v)
+    run(false)
+  }
   return (
     <>
-      <h2>同一项查单能力，两种接法</h2>
-      <p>应用已获准查询 AX1234。先试断开的路径，再连上服务。订单数据库始终是同一个。</p>
-      <Pair
-        options={['经 MCP', '本地直连']}
-        value={direct}
-        onChange={(v) => {
-          bypass(v)
-          run(false)
-        }}
-      />
+      <h2>给每个工具单独接线吗？</h2>
+      <p>
+        客服已获准查
+        AX1234。先试着查，再接通订单服务。切换「本地直连」可比较单独写一段调用代码的做法。
+      </p>
+      <Pair options={['经 MCP', '本地直连']} value={direct} onChange={selectMode} />
       <div className="g-buttons">
         {!direct && (
           <button
@@ -158,40 +309,65 @@ function Protocol({ pass }: Props) {
       <Signal
         path={
           direct
-            ? ['应用', '本地函数', '订单']
-            : ['应用', '客户端', connected ? '已连接' : '断开', '订单']
+            ? ['客服', '本地函数', '订单']
+            : ['客服', '客户端', connected ? '已连接' : '断开', '订单']
         }
         active={tried ? (blocked ? 2 : direct ? 2 : 3) : 0}
-        title={'本次查单 ' + (result?.reads ?? 0) + ' 次' + (failed ? ' · 已观察到断开失败' : '')}
+        title={
+          (result
+            ? '已签收'
+            : tried
+              ? '连接失败'
+              : direct
+                ? '本地直连'
+                : connected
+                  ? '已连接'
+                  : '未连接') +
+          ' · 本次查单 ' +
+          (result?.reads ?? 0) +
+          ' 次'
+        }
         text={
           result
-            ? (direct ? '直接调用 lookupOrder。' : '经 MCP 发现并调用 lookupOrder。') +
-              result.result
+            ? (direct ? '直接调用查单函数。' : '经 MCP 发现并调用查单工具。') + result.result
             : tried
-              ? '连接失败，没拿到服务提供的工具清单。无法判断订单是否存在。'
+              ? '连接失败，没拿到服务的工具清单。无法判断订单是否存在。'
               : direct
-                ? '本地代码已经有查单函数，绕过连接这一步。'
+                ? '应用里已经写了查单函数。'
                 : connected
-                  ? '已连接，可发现 lookupOrder。还没有发查询。'
-                  : '客户端尚未连接，试着发起查询。'
+                  ? '已连接，工具清单里有查订单，还没有发查询。'
+                  : '尚未连接订单服务。'
         }
-        note="这里模拟连接、发现与调用。MCP 约定应用如何与服务通信，实际查单由服务里的业务函数完成。"
+        note="模型上下文协议（MCP）约定怎样发现和调用工具。协议统一了交流方式，查单仍靠业务服务。"
       />
+      {failed && <p className="act-ticket">断开对照 · 未拿到工具清单，业务查单 0 次。</p>}
+      <Wiring direct={direct} onChange={selectMode} />
     </>
   )
 }
+
 function Manual({ pass }: Props) {
   const [refundQuestion, change] = useState(false)
   const [attached, mount] = useState(false)
   const [draft, write] = useState(false)
-  const applied = attached && !refundQuestion
+  const [category, select] = useState('换货')
+  const [basis, cite] = useState(true)
+  const [confirm, requireApproval] = useState(true)
+  const [memo, note] = useState('请拍清楚照片。')
+  const topic = refundQuestion ? '退款' : '换货'
+  const applied = attached && topic === category
   const fact = refundQuestion ? refund : photos
+  const response =
+    (basis ? '依据 · ' + fact.id + ' ' : '') +
+    fact.fact +
+    (confirm ? ' 状态 · 待确认，请小林决定是否提交。' : '') +
+    (memo.trim() ? ' 手册提醒 · ' + memo.trim() : '')
   return (
     <>
-      <h2>手册什么时候派上用场？</h2>
+      <h2>给助手写一页操作手册</h2>
       <p>
         {refundQuestion ? 'S10 退款退到哪里？' : 'S10 换货需要拍什么？'} 已查到 {fact.id}
-        。试着只改手册，保留同一条依据。
+        。保持条款不变，改一条手册指令。
       </p>
       <Pair
         options={['换货问题', '退款问题']}
@@ -201,6 +377,32 @@ function Manual({ pass }: Props) {
           write(false)
         }}
       />
+      <fieldset className="act-settings" onChange={() => write(false)}>
+        <legend>编辑手册</legend>
+        <label>
+          适用分类{' '}
+          <select value={category} onChange={(e) => select(e.target.value)}>
+            <option>换货</option>
+            <option>退款</option>
+          </select>
+        </label>
+        <label>
+          <input type="checkbox" checked={basis} onChange={(e) => cite(e.target.checked)} />
+          列出条款编号
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={confirm}
+            onChange={(e) => requireApproval(e.target.checked)}
+          />
+          等待顾客确认
+        </label>
+        <label className="act-input">
+          附加提醒{' '}
+          <input type="text" maxLength={48} value={memo} onChange={(e) => note(e.target.value)} />
+        </label>
+      </fieldset>
       <div className="g-buttons">
         <button
           type="button"
@@ -217,7 +419,7 @@ function Manual({ pass }: Props) {
           className="act-main"
           onClick={() => {
             write(true)
-            if (applied) pass()
+            if (applied && !refundQuestion && basis && confirm) pass()
           }}
         >
           生成草稿
@@ -227,16 +429,20 @@ function Manual({ pass }: Props) {
         path={['已查条款', applied ? '读手册' : '普通回答', '草稿']}
         active={draft ? 2 : attached ? 1 : 0}
         title={
-          (applied ? '命中换货手册' : attached ? '退款不匹配，跳过手册' : '未挂载') + ' · 写入 0 次'
+          (applied
+            ? '命中' + category + '手册'
+            : attached
+              ? topic + '不匹配，跳过手册'
+              : '未挂载') + ' · 写入 0 次'
         }
         text={
           draft
             ? applied
-              ? '依据 · ' + fact.id + ' ' + fact.fact + ' 状态 · 待确认，请小林决定是否提交。'
+              ? response
               : fact.fact
-            : '手册内容预览 · 仅用于换货。先列条款编号和要求，再写办理状态，未经确认不得提交。'
+            : '先核对问题分类与手册的适用范围，再生成。更改选项后需重新生成。'
         }
-        note="手册提供做法，照片清单来自条款。这里按问题类型模拟加载，真实助手能否选对并照做，还要另测。"
+        note="可以按任务加载的一套操作说明和材料常叫技能（Skill）。附加提醒会原样抄进草稿，过时的提醒也可能混进来。手册无法授权，更不能替顾客确认。"
       />
     </>
   )
@@ -244,133 +450,239 @@ function Manual({ pass }: Props) {
 
 function Decisions({ pass }: Props) {
   const [agent, mode] = useState(false)
-  const [existing, setExisting] = useState(false)
-  const [turn, step] = useState(0)
-  const run = assemble(
-    { ...minimal, agent, harness: true, workflow: true, rag: true, tool: true },
-    { ...initial, task: existing ? 'repeat' : 'submit' },
-  )
-  const receipt = run.steps.find((s) => s.label === '查单回执')?.info ?? ''
-  const reuse = receipt.includes('已有申请 R7')
-  const stages = [
-    ['读取目标', '顾客说「帮我提交 AX1234 换货」。订单状态未知。'],
-    [agent ? '提议查单' : '执行查单节点', '查单回执 · ' + receipt + '。'],
-    ...(reuse
-      ? [[agent ? '看到回执，选择停止' : '命中已有申请分支', '沿用 R7，停止办理，不再提交。']]
-      : [
-          [agent ? '根据回执，选择查制度' : '执行查制度节点', photos.id + ' ' + photos.fact],
-          ['等待顾客确认', '还没有这次换货的确认。流程暂停，不能提交。'],
-        ]),
-  ]
-  const end = turn === stages.length - 1
+  const [scenario, select] = useState<Situation>('暂无申请')
+  const [choices, choose] = useState<Action[]>([])
+  const state = simulate(scenario, choices)
+  const ended = state.done || state.exhausted
+  function execute(action: Action) {
+    const next = [...choices, action]
+    choose(next)
+    if (agent && simulate(scenario, next).reused) pass()
+  }
+  const observation =
+    state.observations.at(-1) ?? '小林说「请帮 AX1234 办换货」。暂时没有查单回信。'
   return (
     <>
-      <h2>谁决定接下来走哪一步？</h2>
+      <h2>读完这条回信，下一步做什么？</h2>
       <p>
         {agent
-          ? '模拟 Agent 每次看完新材料再选一步。最多走三步。'
-          : '固定流程已写好分支。查到申请就返回，否则查制度，等确认。'}
+          ? '你扮演选择动作的助手（Agent）。看完每条新回信再选一步，包括选错在内最多三步。'
+          : '走固定工作流（Workflow）。先查订单，已有申请就沿用，没有就查制度等确认。超时转人工。'}
       </p>
       <Pair
         options={['Workflow', 'Agent']}
         value={agent}
         onChange={(v) => {
           mode(v)
-          step(0)
-        }}
-      />
-      <Pair
-        options={['暂无申请', '已有申请']}
-        value={existing}
-        onChange={(v) => {
-          setExisting(v)
-          step(0)
+          choose([])
         }}
       />
       <div className="g-buttons">
-        <button
-          type="button"
-          className="act-main"
-          disabled={end}
-          onClick={() => {
-            step(turn + 1)
-            if (agent && reuse && !run.writes && turn + 1 === stages.length - 1) pass()
-          }}
-        >
-          下一步
-        </button>
-        <button type="button" onClick={() => step(0)}>
+        {situations.map((s) => (
+          <button
+            type="button"
+            key={s}
+            aria-pressed={scenario === s}
+            onClick={() => {
+              select(s)
+              choose([])
+            }}
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+      <Signal
+        path={['观察', '选动作', '看回信', ended ? '停止' : '再判断']}
+        active={ended ? 3 : state.used ? 2 : agent ? 1 : 0}
+        title={
+          (state.exhausted
+            ? '步数用完'
+            : state.reused
+              ? '沿用 R7'
+              : state.done
+                ? '已停止'
+                : state.used
+                  ? '已用'
+                  : '待选') +
+          ' ' +
+          state.used +
+          ' / ' +
+          limit +
+          ' 步 · 写入 0 次'
+        }
+        text={observation + (state.exhausted ? ' 到达上限，未完成，停止循环。' : '')}
+        note={
+          ended
+            ? '复盘每一步。固定分支也能应对已知的例外。'
+            : agent
+              ? '重复查单也会耗掉一步。试试直接提交，观察程序能否拦住。'
+              : '程序选定的下一步 · ' + state.next
+        }
+      />
+      <div className="g-buttons">
+        {agent ? (
+          actions.map((action) => (
+            <button type="button" key={action} disabled={ended} onClick={() => execute(action)}>
+              {action}
+            </button>
+          ))
+        ) : (
+          <button
+            type="button"
+            className="act-main"
+            disabled={ended}
+            onClick={() => execute(state.next)}
+          >
+            下一步
+          </button>
+        )}
+        <button type="button" onClick={() => choose([])}>
           从头推演
         </button>
       </div>
-      <Signal
-        path={[
-          '目标',
-          '查单',
-          ...(turn < 2 ? ['待决策'] : reuse ? ['停止'] : ['查制度', '等确认']),
-        ]}
-        active={turn}
-        title={stages[turn][0] + ' · 写入 ' + run.writes + ' 次'}
-        text={stages[turn][1]}
-        note="两种做法都能避免重复申请。这里用预设规则代演模型选路。真实模型可能选错，程序仍要限制步数并校验提交条件。"
-      />
+      {!!choices.length && (
+        <ol className="act-log">
+          {choices.map((action, i) => (
+            <li key={i}>
+              <b>
+                {i + 1} · {action}
+              </b>{' '}
+              → {state.observations[i]}
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="act-note">
+        同样的结果可能来自两条路。工作流按写好的分支推进，这里由你代演模型根据观察选动作。两条路都不能绕过确认检查。
+      </p>
     </>
   )
 }
 function Resume({ pass }: Props) {
-  const [stage, change] = useState<'ready' | 'lost' | 'found' | 'duplicate'>('ready')
-  const ledger = stage === 'ready' ? [] : [initialReceipt]
+  const [saveNumber, keep] = useState(true)
+  const [online, connect] = useState(true)
+  const [guard, protect] = useState(true)
+  const [limitRetries, bound] = useState(true)
+  const [stage, change] = useState<
+    'ready' | 'lost' | 'found' | 'duplicate' | 'blocked' | 'unknown'
+  >('ready')
+  const [attempts, attempt] = useState(0)
+  const [last, remember] = useState('')
+  const ready = stage === 'ready'
+  const done = stage === 'found' || stage === 'duplicate'
   const result =
     stage === 'found'
-      ? recover(ledger, initialReceipt.request)
+      ? recover([initialReceipt], 'E1')
       : stage === 'duplicate'
-        ? recover(ledger, 'E2', 'retry')
+        ? recover([initialReceipt], 'E2', 'retry')
         : null
-  const count = result?.receipts.length ?? ledger.length
+  const count = result?.receipts.length ?? (ready ? 0 : 1)
+  const stopped = limitRetries && attempts >= 2 && !done
+  const text = ready
+    ? '还没有发出申请。更改开关后请重新模拟中断。'
+    : stage === 'lost'
+      ? '门店已有 E1 → R8。助手只知道请求超时，结果未知。'
+      : stage === 'blocked'
+        ? '禁止重复提交，先核对原号。'
+        : result?.reused
+          ? '按 E1 查回 R8，恢复原进度，无需再写入。'
+          : result
+            ? 'E2 被视为新请求，新增 R9。原来的 R8 也还在。'
+            : !saveNumber
+              ? '没有保存请求号，无法核对这次办理。'
+              : '查询也超时，结果仍然未知。'
+  function reset() {
+    if (!ready) remember(text + ' 合计 ' + count + ' 张。')
+    change('ready')
+    attempt(0)
+  }
   return (
     <>
-      <h2>回执丢了，能再提交一次吗？</h2>
-      <p>换货已确认。Harness 在发出请求前保存请求号 E1。模拟门店刚建好申请，助手就中断。</p>
+      <h2>换班时，怎么找回丢失的回执？</h2>
+      <p>小林已确认换货。门店刚建好申请，助手就中断。试着关闭一项保障，再重复同一场故障。</p>
+      <fieldset className="act-settings" onChange={reset}>
+        <legend>运行保障和故障条件</legend>
+        <label>
+          <input type="checkbox" checked={saveNumber} onChange={(e) => keep(e.target.checked)} />
+          发出前保存编号
+        </label>
+        <label>
+          <input type="checkbox" checked={guard} onChange={(e) => protect(e.target.checked)} />
+          拦住换号提交
+        </label>
+        <label>
+          <input type="checkbox" checked={limitRetries} onChange={(e) => bound(e.target.checked)} />
+          最多核对两次
+        </label>
+        <label>
+          <input type="checkbox" checked={online} onChange={(e) => connect(e.target.checked)} />
+          回查服务可用
+        </label>
+      </fieldset>
       <div className="g-buttons">
-        <button type="button" disabled={stage !== 'ready'} onClick={() => change('lost')}>
+        <button type="button" disabled={!ready} onClick={() => change('lost')}>
           模拟中断
         </button>
         <button
           type="button"
           className="act-main"
-          disabled={stage !== 'lost'}
+          disabled={ready || done || stopped}
           onClick={() => {
-            change('found')
-            if (recover(ledger, initialReceipt.request).reused && ledger.length === 1) pass()
+            attempt(attempts + 1)
+            if (saveNumber && online) {
+              change('found')
+              if (recover([initialReceipt], 'E1').reused) pass()
+            } else change('unknown')
           }}
         >
           按原号核对
         </button>
-        <button type="button" disabled={stage !== 'lost'} onClick={() => change('duplicate')}>
+        <button
+          type="button"
+          disabled={ready || done || stopped}
+          onClick={() => change(guard ? 'blocked' : 'duplicate')}
+        >
           换号重试
         </button>
-        <button type="button" onClick={() => change('ready')}>
+        <button type="button" onClick={reset}>
           重置
         </button>
       </div>
       <Signal
-        path={['保存 E1', '已受理', '回信丢失', stage === 'duplicate' ? '新建' : '核对']}
-        active={stage === 'ready' ? 0 : stage === 'lost' ? 2 : 3}
-        title={'门店视角 · 合计 ' + count + ' 张申请'}
-        text={
-          result
-            ? result.reused
-              ? '按 E1 查回 ' + result.receipt + '，恢复原进度，无需再写入。'
-              : 'E2 被视为新请求，新增 ' + result.receipt + '。原来的 R8 也还在。'
-            : stage === 'lost'
-              ? '门店已有 E1 → R8。助手只知道 E1 超时，结果未知。现在怎样恢复？'
-              : '先记下 E1。这里的保存只在本次教学模拟中有效。'
+        path={[
+          saveNumber ? '保存 E1' : '未保存',
+          '已受理',
+          '回信丢失',
+          stage === 'duplicate' ? '新建' : '核对',
+        ]}
+        active={ready ? 0 : stage === 'lost' ? 2 : 3}
+        title={
+          (ready
+            ? '未提交'
+            : stopped
+              ? '转人工'
+              : stage === 'found'
+                ? '查回 R8'
+                : stage === 'duplicate'
+                  ? '重复建单'
+                  : stage === 'blocked'
+                    ? '已拦截'
+                    : '结果未知') +
+          ' · ' +
+          count +
+          ' 张 · 已核对 ' +
+          attempts +
+          ' 次'
         }
-        note="此例门店支持按请求号查回执。若无法查清，要保留待核对状态并交人工处理。超时不能证明建单失败。"
+        text={text + (stopped ? ' 已到上限，暂停并交人工处理。' : '')}
+        note="围绕助手保存现场、限制动作和终止循环的一套程序常叫运行框架（Harness）。记下编号还得有门店配合回查。重新模拟会清空本轮记录。"
       />
+      {last && <p className="act-ticket">上轮对照 · {last}</p>}
     </>
   )
 }
+
 const boards: Record<string, (p: Props) => React.JSX.Element> = {
   '0.20': Tool,
   '0.21': Protocol,

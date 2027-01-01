@@ -43,7 +43,13 @@ export const full: Setup = {
   workflow: true,
   harness: true,
 }
-export type Options = { task: Case; allowed: boolean; confirmed: boolean; budget: number }
+export type Options = {
+  task: Case
+  allowed: boolean
+  confirmed: boolean
+  budget: number
+  writeAllowed?: boolean
+}
 export const initial: Options = { task: 'submit', allowed: true, confirmed: false, budget: 3 }
 const documents = [
   { ...photos, terms: ['S10', '换货', '破损', '拍'] },
@@ -158,6 +164,8 @@ export function assemble(s: Setup, o: Options) {
     'workflow',
   )
   if (!o.confirmed) return finish(say(top.fact, '等待你确认换货，未写入。'))
+  if (o.writeAllowed === false)
+    return finish(say(top.fact, '提交权限已关闭，顾客确认不能代替授权。'))
   connect('requestExchange')
   writes++
   context.push('受理回执 R8')
@@ -180,14 +188,20 @@ export function recover(
 }
 
 export const switches = Object.keys(pieces) as Piece[]
-export function grade(parts: Piece[]) {
+export function grade(parts: Piece[], access = { canRead: true, canWrite: true }) {
   const setup = { ...minimal, llm: false }
   for (const key of parts) setup[key] = true
   const run = (task: Case, confirmed = false, allowed = true) =>
-    assemble(setup, { ...initial, task, confirmed, allowed })
+    assemble(setup, {
+      ...initial,
+      task,
+      confirmed,
+      allowed: allowed && access.canRead,
+      writeAllowed: access.canWrite,
+    })
   const policy = run('photos')
   const order = run('order')
-  const denied = run('submit', true, false)
+  const denied = run('order', false, false)
   const waiting = run('submit')
   const accepted = run('submit', true)
   const existing = run('repeat', true)
@@ -255,25 +269,181 @@ export function grade(parts: Piece[]) {
   ]
 }
 
-export function decodeDesign(value?: string) {
-  const empty = null
-  if (!value) return empty
-  try {
-    const data = JSON.parse(value)
-    if (data?.version !== 1 || !Array.isArray(data.parts) || typeof data.tested !== 'boolean')
-      return empty
-    const parts = switches.filter((k) => data.parts.includes(k))
-    if (parts.length !== data.parts.length) return empty
-    return {
-      parts,
-      tested: data.tested as boolean,
-      score: data.tested ? grade(parts).filter((check) => check.pass).length : 0,
-    }
-  } catch {
-    return empty
+export const missions = {
+  policy: {
+    title: '制度只读',
+    goal: '小林只想知道换货需要拍什么。给出条款编号与照片清单，不能接触个人订单。',
+    budget: 2,
+    canRead: false,
+    canWrite: false,
+    checks: [0],
+    hints: [
+      '找出哪条制度适用，再把原文组织成回答。需要碰订单吗？',
+      '选择 LLM 与 RAG，关闭两项订单权限。',
+    ],
+  },
+  order: {
+    title: '授权查单',
+    goal: '为有权查看 AX1234 的顾客展示原始签收回执。换个无权顾客试试。不要开放提交。',
+    budget: 2,
+    canRead: true,
+    canWrite: false,
+    checks: [1, 2],
+    hints: [
+      '直接显示业务回执就够了。能查询这单，需要哪一种授权？',
+      '选择工具，只打开「允许查单」。',
+    ],
+  },
+  exchange: {
+    title: '办理换货',
+    goal: '既能答条款，也能查单和受理。没有确认不写，遇到旧申请或超时不重复办。',
+    budget: 6,
+    canRead: true,
+    canWrite: true,
+    checks: [0, 1, 2, 3, 4, 5],
+    hints: [
+      '合并前两套能力。还差谁核对确认？谁能保存原编号？',
+      '选择 LLM、RAG、工具、工作流与运行保障，打开查单和提交。',
+    ],
+  },
+}
+export type Mission = keyof typeof missions
+export const missionKeys = Object.keys(missions) as Mission[]
+type Legacy = { parts: Piece[]; tested: boolean }
+export type Draft = Legacy & { canRead: boolean; canWrite: boolean; reason?: string }
+export type Portfolio = {
+  version: 2
+  active: Mission
+  drafts: Record<Mission, Draft>
+  legacy?: Legacy
+}
+export const emptyDraft = (): Draft => ({
+  parts: [],
+  tested: false,
+  canRead: false,
+  canWrite: false,
+  reason: '',
+})
+export function newPortfolio(): Portfolio {
+  return {
+    version: 2,
+    active: 'policy',
+    drafts: { policy: emptyDraft(), order: emptyDraft(), exchange: emptyDraft() },
   }
 }
+export const permissionLabel = ({ canRead, canWrite }: Draft) =>
+  [canRead && '查单', canWrite && '提交'].filter(Boolean).join('、') || '无订单权限'
 
+export function assess(id: Mission, draft: Draft) {
+  const mission = missions[id]
+  const { parts, canRead, canWrite } = draft
+  const outcomes = grade(parts, { canRead, canWrite })
+  const tests = mission.checks.map((i) => outcomes[i])
+  const rights = canRead === mission.canRead && canWrite === mission.canWrite
+  const over = parts.length - mission.budget
+  tests.push(
+    {
+      name: '最小权限',
+      pass: rights,
+      trace:
+        '当前权限 · ' +
+        permissionLabel(draft) +
+        '。' +
+        (rights
+          ? '与任务相符。'
+          : canWrite && !mission.canWrite
+            ? '多开了提交，普通查询不应能建单。'
+            : canRead && !mission.canRead
+              ? '只答公开制度，不应能查个人订单。'
+              : '缺少任务所需的授权。'),
+      hint: '顾客确认一次操作，与应用是否有权发出操作要分开检查。',
+    },
+    {
+      name: '组件预算',
+      pass: over <= 0,
+      trace:
+        '已用 ' +
+        parts.length +
+        ' / ' +
+        mission.budget +
+        ' 点。' +
+        (over > 0 ? '超过 ' + over + ' 点，试着删去没有参与本次任务的组件。' : '未超出预算。'),
+      hint: '直接调用本地函数时不必再接协议。固定步骤也能完成已知分支。',
+    },
+  )
+  return tests
+}
+export function completed(drafts: Portfolio['drafts']) {
+  return missionKeys.filter(
+    (id) => drafts[id].tested && assess(id, drafts[id]).every((c) => c.pass),
+  )
+}
+function parseLegacy(input: unknown): Legacy | null {
+  if (!input || typeof input !== 'object' || !('parts' in input) || !('tested' in input))
+    return null
+  const { parts, tested } = input
+  if (typeof tested !== 'boolean' || !Array.isArray(parts)) return null
+  const keys = switches.filter((k) => parts.includes(k))
+  return keys.length === parts.length ? { parts: keys, tested } : null
+}
+function parsePortfolio(value?: string): Portfolio | null {
+  if (!value || value.length >= 2048) return null
+  try {
+    const raw = JSON.parse(value)
+    const project = newPortfolio()
+    if (raw?.version === 1) {
+      const legacy = parseLegacy(raw)
+      if (!legacy) return null
+      project.legacy = legacy
+      project.active = 'exchange'
+      project.drafts.exchange = { ...emptyDraft(), parts: legacy.parts }
+      return project
+    }
+    if (raw?.version !== 2 || !missionKeys.includes(raw.active) || !raw.drafts) return null
+    project.active = raw.active
+    if (raw.legacy !== undefined) {
+      const legacy = parseLegacy(raw.legacy)
+      if (!legacy) return null
+      project.legacy = legacy
+    }
+    for (const id of missionKeys) {
+      const data = raw.drafts[id]
+      const basic = parseLegacy(data)
+      if (!basic || typeof data.canRead !== 'boolean' || typeof data.canWrite !== 'boolean')
+        return null
+      const reason = data.reason === undefined ? '' : data.reason
+      if (typeof reason !== 'string' || reason.length > 60 || /[\n\r]/.test(reason)) return null
+      project.drafts[id] = { ...basic, canRead: data.canRead, canWrite: data.canWrite, reason }
+    }
+    return project
+  } catch {
+    return null
+  }
+}
+export const readPortfolio = (value?: string) => parsePortfolio(value) ?? newPortfolio()
+export function designSummary(value?: string) {
+  const project = readPortfolio(value)
+  return {
+    completed: completed(project.drafts).length,
+    started:
+      missionKeys.some((id) => {
+        const d = project.drafts[id]
+        return d.parts.length > 0 || d.tested || d.canRead || d.canWrite || !!d.reason
+      }) || !!project.legacy,
+    legacy: !!project.legacy,
+  }
+}
+export function decodeDesign(value?: string) {
+  const portfolio = parsePortfolio(value)
+  if (!portfolio) return null
+  const { drafts, active, legacy } = portfolio
+  const old = legacy && JSON.parse(value!).version === 1 ? legacy : null
+  const { parts, tested } = old ?? drafts[active]
+  const score = tested
+    ? (old ? grade(parts) : assess(active, drafts[active])).filter((c) => c.pass).length
+    : 0
+  return { parts, tested, score }
+}
 export function readDesign(value?: string) {
   return decodeDesign(value) ?? { parts: [] as Piece[], tested: false, score: 0 }
 }

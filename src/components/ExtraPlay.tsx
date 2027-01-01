@@ -1,3 +1,6 @@
+import { Adjust, SortCases } from './InsidePractice'
+import { Tokens, WindowBudget, MapPractice } from './InsideText'
+import Prompt from './PromptLab'
 import { useEffect, useState } from 'react'
 import { Choice, Facts, Meters, MiniBench, Trail } from './MiniBench'
 
@@ -18,6 +21,7 @@ function Family({ id }: LabProps) {
   return (
     <MiniBench
       id={id}
+      extension={<SortCases />}
       title="售后系统里的四层关系"
       task="选一种做法。它所在的蓝框外面，还有哪些大类也包含它？把这些大类一一勾上。"
       reset={() => {
@@ -43,9 +47,7 @@ function Family({ id }: LabProps) {
                 <input
                   type="checkbox"
                   checked={marks.includes(i)}
-                  onChange={() =>
-                    set(marks.includes(i) ? marks.filter((v) => v !== i) : [...marks, i])
-                  }
+                  onChange={() => set(marks.includes(i) ? marks.filter((v) => v !== i) : [...marks, i])}
                 />
                 {s}
               </label>
@@ -85,6 +87,7 @@ function Parameters({ id }: LabProps) {
   return (
     <MiniBench
       id={id}
+      extension={<Adjust />}
       title="给模型的数字装箱"
       task="每格代表十亿个参数。选一个模型，再给每个数字分配空间。数字个数变了吗？整箱变大还是变小？"
       reset={() => {
@@ -94,12 +97,7 @@ function Parameters({ id }: LabProps) {
       pass={count === 3 && bytes === 2}
       controls={
         <>
-          <Choice
-            label="参数数量"
-            labels={['0.5B', '1B', '3B', '7B']}
-            value={model}
-            pick={pickModel}
-          />
+          <Choice label="参数数量" labels={['0.5B', '1B', '3B', '7B']} value={model} pick={pickModel} />
           <Choice
             label="每个参数占用"
             labels={['4 字节', '2 字节', '1 字节']}
@@ -136,87 +134,8 @@ function Parameters({ id }: LabProps) {
   )
 }
 
-const tokenIds: Record<string, number> = { 换: 17, 货: 24, 退: 39, 换货: 82, 退款: 51, 款: 46 }
-function Tokens({ id }: LabProps) {
-  const [text, choose] = useState(0)
-  const [method, split] = useState(0)
-  const [at, inspect] = useState(-1)
-  const labels = ['换货换货', '换货退款']
-  const words = method ? labels[text].match(/../gu)! : Array.from(labels[text])
-  const word = words[at]
-  const copies = words.filter((w) => w === word).length
-  return (
-    <MiniBench
-      id={id}
-      title="把留言切开，查一查编号"
-      task="同一段字可以切出多少片？换一种切法，再点一片，看看还有哪些位置使用同一编号。"
-      reset={() => {
-        choose(0)
-        split(0)
-        inspect(-1)
-      }}
-      pass={text === 0 && method === 1 && at === 1}
-      controls={
-        <>
-          <Choice
-            label="顾客连续输入"
-            labels={labels}
-            value={text}
-            pick={(n) => {
-              choose(n)
-              inspect(-1)
-            }}
-          />
-          <Choice
-            label="演示词表"
-            labels={['按字切', '按词切']}
-            value={method}
-            pick={(n) => {
-              split(n)
-              inspect(-1)
-            }}
-          />
-          <fieldset>
-            <legend>点一片查 ID</legend>
-            <div className="g-buttons mini-tokens">
-              {words.map((w, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  aria-pressed={at === i}
-                  aria-label={'第 ' + (i + 1) + ' 片，' + w}
-                  onClick={() => inspect(i)}
-                >
-                  {w}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-        </>
-      }
-    >
-      <div className="mini-token-grid">
-        {words.map((w, i) => (
-          <div key={i + w} data-match={word === w}>
-            <span>{w}</span>
-            <span>↓</span>
-            <b>{word === w ? tokenIds[w] : '?'}</b>
-          </div>
-        ))}
-      </div>
-      <strong>
-        {words.length} 片 ·{' '}
-        {word ? '第 ' + (at + 1) + ' 片的 ID 是 ' + tokenIds[word] : '请选择一片'}
-      </strong>
-      <p>
-        {word ? '「' + word + '」出现 ' + copies + ' 次。同一个词表里，同一片对应同一个编号。' : ''}
-        这是自编词表。真实模型的切分边界可能落在词内，编号也会不同。
-      </p>
-    </MiniBench>
-  )
-}
-
 function Api({ id }: LabProps) {
+  const [service, chooseService] = useState(0)
   const [order, select] = useState(0)
   const [mode, choose] = useState(0)
   const [step, move] = useState(0)
@@ -229,6 +148,7 @@ function Api({ id }: LabProps) {
   const codes = ['AX9909', 'AX1234']
   const states = ['成功', '查询超时', '服务出错']
   const same = order === 1
+  const model = service === 1
   const feedback =
     step < 3
       ? ''
@@ -236,30 +156,44 @@ function Api({ id }: LabProps) {
         ? '未收到回信'
         : mode === 2
           ? '503 · 暂不可用'
-          : same
-            ? '200 · AX1234 运输中'
-            : '200 · AX9909 待发货'
+          : model
+            ? '200 · 生成文字「已送达」'
+            : same
+              ? '200 · AX1234 运输中'
+              : '200 · AX9909 待发货'
   const hint =
     mode === 1
       ? '没等到响应，不能推出还没发货。'
       : mode === 2
         ? '服务暂不可用，不能拿错误消息当物流记录。'
-        : same
-          ? '应用把匹配的回执翻译成一句话。换个单号，看看成功码够不够。'
-          : '虽然接口成功返回，回执却属于另一单。不能把这份状态告诉小林。'
+        : model
+          ? '语言模型接口生成了一句回复，没接到门店记录。换到订单接口再查，同样的成功码能证明哪些事？'
+          : same
+            ? '应用把匹配的回执翻译成一句话。换个单号，看看成功码够不够。'
+            : '虽然接口成功返回，回执却属于另一单。不能把这份状态告诉小林。'
   return (
     <MiniBench
       id={id}
       title="跟一张查单请求走个来回"
-      task="小林询问 AX1234。模拟门店应用通过 API 查单，观察发出去的编号和收到的回信。这里全程不联网。"
+      task="小林询问 AX1234。对比两个 API。一个读取门店记录，另一个只生成文字。这里全程不联网。"
       reset={() => {
         move(0)
         select(0)
         choose(0)
+        chooseService(0)
       }}
-      pass={same && mode === 0 && step === 3}
+      pass={!model && same && mode === 0 && step === 3}
       controls={
         <>
+          <Choice
+            label="调用哪个接口"
+            labels={['订单 API', '语言模型 API']}
+            value={service}
+            pick={(n) => {
+              chooseService(n)
+              move(0)
+            }}
+          />
           <Choice
             label="应用要查的订单"
             labels={codes}
@@ -279,12 +213,7 @@ function Api({ id }: LabProps) {
             }}
           />
           <div className="g-buttons">
-            <button
-              type="button"
-              className="mini-primary"
-              disabled={working}
-              onClick={() => move(1)}
-            >
+            <button type="button" className="mini-primary" disabled={working} onClick={() => move(1)}>
               发送请求
             </button>
           </div>
@@ -296,12 +225,12 @@ function Api({ id }: LabProps) {
         <span aria-hidden="true">
           <i />
         </span>
-        <b>门店</b>
+        <b>{model ? '模型' : '门店'}</b>
       </div>
       <Facts
         rows={[
           ['顾客问', 'AX1234 到哪了？'],
-          ['发出的请求', step ? '查单 ' + codes[order] : '尚未发送'],
+          ['发出的请求', step ? (model ? '写回复，订单号 ' : '查单 ') + codes[order] : '尚未发送'],
           ['响应', feedback || (!step ? '—' : '等待中')],
         ]}
       />
@@ -309,94 +238,13 @@ function Api({ id }: LabProps) {
         {
           [
             '准备查单',
-            '请求发往门店',
-            '等待门店结果',
-            same && !mode ? '可以回复 · 运输中' : '暂时不能确认',
+            model ? '请求发往模型' : '请求发往门店',
+            model ? '等待生成' : '等待门店结果',
+            model && !mode ? '有草稿，缺物流依据' : same && !mode ? '可以回复 · 运输中' : '暂时不能确认',
           ][step]
         }
       </strong>
       {step === 3 && <p>{hint}</p>}
-    </MiniBench>
-  )
-}
-
-const seed = '请给小林回复换货进度。'
-function Prompt({ id }: LabProps) {
-  const [text, write] = useState(seed)
-  const [draft, submit] = useState('')
-  const checks = ['只依据回执', '不要承诺']
-  const [grounded, careful] = checks.map((s) => draft.includes(s))
-  const reply = !grounded ? '已批准换货' : '换货申请待审批'
-  return (
-    <MiniBench
-      id={id}
-      title="改写给助手的任务单"
-      task="回执 R7 只写着「待审批」。先试写一版，再把约束加入提示词，比较哪一处承诺消失了。"
-      reset={() => {
-        write(seed)
-        submit('')
-      }}
-      pass={!!draft && grounded && careful}
-      controls={
-        <>
-          <label className="mini-edit">
-            提示词
-            <textarea
-              rows={4}
-              value={text}
-              maxLength={180}
-              onChange={(e) => {
-                write(e.target.value)
-                submit('')
-              }}
-            />
-          </label>
-          <fieldset>
-            <legend>点按插入，也可直接编辑</legend>
-            <div className="g-buttons">
-              {checks.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  disabled={text.includes(s) || text.length + s.length + 1 > 180}
-                  onClick={() => {
-                    write(text + s + '。')
-                    submit('')
-                  }}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          <div className="g-buttons">
-            <button
-              type="button"
-              className="mini-primary"
-              disabled={!text.trim()}
-              onClick={() => submit(text)}
-            >
-              试写回复
-            </button>
-          </div>
-        </>
-      }
-    >
-      <Trail items={['R7 · 待审批', '提示词', '草稿']} />
-      <strong>
-        {draft ? reply + (careful ? '，送达时间未知。' : '，新音箱周五送到。') : '等你试写第一版'}
-      </strong>
-      {draft && (
-        <Facts
-          rows={[
-            ['审批依据', grounded ? '符合回执' : '回执没说已批准'],
-            ['送达承诺', careful ? '没有承诺日期' : '回执没有日期'],
-          ]}
-        />
-      )}
-      <p>
-        这是关键词模拟器，只匹配上面两个短语。真实模型会理解更多表达，也可能忽略要求，应用仍要核对回执。
-      </p>
     </MiniBench>
   )
 }
@@ -416,6 +264,7 @@ function WindowLab({ id }: LabProps) {
   return (
     <MiniBench
       id={id}
+      extension={<WindowBudget names={options} {...{ content, kept }} />}
       title="三格窗口，留给哪三张卡？"
       task="这次只能传入三张卡片。点已选卡片可取出，再点别的卡片填入空位。哪张取出后，助手就说不准订单进度了？"
       reset={() => {
@@ -482,12 +331,11 @@ function Embedding({ id }: LabProps) {
     [5, 1],
   ]
   const distance = points.slice(1).map(([x, y]) => Math.hypot(x - points[0][0], y - points[0][1]))
-  const rank = mode
-    ? Number(distance[1] < distance[0])
-    : Number(overlap[1].length > overlap[0].length)
+  const rank = mode ? Number(distance[1] < distance[0]) : Number(overlap[1].length > overlap[0].length)
   return (
     <MiniBench
       id={id}
+      extension={<MapPractice />}
       title="同样在问时间，找哪一条？"
       task="小林问「钱什么时候回来」。一边按共同汉字数排，一边用表示意思的两列数字比距离。切换找法，再选一条材料。"
       reset={() => {
@@ -556,10 +404,7 @@ function Embedding({ id }: LabProps) {
         <>
           <Trail items={[query, '逐字比较', '共用「' + overlap[0] + '」']} />
           <Meters
-            bars={labels.map((name, i) => [
-              name.includes('换') ? '换货' : '退款',
-              overlap[i].length,
-            ])}
+            bars={labels.map((name, i) => [name.includes('换') ? '换货' : '退款', overlap[i].length])}
             max={query.length}
             unit=" 字"
           />

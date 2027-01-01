@@ -73,6 +73,8 @@ export async function primerChecks(browser, baseURL, out) {
         const initial = await verdict.innerText()
         await lab.locator('[data-compare]').click()
         const [name, pattern] = changes[q.id]
+        if (q.id === '0.07')
+          await lab.locator('summary').filter({ hasText: '再看两种复杂方法' }).click()
         const toggle = lab.getByRole('button', { name, exact: true })
         await toggle.click()
         assert.equal(await toggle.getAttribute('aria-pressed'), 'true')

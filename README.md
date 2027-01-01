@@ -40,13 +40,15 @@
 
 | 讲次 | 带着什么问题学 | 动手试试 |
 | --- | --- | --- |
-| 01–04 | 程序怎么学会分流？模型名里的 B 表示什么？ | [改一张标错的留言](https://ai-explorer-1nw.pages.dev/start/0.07/#task)，观察投票怎样翻转 |
+| 01–04 | 程序怎么学会分流？模型名里的 B 表示什么？ | [改一张标错的留言](https://ai-explorer-1nw.pages.dev/start/0.07/#task)，再[调一个参数](https://ai-explorer-1nw.pages.dev/start/0.08/#task)，观察误差如何变化 |
 | 05–08 | 一句话怎样长出来？为什么写得像真的也会错？ | [逐片生成](https://ai-explorer-1nw.pages.dev/start/0.09/#task)，再[拿回执改掉错误承诺](https://ai-explorer-1nw.pages.dev/start/0.10/#task) |
 | 09–12 | 聊天应用、模型和门店分别看到了什么？ | [跟随一次 API 请求](https://ai-explorer-1nw.pages.dev/start/0.16/#task)，对照发出的材料和收到的结果 |
-| 13–17 | 说清任务后，助手还要从哪找依据？ | [给上下文腾位置](https://ai-explorer-1nw.pages.dev/start/0.18/#task)，再[找含义相近的条款](https://ai-explorer-1nw.pages.dev/start/0.19/#task) |
+| 13–17 | 说清任务后，助手还要从哪找依据？ | [拼一条提示词](https://ai-explorer-1nw.pages.dev/start/0.17/#task)，再[换个说法查制度](https://ai-explorer-1nw.pages.dev/start/0.04/#evidence) |
 | 18–24 | 谁决定下一步，谁能真正办事，回执丢了怎么办？ | [模拟中断](https://ai-explorer-1nw.pages.dev/start/0.24/#task)，再[从空白搭建助手](https://ai-explorer-1nw.pages.dev/start/0.06/#graduation) |
 
-[学习地图](https://ai-explorer-1nw.pages.dev/me/#map)分别记录动手、理解和换场景。新版沿用原有链接，网址中的编号是固定标识，阅读顺序以目录为准。旧自测成绩保留在理解一栏。毕业作品会保存选中的组件，可以重新打开检查引用、查单、权限、确认、重复申请和超时恢复。所有订单和办理动作均为教学模拟。
+每讲还有一道独立挑战，试着给新问题排序、配对、挑出成立的判断或修复错误。做完[五组复习](https://ai-explorer-1nw.pages.dev/start/#reviews)，用[十个需求](https://ai-explorer-1nw.pages.dev/start/#select-tech)练习选择技术。毕业时分别为制度只读、授权查单、办理换货搭建助手，在预算内分配权限，核对结果并导出设计报告。订单和办理动作均为教学模拟。
+
+[学习地图](https://ai-explorer-1nw.pages.dev/me/#map)保留动手、理解和换场景三项记录，另记独立挑战、是否借助提示和分组复习。进度保存在当前浏览器，可导出后换设备导入。旧自测保留在理解栏，旧毕业方案可重新核验。网址中的编号是固定标识，阅读顺序以目录为准。
 
 ## 继续学原理与开发
 
@@ -74,6 +76,8 @@ pnpm lab 2.13
 ### 需要真实模型时
 
 生成实验用 Qwen2.5 0.5B / 1.5B，向量检索和重排序用 BGE。可复用已有的 GGUF 文件或兼容的本机服务。仓库不含模型权重，云端 API 仅用于自选对照。
+
+第 5 讲的八条分词记录和第 13 讲的六条回复来自本地实测。网页读的是固定记录，其他教学计算与模拟另有标注。若要重新采集，先按[本机准备](labs/shared/README.md)启动两个 llama.cpp 服务，分别将 `desk-0.5b` 和 `desk-1.5b` 放在回环端口 18080 和 18081。在仓库根目录运行 [`node tools/primer-samples.mjs`](tools/primer-samples.mjs) 会覆盖 `src/data/primer-tokens.json` 与 `src/data/primer-replies.json`。推理版本和硬件可能影响结果，更新讲解前请逐条核对。
 
 - [配置本机推理](labs/shared/README.md) · [向量检索](labs/04/README.md) · [知识库](labs/05/README.md)
 - [百题评测](labs/08/README.md) · [独立服务选修](labs/09/README.md) · [实验记录模板](docs/roadmap.md#实验记录模板)

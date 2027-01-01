@@ -8,6 +8,9 @@ import ExtraLab from '../../components/ExtraLab.astro'
 import ActionsLab from '../../components/ActionsLab.astro'
 import PrimerStation from '../../components/PrimerStation.astro'
 import { dimensions } from '../../lib/primer-progress'
+import Solo from '../../components/Solo'
+import { independent } from '../../data/independent'
+import { stops } from '../../data/stops'
 import Check from '../../components/Check.astro'
 import Walk from '../../components/Walk.astro'
 import TopicLinks from '../../components/TopicLinks.astro'
@@ -113,6 +116,8 @@ const [ask, right, wrong, why] = challenge.transfer
         </a>
         <a href="#reason">先读讲解</a>
         <a href="#check">自测</a>
+        <a href="#solo">独立挑战</a>
+        {stops[id] && <a href="#review-stop">分组复习</a>}
       </div>
     </div>
     <PrimerStation id={id} title={q.title} task={challenge.task} hint={challenge.hint}>
@@ -148,6 +153,7 @@ const [ask, right, wrong, why] = challenge.transfer
         </summary>
         <p>{q.reveal}</p>
       </details>
+      <p class="eyeline">自己试　/　只改一个条件，结果还一样吗？</p>
       <Walk steps={q.walk} />
       <div data-explain>
         {q.parts.map(([heading, a, b]) => (
@@ -170,6 +176,18 @@ const [ask, right, wrong, why] = challenge.transfer
         <a href="/me/#map">学习地图 →</a>
       </nav>
       <p class="fine" data-summary role="status"></p>
+      <Solo id={id} q={independent[id]} client:load />
+      {stops[id] && (
+        <>
+          <Solo id={id} q={stops[id]} review client:load />
+          <a href="/start/#reviews">查看五组复习 →</a>
+        </>
+      )}
+      {!next && (
+        <p>
+          <a href="/start/#select-tech">用十个新需求练习选技术 →</a>
+        </p>
+      )}
       <p>{q.next}</p>
       <nav class="g-links" aria-label="继续学习">
         <a href={prev?.href ?? '/start/'}>{prev ? '← 上一讲' : '通识目录'}</a>

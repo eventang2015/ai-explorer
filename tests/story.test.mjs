@@ -4,7 +4,10 @@ import { primer } from '../src/data/primer.ts'
 import { challenges } from '../src/data/challenges.ts'
 import { retrieve } from '../src/lib/policy-demo.ts'
 import { originalTickets, routeTickets, primerLabs } from '../src/data/primer-labs.ts'
-import { grade, initialReceipt, recover } from '../src/lib/assembly.ts'
+import { grade, initialReceipt, recover, assess } from '../src/lib/assembly.ts'
+import { simulate } from '../src/lib/action-loop.ts'
+import tokens from '../src/data/primer-tokens.json' with { type: 'json' }
+import replies from '../src/data/primer-replies.json' with { type: 'json' }
 
 const get = (id) => primer.find((q) => q.id === id)
 const text = (id) => get(id).parts.flat().join('')
@@ -97,4 +100,58 @@ test('按原号找回回执和换号重试对照，毕业课提示的方案能�
   assert.equal(full.length, 6)
   assert.ok(full.every((result) => result.pass))
   assert.ok(grade(parts.slice(0, -1)).some((result) => result.name === '超时恢复' && !result.pass))
+})
+
+test('从一张便签到三张平均误差，演算结果与讲稿对应', () => {
+  assert.match(text('0.14'), /0\.5B/)
+  for (const value of [0.2, 0.8]) {
+    assert.ok(text('0.14').includes(((1 - value) ** 2).toFixed(2)))
+  }
+  const next = (0.2 + (1 + 1 + 0) / 3) / 2
+  assert.ok(text('0.08').includes(next.toFixed(3)))
+  assert.match(text('0.08'), /预训练/)
+  assert.match(text('0.08'), /五张/)
+})
+
+test('分词回放、生成打分、抽签概率分开验证', () => {
+  const record = tokens.find((s) => s.text === '换货换货')
+  assert.ok(text('0.15').includes(record.ids.join('、')))
+  assert.match(text('0.15'), /82、82/)
+  const summary = [(1 + 0 + 4 * 2) / 4, (0 + 1 + 0 * 2) / 4]
+  assert.ok(text('0.09').includes(summary[0].toString()))
+  assert.ok(text('0.09').includes(summary[1].toString()))
+  assert.deepEqual(
+    summary.map((n) => n * 4),
+    [9, 1],
+  )
+  assert.ok(text('0.02').includes(((100 * 7 ** 2) / (7 ** 2 + 3 ** 2)).toFixed(1) + '%'))
+})
+
+test('提示词反例来自回放，向量得分不能弥补缺失条款', () => {
+  assert.ok(replies.samples.some((m) => m.replies.some((r) => r.text.includes('R7日'))))
+  assert.match(text('0.17'), /R7日/)
+  assert.ok(replies.samples.some((m) => m.replies.some((r) => r.text.includes('不便告知'))))
+  const byMeaning = retrieve(1, true, false, false, true)
+  assert.deepEqual(
+    byMeaning.rows.filter((row) => !row.filtered).map((row) => row.score),
+    [0.9, 0.1],
+  )
+  assert.equal(byMeaning.source, 'S10-P@2')
+  assert.doesNotMatch(retrieve(1, true, false, true, true).answer, /外箱面单/)
+  assert.equal(retrieve(1, true, false, false, true, true).source, '')
+})
+
+test('新任务的选路、来源及三张毕业委托能核对，超额权限无法通过', () => {
+  assert.doesNotMatch(challenges['0.23'].hint, /下一步/)
+  assert.equal(simulate('已有申请', ['查订单', '沿用原申请']).reused, true)
+  assert.equal(simulate('查单超时', ['查订单', '沿用原申请']).reused, false)
+  assert.match(challenges['0.05'].task, /核对来源/)
+  const check = (id, parts, canRead, canWrite) =>
+    assess(id, { parts, canRead, canWrite, tested: true }).every((s) => s.pass)
+  assert.ok(check('policy', ['rag', 'llm'], false, false))
+  assert.ok(check('order', ['tool'], true, false))
+  assert.ok(!check('order', ['tool'], true, true))
+  const set = ['rag', 'llm', 'tool', 'workflow', 'harness']
+  assert.ok(check('exchange', set, true, true))
+  assert.ok(!check('exchange', [...set, 'memory', 'mcp'], true, true))
 })
