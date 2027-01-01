@@ -10,11 +10,14 @@ pnpm build
 node tools/audit.ts --release
 pnpm exec playwright install chromium
 pnpm test:web
+node tools/static.ts
 pnpm pack:labs
 pnpm test:packages
 ```
 
-已有兼容浏览器可在运行配置中将 BROWSER_CHANNEL 设为 chrome 或 msedge，跳过下载 Chromium。浏览器检查使用独立会话，覆盖桌面与手机视口、目录、课程、测验和进度。真实模型、权限及数据范围还要按课程逐项复现。依赖内的 PGlite 浏览器包较大，按需加载。验证 4.03 点击前不会请求数据库资源，点击后四组排名与全量扫描一致。
+已有兼容浏览器可在运行配置中将 BROWSER_CHANNEL 设为 chrome 或 msedge，跳过下载 Chromium。浏览器检查使用独立会话，覆盖桌面与手机视口、目录、知识图谱、课程、测验和进度。真实模型、权限及数据范围还要按课程逐项复现。依赖内的 PGlite 浏览器包较大，按需加载。验证 4.03 点击前不会请求数据库资源，点击后四组排名与全量扫描一致。
+
+直接上传静态站时，可使用 `node tools/static.ts` 从已验收的 `dist/` 生成 `build/ai-explorer-static.zip`。脚本将归档逐项解压，与原始构建产物逐字节比较，首页位于压缩包根目录。
 
 ## 固定版本
 

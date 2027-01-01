@@ -1,0 +1,102 @@
+---
+import Page from '../layouts/Page.astro'
+import {concepts,neighbors} from '../data/concepts'
+import {stages,url} from '../data/course'
+import {ArrowRight,Search} from 'lucide-react'
+import '../styles/library.css'
+---
+<Page title="知识图谱" active="知识图谱">
+<div class="paper atlas" aria-label="课程概念关系">
+<p class="eyebrow">9 个阶段 · {concepts.length} 个概念</p>
+<h1>知识图谱</h1>
+<p class="muted">从一个术语出发，看看它用到了什么，又让哪些问题有了解法。</p>
+<section id="connections" aria-live="polite" tabindex="-1">
+{concepts.map(([id,name,english,definition])=>{
+ const {before,after}=neighbors(id)
+ return <div class="network" data-focus={id} hidden={id!=='5.01'}>
+ <div class="links before">
+ <strong>可以先读</strong>
+ {before.map(([key,t])=><a href={'#c'+key}>{t}<ArrowRight size={16}/></a>)}
+ {!before.length&&<span>可以从这里开始</span>}
+ </div>
+ <article class="node">
+ <small>{id}　·　{english}</small>
+ <h2>{name}</h2>
+ <p>{definition}</p>
+ <a href={url(id)}>进入第 {id} 课 <ArrowRight size={17}/></a>
+ </article>
+ <div class="links after">
+ <strong>接下来探索</strong>
+ {after.map(([key,t])=><a href={'#c'+key}><ArrowRight size={16}/>{t}</a>)}
+ {!after.length&&<a href={'/courses/#s'+id[0]}>回看阶段实验 <ArrowRight size={16}/></a>}
+ </div>
+ </div>
+})}
+</section>
+<section class="lookup">
+<div class="row"><h2>术语索引</h2>
+<label><Search size={18}/><input type="search" aria-label="搜索术语" placeholder="试试向量、SSE 或幂等" /></label></div>
+{stages.map((s,i)=><div class="topic-group"><h3>0{i+1}　{s}</h3>
+<div class="row">{concepts.filter(([id])=>Number(id[0])===i+1).map(([id,name,en])=><a class="chip" data-term={id} data-english={en} href={'#c'+id}>{name}</a>)}</div></div>)}
+<p id="nomatch" hidden>没有匹配的术语，可以试试英文缩写或课号。</p>
+</section>
+</div>
+</Page>
+<style>
+.atlas{max-width:1190px}
+#connections{scroll-margin-top:12px;margin:28px 0 36px}
+.network:not([hidden]){display:grid;grid-template-columns:1fr 1.65fr 1fr;align-items:center;gap:34px}
+.links{display:grid;gap:12px;font-size:15px}
+.links strong,.links span{color:var(--muted)}
+.links a,.node a{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.links a{position:relative;border-radius:14px;padding:13px 16px;border:1px solid var(--line);background:var(--soft);font-weight:600}
+.links svg{flex-shrink:0;color:var(--blue)}
+.links a::after{content:'';position:absolute;width:35px;top:50%;height:1px;background:linear-gradient(90deg,var(--line),var(--blue));right:-35px}
+.after a::after{right:auto;left:-35px;transform:rotate(180deg)}
+.links a:hover,.chip:hover{color:var(--blue);border-color:var(--blue)}
+.node{border-radius:22px;padding:27px;background:linear-gradient(140deg,var(--soft),var(--sheet));border:1px solid color-mix(in srgb,var(--blue) 35%,var(--line));box-shadow:var(--lift)}
+.node small,.node a{color:var(--blue);font-weight:650}
+.node h2{font-size:1.5rem;margin:8px 0 12px}
+.node p{line-height:1.85}
+.node a{margin-top:18px;justify-content:flex-start}
+.lookup>.row{justify-content:space-between;margin-bottom:20px}
+.lookup h2{margin:0}
+.lookup label{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:var(--soft);color:var(--muted);max-width:100%}
+.lookup input{min-width:0;color:var(--ink)}
+.topic-group:not([hidden]){display:grid;grid-template-columns:180px auto;gap:12px;padding:17px 0;border-top:1px solid var(--line);align-items:center}
+.topic-group h3{font-size:16px;font-weight:600}
+.topic-group [aria-current]{background:var(--blue);color:var(--sheet)}
+@media(max-width:820px){
+.network:not([hidden]){display:flex;flex-direction:column;align-items:stretch;gap:16px}
+.links{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.links strong{flex-basis:100%}
+.links a{padding:6px 11px}
+.links a::after{display:none}
+.node{padding:20px}
+.topic-group:not([hidden]){grid-template-columns:1fr}
+}
+</style>
+<script>
+const nodes=Array.from(document.querySelectorAll<HTMLElement>('[data-focus]'))
+const terms=Array.from(document.querySelectorAll<HTMLElement>('[data-term]'))
+const container=document.querySelector<HTMLElement>('#connections')!
+function activate(){
+ const active=nodes.find(n=>location.hash==='#c'+n.dataset.focus)?.dataset.focus??'5.01'
+ for(const node of nodes)node.hidden=node.dataset.focus!==active
+ for(const a of terms){if(a.dataset.term===active)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')}
+}
+function reveal(){activate();container.focus({preventScroll:true});container.scrollIntoView({block:'start'})}
+activate()
+window.addEventListener('hashchange',reveal)
+document.querySelector('.atlas')?.addEventListener('click',e=>{
+ const link=(e.target as Element).closest('a')
+ if(link?.hash===location.hash&&link.hash.startsWith('#c'))reveal()
+})
+const search=document.querySelector<HTMLInputElement>('.lookup input')!
+search.addEventListener('input',()=>{
+ const query=search.value.trim().toLowerCase()
+ for(const a of terms)a.hidden=![a.dataset.term,a.dataset.english,a.textContent].join(' ').toLowerCase().includes(query)
+ for(const group of document.querySelectorAll<HTMLElement>('.topic-group'))group.hidden=!group.querySelector('[data-term]:not([hidden])')
+ document.querySelector<HTMLElement>('#nomatch')!.hidden=terms.some(a=>!a.hidden)
+})
+</script>

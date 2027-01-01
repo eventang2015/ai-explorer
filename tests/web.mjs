@@ -66,6 +66,11 @@ try {
     await $('#start').click()
     await $('#lab-1 .boxlab').waitFor()
     await fits()
+    if (width < 880) {
+      await $('.mobile-toc summary').click()
+      await $('.mobile-toc a[href="#lab-1"]').click()
+      await $('.mobile-toc summary').click()
+    }
     await $('#lab-1 button').filter({ hasText: '批量测试' }).click()
     assert.match(await $('#lab-1').innerText(), /正确 3 \/ 6/)
     await $('#lab-1 [aria-label=下移]').first().click()
@@ -89,18 +94,40 @@ try {
       true,
       'lab overflow',
     )
+    const panel = async (name) => {
+      if (width < 880) await $('.switch-panel').getByRole('button', { name, exact: true }).click()
+    }
     for (const expect of ['人工处理', '换货']) {
+      await panel('参数')
       await $('.config button').filter({ hasText: '添加样本' }).click()
+      if (width < 880) {
+        await panel('原理')
+        await $('.vote-theory[open] li').first().waitFor()
+        await panel('参数')
+        await $('.config [role=status]').waitFor()
+      }
       await $('.config button').filter({ hasText: '重新训练' }).click()
+      await $('.prediction').waitFor()
       assert.ok((await $('.prediction').innerText()).includes(expect))
     }
+    await panel('参数')
     await $('.config label')
       .filter({ hasText: /^不想换$/ })
       .click()
     await $('.config button').filter({ hasText: '重新训练' }).click()
     assert.match(await $('.prediction').innerText(), /退款/)
-    await $('.case').nth(1).click()
+    await panel('任务')
+    await $('.task-pane .case').nth(1).click()
     assert.match(await $('.prediction').innerText(), /换货/)
+    if (width < 880) {
+      await panel('原理')
+      assert.match(await $('.vote-theory').innerText(), /7 条样本/)
+      await p.setViewportSize({ width: 1280, height: 850 })
+      await $('.prediction').waitFor()
+      await p.setViewportSize({ width, height })
+      await panel('实验')
+      assert.match(await $('.prediction').innerText(), /换货/)
+    }
     await p.keyboard.press('Escape')
     await $('#notes textarea').fill('第一次差异出在向量。')
     await $('.save-star').first().click()
@@ -119,6 +146,22 @@ try {
     await p.getByText('导入完成。', { exact: true }).waitFor()
     assert.match(await $('body').innerText(), /第一次差异出在向量。/)
     await go('/journal/')
+    await fits()
+    await go('/map/#c5.01')
+    await fits()
+    await snap('concepts')
+    assert.equal(await $('[data-term]').count(), 48)
+    assert.equal(await $('.network:visible h2').innerText(), '检索增强生成')
+    await $('.network:visible .before a[href="#c4.03"]').click()
+    await $('[data-focus="4.03"]:visible').waitFor()
+    assert.equal(await $('.network:visible article a').getAttribute('href'), '/learn/4.03/')
+    await $('.lookup input').fill('SSE')
+    assert.equal(await $('[data-term]:visible').count(), 1)
+    await $('[data-term]:visible').click()
+    await $('[data-focus="2.02"]:visible').waitFor()
+    await $('.lookup input').fill('zzzz-no-such-term')
+    await $('#nomatch').waitFor()
+    await $('.lookup input').fill('')
     await fits()
     await go('/learn/7.01/?expand')
     await $('.fullscreen').waitFor()

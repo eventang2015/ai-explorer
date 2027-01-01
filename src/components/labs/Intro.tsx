@@ -216,6 +216,11 @@ export function Vote({ expanded }: { expanded: boolean }) {
   const [step, go] = useState(4)
   const [playing, play] = useState(false)
   const [speed, rate] = useState(1)
+  const [panel,showPanel] = useState('实验')
+  function switchTo(name:string){
+    if(name!=='实验') play(false)
+    showPanel(name)
+  }
   const [last, remember] = useState<typeof model>()
   const stages = ['准备样本', '提取特征', '统计票数', '预测结果']
   const dirty = feat !== model.feat || samples !== model.samples
@@ -231,6 +236,7 @@ export function Vote({ expanded }: { expanded: boolean }) {
     return () => clearTimeout(timer)
   }, [playing, speed, step, at, model])
   const retrain = () => {
+    showPanel('实验')
     remember(model)
     train({ samples, feat })
     go(4)
@@ -246,7 +252,10 @@ export function Vote({ expanded }: { expanded: boolean }) {
   }
   const answers = [tickets[2].text, tickets[5].text, '别给我换了，麻烦退款。']
   return (
-    <div className="vote">
+    <div className="vote" data-panel={panel}>
+      <div className="switch-panel" role="group" aria-label="实验分区">
+      {['任务','实验','参数','原理'].map(name=><button type="button" aria-pressed={panel===name} key={name} onClick={()=>switchTo(name)}>{name}</button>)}
+      </div>
       <aside className="task-pane">
         <b>实验任务</b>
         <div className="steps">
@@ -254,7 +263,7 @@ export function Vote({ expanded }: { expanded: boolean }) {
             <button
               key={stage}
               aria-current={step === i + 1 ? 'step' : undefined}
-              onClick={() => stepTo(i + 1)}
+              onClick={() => {stepTo(i+1);showPanel('实验')}}
             >
               {step > i + 1 ? '✓' : i + 1}　{stage}
             </button>
@@ -262,7 +271,7 @@ export function Vote({ expanded }: { expanded: boolean }) {
         </div>
         <b>待测工单</b>
         {answers.map((t, i) => (
-          <button key={i} aria-pressed={q === t} className="case" onClick={() => ask(t)}>
+          <button key={i} aria-pressed={q === t} className="case" onClick={() => {ask(t);showPanel('实验')}}>
             {'ABC'[i]}　{t}
           </button>
         ))}
@@ -348,6 +357,7 @@ export function Vote({ expanded }: { expanded: boolean }) {
           样本数　{samples.length}　·　{feat.length} 维
         </span>
         <span>已训练分组　{view.groups}</span>
+        {dirty&&<small role="status">数据已改，待重新训练。</small>}
         <button className="btn" onClick={() => open(!editing)}>
           {editing ? '收起样本' : '查看样本'}
         </button>
@@ -432,6 +442,16 @@ export function Vote({ expanded }: { expanded: boolean }) {
         <span>{step} / 4</span>
         {expanded && <small>更换工单后，对照匹配分组和票数。</small>}
       </div>
+      <details className="vote-theory" open={panel==='原理'?true:undefined}>
+        <summary>分组投票是怎样算的？</summary>
+        <ol>
+          <li>逐项检查是否包含「{model.feat.join('」「')}」。当前工单的向量是 [{view.vector}]。</li>
+          <li>按上次训练使用的 {model.samples.length} 条样本分组。只有向量每一位都相同的 {view.group.length} 条参与本次投票。</li>
+          <li>换货 {view.counts[0]} 票，退款 {view.counts[1]} 票。{view.reason||'票数较多的标签胜出'}，因此输出「{view.label}」。</li>
+        </ol>
+        <p>这些票反映组内样本分布。即使全票同意，也不能证明已经得到用户授权。</p>
+        {last&&<p>同一条工单在上版输出「{predict(q,last.samples,last.feat).label}」。比较两版时，先检查特征和分组有没有变化。</p>}
+      </details>
     </div>
   )
 }

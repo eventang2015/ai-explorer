@@ -844,3 +844,26 @@ input[type='range'] {
     font-size: 16px;
   }
 }
+.prereqs { font-size:14px; color:var(--muted); margin-top:12px; }
+.prereqs a,.mobile-toc a{ color:var(--blue); text-decoration:underline;text-underline-offset:3px }
+.mobile-toc, .switch-panel, .vote-theory {display:none}
+.fullscreen .vote-theory {display:block;grid-column:1/-1; padding:12px 18px;background:var(--panel);border:1px solid var(--line);border-radius:18px;}
+.fullscreen .vote-theory summary {color:var(--blue);font-weight:650}
+@media(max-width:1130px){
+ .mobile-toc {display:block; margin:1em 0; padding:.75em 1em; border-radius:14px; background:var(--soft);font-size:15px}
+ .mobile-toc summary {font-weight:650}
+ .mobile-toc nav {display:grid;gap:12px;padding:14px 0 2px}
+}
+@media(max-width:880px){
+ .fullscreen .vote {min-height:0}
+ .fullscreen .switch-panel{display:flex;order:-2;padding:4px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+ .switch-panel button{flex:1; border-radius:12px;padding:9px;font-size:15px}
+ .switch-panel button[aria-pressed=true]{background:#4158e8;color:white;font-weight:650}
+ .fullscreen .vote:not([data-panel="实验"]) :is(.controls,.workbench),
+ .fullscreen .vote:not([data-panel="任务"]) .task-pane,
+ .fullscreen .vote:not([data-panel="参数"]) .config,
+ .fullscreen .vote:not([data-panel="原理"]) .vote-theory {display:none}
+ .fullscreen .vote[data-panel="任务"] .steps {display:flex}
+ .fullscreen .vote .config{max-height:calc(100dvh - 170px)}
+ .fullscreen .vote-theory{font-size:16px;line-height:1.8}
+}
