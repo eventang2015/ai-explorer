@@ -20,7 +20,9 @@ pnpm test:packages
 
 ## Cloudflare Pages 与 GitHub
 
-在 Cloudflare Pages 新建项目并[导入现有 GitHub 仓库](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/)。选择 `eventang2015/ai-explorer`，生产分支为 `main`。无需授予其他仓库权限。
+[正式站点](https://ai-explorer-1nw.pages.dev/) 使用 Cloudflare Pages 的 `ai-explorer` 项目。沿用现有项目和 [GitHub 集成](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/)，从 `eventang2015/ai-explorer` 的 `main` 分支自动构建并发布。
+
+推送后，在 Pages 的生产部署记录中核对分支、提交编号和构建结果。如果没有新记录，检查仓库的 GitHub Apps 列表是否包含 Cloudflare Workers and Pages，并确认 Pages 已启用生产分支自动部署。为该项目授权时只需添加 `ai-explorer`，保留其他仓库原有的权限。
 
 | 设置 | 值 |
 | --- | --- |
