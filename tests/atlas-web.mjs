@@ -5,6 +5,52 @@ import { independent } from '../src/data/independent.ts'
 
 export async function atlasChecks(browser, baseURL, out) {
   mkdirSync(out, { recursive: true })
+  // A lesson can be interactive while a later module is still in flight.
+  for (const [module, path] of [
+    ['BuildIndex', '/start/0.04/#task'],
+    ['_id_', '/start/0.07/#transfer'],
+  ]) {
+    const cold = await browser.newPage({ baseURL })
+    const hold = Promise.withResolvers()
+    const pattern = '**/_astro/' + module + '.*.js'
+    try {
+      await cold.addInitScript(() =>
+        localStorage.setItem(
+          'ae-progress-0.07',
+          JSON.stringify({ operated: true, quiz: true, transfer: false }),
+        ),
+      )
+      await cold.route(pattern, async (route) => {
+        await hold.promise
+        await route.continue()
+      })
+      const boot = cold.waitForRequest(pattern, { timeout: 15000 })
+      await cold.goto(path, { waitUntil: 'commit' })
+      await boot
+      if (module === 'BuildIndex') {
+        const lab = cold.locator('#build-index')
+        await lab.locator('summary').click()
+        const build = lab.getByRole('button', { name: '建立索引' })
+        assert.ok(await build.isDisabled())
+        assert.ok(await lab.locator('[data-split]').first().isDisabled())
+        hold.resolve()
+        await build.click()
+        await lab.getByRole('button', { name: '破损要拍什么？' }).click()
+        assert.match(await lab.locator('[role=status]').innerText(), /不完整/)
+      } else {
+        await cold.locator('[data-progress][aria-busy=true]').waitFor()
+        const right = cold.locator('#transfer button[data-ok="1"]')
+        assert.ok(await right.isDisabled())
+        hold.resolve()
+        await right.click()
+        assert.equal(await cold.locator('[data-part][data-passed]').count(), 3)
+      }
+    } finally {
+      hold.resolve()
+      await cold.close()
+    }
+  }
+  console.log('慢网下先读取三项进度再答题、切分实验首次建库通过')
   const p = await browser.newPage({
     baseURL,
     viewport: { width: 320, height: 780 },

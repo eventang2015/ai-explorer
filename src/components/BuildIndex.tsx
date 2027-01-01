@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { policyText, indexOfPolicy, findPassage } from '../lib/manual-index'
 import './atlas.css'
 export default function BuildIndex() {
+  const [ready, enable] = useState(false)
+  useEffect(() => enable(true), [])
   const [cut, slice] = useState(1),
     [built, build] = useState(false)
   const [topic, ask] = useState(-1),
@@ -11,6 +13,7 @@ export default function BuildIndex() {
   return (
     <details className="atlas" id="build-index">
       <summary>拆开看 · 亲手切分一份制度，建立小知识库</summary>
+      {!ready && <p role="status">正在准备实验，稍后就可以切分了。</p>}
       <h3>① 选断点</h3>
       <p>只用现行的照片和退款规定。先从句中切开，等会再试句末。改断点后需要重新建库。</p>
       <p className="trace-box">
@@ -20,6 +23,7 @@ export default function BuildIndex() {
             {i < 2 && (
               <button
                 data-split={i + 1}
+                disabled={!ready}
                 aria-pressed={cut === i + 1}
                 onClick={() => {
                   slice(i + 1)
@@ -41,6 +45,7 @@ export default function BuildIndex() {
       </p>
       <div className="g-buttons">
         <button
+          disabled={!ready}
           onClick={() => {
             build(true)
             ask(-1)
