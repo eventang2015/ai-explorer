@@ -1,7 +1,7 @@
 import { primer } from '../src/data/primer.ts'
 import { challenges } from '../src/data/challenges.ts'
 import { runAction } from './actions-web.mjs'
-import { examples, runMini } from './extra-primer.mjs'
+import { examples, runMini, finishMini } from './extra-primer.mjs'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 
@@ -109,6 +109,7 @@ export async function journeyChecks(browser, baseURL, out) {
         ),
       )
       const before = '我先试试 ' + (i + 1)
+      if (examples[q.id]) await $('#experiment [data-reset]:enabled').waitFor()
       await $('#my-guess').fill(before)
       await $('[data-focus]').click()
       await $('#task[data-full]').waitFor()
@@ -143,6 +144,7 @@ export async function journeyChecks(browser, baseURL, out) {
       else if (Number(q.id.slice(2)) >= 20) await runAction(lab, q.id)
       else {
         for (const label of actions[q.id]) await click(label)
+        await finishMini(lab, q.id)
       }
       await $('#task[data-done]').waitFor()
       if (q.id === '0.04') {

@@ -1,6 +1,7 @@
 ---
 import { prepare, mentioned } from '../../lib/preparation'
 import { workshops, workshopPath } from '../../data/workshops'
+import LessonLink from '../../components/LessonLink.astro'
 import Page from '../../layouts/Page.astro'
 import { principlesLink, bridges, versions } from '../../data/paths'
 import Replay from '../../components/Replay.astro'
@@ -191,7 +192,7 @@ const parts = id === '1.01' ? ['规则分类器', '特征向量', '训练分类�
         <span role="status"></span>
       </div>
       <article class="prose">
-        <Content />
+        <Content components={{ a: LessonLink }} />
       </article>
       <div class="step-advance row" hidden>
         <button class="chip" id="prev-step">

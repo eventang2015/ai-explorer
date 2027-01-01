@@ -36,7 +36,7 @@
 
 ## 24 讲通识怎样学
 
-每讲先遇到小林的一件麻烦，猜一猜，再动手。比如把新版制度切成两段，只收录前半段，看看答复里少了哪张照片。遇到长实验，点「沉浸实验」可以在操作区和结果之间切换。全程只需要浏览器。
+每讲先遇到小林的一件麻烦，猜一猜，再动手。比如把新版制度切成两段，只收录前半段，看看答复里少了哪张照片。点「逐步学习」可一次只看一个环节，点「案例档案」能查清小林此刻遇到了什么。遇到长实验，点「沉浸实验」可以在操作区和结果之间切换。全程只需要浏览器。
 
 | 讲次 | 带着什么问题学 | 动手试试 |
 | --- | --- | --- |
@@ -48,6 +48,10 @@
 
 **想知道自己能否换个场景解决问题？** 每讲有一道独立挑战，答错会给出具体线索。前 23 讲还可以换材料动手做，比如在另一批留言里构造反例。最后一讲先为查制度、查订单和办理换货搭建三种助手，再去[图书馆设计续借助手](https://ai-explorer-1nw.pages.dev/start/0.06/#industry)。如果书已被预约，能否在提交前停下来？订单和借阅都是模拟数据。
 
+- 第 4 讲可以训练一个只看前一片、只选两个候选的微型模型。冻结权重，在同一标签页到第 6、7 讲续写、抽样，亲眼看训练样本怎样改变下一片的概率。这个小模型只演示一条规律。
+- [概念对照实验室](https://ai-explorer-1nw.pages.dev/start/compare/)有 11 组双开关。比如同时打开工具和 MCP，记下结果，然后只关掉 MCP，观察工具是否还能用。
+- 试一份[陌生材料](https://ai-explorer-1nw.pages.dev/start/0.07/#unknown)，先找出错的证据，再修复。最后的[开放毕业设计](https://ai-explorer-1nw.pages.dev/start/0.06/#unknown)可下载 Markdown，自行对照标准检查。草稿不随进度备份。练习中另存的手册也只在当前浏览器有效。
+- [隔天再试](https://ai-explorer-1nw.pages.dev/start/review/)提供 24 道口述题。完成基础任务后，从隔一天开始，回忆成功再隔三天、七天，没想起就明天再练。自评记录和完成情况保存在当前浏览器。
 - [知识图](https://ai-explorer-1nw.pages.dev/start/map/)把 24 讲连起来。在[一次请求](https://ai-explorer-1nw.pages.dev/start/map/#flow)里关掉查单授权，看看查制度是否也受影响。
 - [故障诊断实验室](https://ai-explorer-1nw.pages.dev/start/clinic/)有三种症状、15 份记录。对照前后两步，找最早出错的地方，修改后重放。
 - [五组复习](https://ai-explorer-1nw.pages.dev/start/#reviews)和[十个选型练习](https://ai-explorer-1nw.pages.dev/start/#select-tech)适合隔几天再做。[学习地图](https://ai-explorer-1nw.pages.dev/me/#map)分别记录动手、理解、换场景判断、独立挑战、换场景实操和复习，区分首次答对、重试与借提示。进度存在当前浏览器，可导出再导入。旧版记录会保留，阅读顺序以目录为准。
@@ -85,7 +89,7 @@ pnpm lab 2.13
 
 生成实验用 Qwen2.5 0.5B / 1.5B，向量检索和重排序用 BGE。可复用已有的 GGUF 文件或兼容的本机服务。仓库不含模型权重，云端 API 仅用于自选对照。
 
-第 5 讲的八条分词记录和第 13 讲的六条回复来自本地实测。网页读的是固定记录，其他教学计算与模拟另有标注。若要重新采集，先按[本机准备](labs/shared/README.md)启动两个 llama.cpp 服务，分别将 `desk-0.5b` 和 `desk-1.5b` 放在回环端口 18080 和 18081。在仓库根目录运行 [`node tools/primer-samples.mjs`](tools/primer-samples.mjs) 会覆盖 `src/data/primer-tokens.json` 与 `src/data/primer-replies.json`。推理版本和硬件可能影响结果，更新讲解前请逐条核对。
+第 5 讲的十条分词记录和第 13 讲的六条回复来自本地实测。网页读的是固定记录，其他教学计算与模拟另有标注。若要重新采集，先按[本机准备](labs/shared/README.md)启动两个 llama.cpp 服务，分别将 `desk-0.5b` 和 `desk-1.5b` 放在回环端口 18080 和 18081。在仓库根目录运行 [`node tools/primer-samples.mjs`](tools/primer-samples.mjs) 会覆盖 `src/data/primer-tokens.json` 与 `src/data/primer-replies.json`。只采集分词可加 `--tokens-only`。第 21 讲的[模型选路回放](https://ai-explorer-1nw.pages.dev/start/0.23/#workbench)使用四份记录和两版提示，每组各测一次。可单独启动 `desk-0.5b`，运行 [`node tools/primer-actions.mjs`](tools/primer-actions.mjs) 更新 `src/data/action-samples.json`。推理版本和硬件可能影响结果，更新讲解前请逐条核对。
 
 - [配置本机推理](labs/shared/README.md) · [向量检索](labs/04/README.md) · [知识库](labs/05/README.md)
 - [百题评测](labs/08/README.md) · [独立服务选修](labs/09/README.md) · [实验记录模板](docs/roadmap.md#实验记录模板)

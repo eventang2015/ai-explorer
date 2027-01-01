@@ -1,0 +1,23 @@
+---
+import Page from '../../layouts/Page.astro'
+import ReviewDesk from '../../components/ReviewDesk'
+import { primer } from '../../data/primer'
+import '../../styles/guide.css'
+---
+
+<Page title="隔天再试" active="快速入门">
+  <div class="guide">
+    <a class="eyeline" href="/start/">
+      ← AI 通识　/　24 讲
+    </a>
+    <h1>隔天再试</h1>
+    <p class="deck">
+      合上讲义。能用自己的话说清「为什么」吗？先试着回答，再展开参考，自己决定要不要重练。
+    </p>
+    <ReviewDesk pages={primer.map(({ id, href, kicker }) => ({ id, href, kicker }))} client:load />
+    <div class="g-links">
+      <a href="/start/map/">查看知识图</a>
+      <a href="/start/compare/">对照易混概念</a>
+    </div>
+  </div>
+</Page>

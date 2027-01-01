@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { policyText, indexOfPolicy, findPassage } from '../lib/manual-index'
 import './atlas.css'
 export default function BuildIndex() {
@@ -9,9 +9,17 @@ export default function BuildIndex() {
   const [topic, ask] = useState(-1),
     [adjacent, join] = useState(false)
   const result = topic < 0 ? null : findPassage(cut, topic, adjacent)
+  const box = useRef<HTMLDetailsElement>(null)
+  const missed = useRef(false)
+  useEffect(() => {
+    if (topic !== 0 || !built) return
+    if (cut === 1 && !adjacent) missed.current = true
+    else if (missed.current)
+      box.current?.dispatchEvent(new CustomEvent('ae:followup', { bubbles: true }))
+  }, [topic, cut, built, adjacent])
   const [prior, keep] = useState('')
   return (
-    <details className="atlas" id="build-index">
+    <details ref={box} data-followup-lab className="atlas" id="build-index">
       <summary>拆开看 · 亲手切分一份制度，建立小知识库</summary>
       {!ready && <p role="status">正在准备实验，稍后就可以切分了。</p>}
       <h3>① 选断点</h3>
@@ -111,8 +119,10 @@ export default function BuildIndex() {
                 保留这版答复
               </button>
               <p>
-                为什么两段明明都入了库，还可能少一张照片？试试带上相邻段，或者回到第 ①
-                步改断点。多带原文也会占窗口。
+                {!missed.current && cut === 2
+                  ? '先试一次句中切分，取回不完整的答复，再改回句末。'
+                  : '为什么两段明明都入了库，还可能少一张照片？'}
+                试试带上相邻段，或者回到第 ① 步改断点。多带原文也会占窗口。
               </p>
             </>
           )}

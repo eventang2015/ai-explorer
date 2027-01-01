@@ -1,7 +1,7 @@
 ---
 import replays from '../data/replays.json'
 import { prepare } from '../lib/preparation'
-import { guide, lessonArchive, repo, tag } from '../lib/links'
+import { guide, lessonArchive, repo, tag, release } from '../lib/links'
 import { forLesson, services } from '../data/replay-services'
 
 interface Props {
@@ -139,8 +139,15 @@ const file = 'labs/0' + id[0] + '/' + id + '.ts'
     <div class="rp-links">
       <a href={'/prepare/#p' + id}>本课准备步骤</a>
       <a href={lessonArchive(id)}>下载本课包</a>
-      <a href={guide(id)}>环境说明</a>
-      <a href={repo + '/blob/' + tag + '/' + file}>查看源码</a>
+      <a target="_blank" rel="noopener noreferrer" href={guide(id)}>
+        环境说明
+      </a>
+      <a target="_blank" rel="noopener noreferrer" href={repo + '/blob/' + tag + '/' + file}>
+        查看源码
+      </a>
+      <a href={release} target="_blank" rel="noopener noreferrer">
+        {tag} ↗
+      </a>
       <a href="#lab-1">复现后记录</a>
     </div>
   </div>

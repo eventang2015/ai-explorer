@@ -24,6 +24,9 @@ const { id, title, task, hint } = Astro.props
   </div>
   <div class="activity">
     <script is:inline>
+      document.currentScript.parentElement.addEventListener('ae:followup', function () {
+        this.dataset.followup = 'true'
+      })
       // An island may become interactive before the bundled page script arrives.
       document.currentScript.parentElement.addEventListener('ae:task', function (event) {
         if (event.detail?.pass && event.detail.id === this.parentElement.dataset.lesson)
@@ -69,7 +72,24 @@ const { id, title, task, hint } = Astro.props
   }
   if (read(id).operated) showPass('✓ 动手任务已完成')
   function record() {
-    if (!pane.dataset.solved) return
+    const next: Record<string, string> = {
+      '0.11': '展开「换成语音」，先听或读原声记录，再核对听写。',
+      '0.19': '展开「用真实向量复查」，预测第一名后试第四种问法。',
+      '0.04': '展开「拆开看」，在句中切分建库，找出漏项并修复。',
+    }
+    if (!pane.dataset.solved) {
+      if (pane.dataset.followup && next[id] && !root.hasAttribute('data-done'))
+        state.textContent = '对照完成 · 还要做上方主任务'
+      return
+    }
+    if (next[id] && !pane.dataset.followup && !root.hasAttribute('data-done')) {
+      state.textContent = '已完成 1 / 2 · ' + next[id]
+      button('help').textContent = '任务 1/2'
+      report.textContent = next[id]
+      const follow = root.querySelector<HTMLDetailsElement>('[data-followup-lab]')
+      if (follow) follow.open = true
+      return
+    }
     delete pane.dataset.solved
     showPass(
       save(id, { operated: true, visited: Date.now() })
@@ -78,6 +98,7 @@ const { id, title, task, hint } = Astro.props
     )
   }
   pane.addEventListener('ae:task', record)
+  pane.addEventListener('ae:followup', record)
   record()
   const inert: HTMLElement[] = []
   function focusMode(open: boolean) {
@@ -125,7 +146,7 @@ const { id, title, task, hint } = Astro.props
     requestAnimationFrame(() => node.classList.add('flashed'))
   }
   toggle.onclick = () => focusMode(!root.hasAttribute('data-full'))
-  root.addEventListener('keydown', (e) => {
+  document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && root.hasAttribute('data-full')) {
       e.preventDefault()
       focusMode(false)

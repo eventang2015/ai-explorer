@@ -34,6 +34,50 @@ const piecesById = new Map(Object.entries(tokenIds).map(([piece, id]) => [id, pi
 const decode = (ids: number[]) =>
   ids.map((id) => piecesById.get(id) ?? String.fromCodePoint(id - 1000)).join('')
 const printable = (w: string) => ({ ' ': '空格', '\n': '换行', '\t': '制表' })[w] ?? w
+function RecordedPieces({ sample }: { sample: (typeof samples)[number] }) {
+  const [length, setLength] = useState(0)
+  const bytes = sample.slices
+    .slice(0, length)
+    .flatMap((piece) =>
+      piece.startsWith('字节 ')
+        ? piece.slice(3).split(' ').map(Number)
+        : Array.from(new TextEncoder().encode(piece)),
+    )
+  // stream=true holds an incomplete UTF-8 suffix instead of displaying a replacement character.
+  const view = new TextDecoder().decode(new Uint8Array(bytes), { stream: true })
+  return (
+    <>
+      <div className="piece-grid">
+        {sample.slices.map((part, i) => (
+          <span key={i} data-byte={part.startsWith('字节 ')}>
+            {part.replaceAll(' ', '␣')}
+            <b>{sample.ids[i]}</b>
+          </span>
+        ))}
+      </div>
+      <small>␣ 代表空格。虚线框内是原始字节，单片不一定能显示完整的字。</small>
+      <div className="g-buttons">
+        <button
+          type="button"
+          disabled={length === sample.ids.length}
+          onClick={() => setLength(length + 1)}
+        >
+          解码下一片
+        </button>
+        <button type="button" onClick={() => setLength(sample.ids.length)}>
+          全部解码
+        </button>
+        <button type="button" onClick={() => setLength(0)}>
+          从头解码
+        </button>
+      </div>
+      <p data-live-detail>
+        已读 {length}/{sample.ids.length} 片 · {view || '等待读入'}
+        {bytes.length > new TextEncoder().encode(view).length ? '（等后面的字节）' : ''}
+      </p>
+    </>
+  )
+}
 export function Tokens({ id }: { id: string }) {
   const [text, write] = useState(samples[0].text)
   const [method, split] = useState(0)
@@ -155,7 +199,7 @@ export function Tokens({ id }: { id: string }) {
         </>
       }
       extension={
-        <Deeper label="查看本机实测的八条分词结果">
+        <Deeper label="查看本机实测的分词边界与解码">
           <div>
             <Choice
               label="换一条录好的原文"
@@ -176,6 +220,7 @@ export function Tokens({ id }: { id: string }) {
                 </b>
                 <p>{sample.text}</p>
                 <p>实测 ID　{sample.ids.join(' · ')}</p>
+                <RecordedPieces key={sample.text} sample={sample} />
                 <p>教学 ID　{words.map(tokenId).join(' · ')}</p>
                 <p>即使片数相同，两套编号也各有一本词表，不能拿到对方那里直接查。</p>
               </>

@@ -1,4 +1,10 @@
 export type Progress = {
+  unknown?: boolean
+  unknownHint?: boolean
+  unknownTries?: number
+  nextRecall?: number
+  recallStep?: number
+  missedRecall?: boolean
   soloFirst?: boolean
   recapFirst?: boolean
   soloTries?: number
@@ -36,9 +42,23 @@ export function read(id: string): Progress {
     return {}
   }
 }
-export function save(id: string, patch: Progress) {
+export function save(id: string, patch: Progress, source: 'activity' | 'backup' = 'activity') {
   try {
-    localStorage.setItem(key(id), JSON.stringify({ ...read(id), ...patch }))
+    const merged = { ...read(id), ...patch }
+    if (
+      source === 'activity' &&
+      id.startsWith('0.') &&
+      merged.nextRecall === undefined &&
+      (patch.solo ||
+        patch.unknown ||
+        ((patch.operated || patch.quiz || patch.transfer) &&
+          merged.quiz &&
+          merged.operated &&
+          merged.transfer))
+    ) {
+      merged.nextRecall = Date.now() + 86400000
+    }
+    localStorage.setItem(key(id), JSON.stringify(merged))
     window.dispatchEvent(new CustomEvent('ae:update', { detail: id }))
     return true
   } catch {

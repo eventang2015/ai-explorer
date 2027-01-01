@@ -72,12 +72,22 @@ import '../styles/guide.css'
     <pre><code>{'node -v\nnpm -v\npnpm -v'}</code></pre>
     <p>
       已经有 Node.js 24.14 或更高版本和 pnpm 10 就跳到下一步。缺少 Node.js 时，到{' '}
-      <a class="source-link" href="https://nodejs.org/en/download">
+      <a
+        class="source-link"
+        target="_blank"
+        rel="noopener noreferrer"
+        href="https://nodejs.org/en/download"
+      >
         Node.js 官网
       </a>{' '}
       选择系统和处理器对应的长期支持版，按页面说明安装。重新打开终端并回到课包目录。确认 npm
       可用后，若缺少 pnpm，按{' '}
-      <a class="source-link" href="https://pnpm.io/10.x/installation">
+      <a
+        class="source-link"
+        target="_blank"
+        rel="noopener noreferrer"
+        href="https://pnpm.io/10.x/installation"
+      >
         pnpm 10 安装说明
       </a>{' '}
       选择安装方式。
@@ -121,7 +131,7 @@ import '../styles/guide.css'
         先核对端口、别名和接口。聊天默认访问本机 18080 与 18081 端口，别名分别是 desk-0.5b 和
         desk-1.5b。只会聊天还不一定支持计量，部分课还要
         /props、/apply-template、/tokenize。配置不同请看
-        <a class="source-link" href={guide('1.13')}>
+        <a class="source-link" target="_blank" rel="noopener noreferrer" href={guide('1.13')}>
           聊天接口与变量说明
         </a>
         。
@@ -138,6 +148,8 @@ import '../styles/guide.css'
         按{' '}
         <a
           class="source-link"
+          target="_blank"
+          rel="noopener noreferrer"
           href="https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md"
         >
           llama.cpp 安装说明
@@ -160,7 +172,7 @@ import '../styles/guide.css'
         例如 1.13 先开两款 Qwen，再到课包终端运行 <code>pnpm lab 1.13</code>。打开{' '}
         <code>runs/1.13.json</code> 查找 B05，核对两个不同的别名以及 60
         条逐题记录。结束后只在自己启动的服务终端按 Ctrl+C。BGE 两种服务的端口与参数见
-        <a class="source-link" href={guide('4.09')}>
+        <a class="source-link" target="_blank" rel="noopener noreferrer" href={guide('4.09')}>
           检索实验说明
         </a>
         。
@@ -246,7 +258,9 @@ import '../styles/guide.css'
                     在线回放
                   </a>
                   <a href={url(id)}>读课程</a>
-                  <a href={guide(id)}>环境说明 ↗</a>
+                  <a target="_blank" rel="noopener noreferrer" href={guide(id)}>
+                    环境说明 ↗
+                  </a>
                   <a href={lessonArchive(id)}>下载本课包 ↓</a>
                   <a href="#first-run">第一次运行</a>
                 </div>

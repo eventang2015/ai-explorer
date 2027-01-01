@@ -1,0 +1,15 @@
+---
+import type { HTMLAttributes } from 'astro/types'
+type Props = HTMLAttributes<'a'>
+const { href, ...props } = Astro.props
+const external = /^https?:\/\//.test(String(href)) && !String(href).endsWith('.zip')
+---
+
+<a
+  {...props}
+  href={href}
+  target={external ? '_blank' : undefined}
+  rel={external ? 'noopener noreferrer' : undefined}
+>
+  <slot />
+</a>

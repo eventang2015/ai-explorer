@@ -1,4 +1,5 @@
 import { useState, useEffect, type ReactNode } from 'react'
+import { Tiny, HeldOut } from './InsideTiny'
 import { Choice, Trail, Meters, MiniBench } from './MiniBench'
 
 export function Deeper({ label, children }: { label: string; children: ReactNode }) {
@@ -27,15 +28,19 @@ export function Slider({
   onChange: (value: number) => void
   disabled?: boolean
 }) {
+  const [ready, enable] = useState(false)
+  useEffect(() => enable(true), [])
   return (
-    <label className="inside-slider">
+    <label className="inside-slider" inert={!ready}>
       <span>
         {label} <b>{value}</b>
       </span>
       <input
         aria-label={label}
         type="range"
-        {...{ min, max, step, value, disabled }}
+        aria-hidden={!ready}
+        {...{ min, max, step, value }}
+        disabled={!ready || disabled}
         onChange={(e) => onChange(e.currentTarget.valueAsNumber)}
       />
     </label>
@@ -200,11 +205,35 @@ export function AutoTrain({
         setRate(0.5)
         reset()
       }}
-      extension={tally}
+      extension={
+        <>
+          {tally}
+          <HeldOut />
+          <Tiny />
+        </>
+      }
       controls={
         <>
+          <p>
+            本轮目标是让{labels.join('、')}这组答案的平均平方误差尽可能小。目标位置是这组数的平均值{' '}
+            {fmt(target)}。从 {fmt(history[0])} 出发，每步走完剩余距离的几成，叫作学习率。
+          </p>
           <Slider label="学习率" value={rate} min={0.1} disabled={frozen} onChange={setRate} />
-          <p>每步向平均值走一段。学习率 0.5 就走剩余距离的一半。这里最多演示 12 步。</p>
+          <p>
+            {frozen
+              ? '已经冻结，推理不会更新参数。'
+              : '下一步 = ' +
+                score +
+                ' + ' +
+                rate +
+                ' × (' +
+                fmt(target) +
+                ' − ' +
+                score +
+                ') ≈ ' +
+                fmt(w + rate * (target - w)) +
+                '。最多演示 12 步。'}
+          </p>
           <div className="g-buttons">
             <button type="button" disabled={frozen || playing || step >= 12} onClick={advance}>
               训练一步

@@ -90,6 +90,10 @@ import '../styles/library.css'
       <a class="library-link" href="/start/#reviews">
         五组复习与技术选择 →
       </a>
+      <a class="library-link" href="/start/review/">
+        按记忆间隔复习 →
+      </a>
+      <p id="independence"></p>
       <div id="suggested" class="deep-links"></div>
       <a class="library-link" href="/start/map/">
         点亮知识图 · 沿着一条连线复习 →
@@ -115,6 +119,9 @@ import '../styles/library.css'
             <div class="deep-links">
               <a href={q.href + '#solo'} data-deep="solo">
                 独立挑战
+              </a>
+              <a href={q.href + '#unknown'} data-unknown>
+                陌生任务
               </a>
               <a data-practical href={q.href + (q.id === '0.06' ? '#industry' : '#applied')}>
                 换个场景动手
@@ -230,6 +237,12 @@ import '../styles/library.css'
         ' 讲。故障诊断 ' +
         (read('0.05').diagnoses?.length ?? 0) +
         ' / 15。旧版记录不推断首次表现。'
+      document.querySelector('#independence')!.textContent =
+        '陌生任务完成 ' +
+        rows.filter((r) => r.unknown).length +
+        ' / 24 · 其中未借提示 ' +
+        rows.filter((r) => r.unknown && !r.unknownHint).length +
+        ' 讲。毕业设计由自己核查。'
       const suggested = document.querySelector('#suggested')!
       suggested.replaceChildren()
       suggested.textContent = '建议回看 · '
@@ -257,6 +270,9 @@ import '../styles/library.css'
             queue.append(a)
           }
         })
+        g.parentElement!.querySelector('[data-unknown]')!.textContent =
+          '陌生任务 · ' +
+          (s.unknown ? (s.unknownHint ? '借提示完成' : '已完成') : s.unknownTries ? '再试' : '待做')
         g.parentElement!.querySelector('[data-practical]')!.textContent =
           '换场景实操 · ' +
           (s.applied
@@ -389,42 +405,54 @@ import '../styles/library.css'
                   v.length <= caseIds.length &&
                   new Set(v).size === v.length &&
                   v.every((x) => caseIds.includes(x))
-                : k === 'soloTries' || k === 'recapTries'
-                  ? Number.isSafeInteger(v) && Number(v) >= 1 && Number(v) <= 1000000
-                  : k === 'design'
-                    ? id === '0.06' && typeof v === 'string' && v.length < 2048 && !!decodeDesign(v)
-                    : k === 'labs'
-                      ? Array.isArray(v) && v.every((x) => typeof x === 'string')
-                      : k === 'step'
-                        ? Number.isInteger(v) && Number(v) >= 0 && Number(v) < 100
-                        : k === 'scroll' || k === 'visited'
-                          ? Number.isFinite(v)
-                          : ['note', 'quizChoice', 'predictChoice', 'transferChoice'].includes(k)
-                            ? typeof v === 'string'
-                            : [
-                                'soloFirst',
-                                'recapFirst',
-                                'applied',
-                                'appliedHint',
-                                'solo',
-                                'recap',
-                                'soloHint',
-                                'recapHint',
-                                'operated',
-                                'principles',
-                                'star',
-                                'done',
-                                'quiz',
-                                'reproduced',
-                                'predict',
-                                'transfer',
-                              ].includes(k) && typeof v === 'boolean'
+                : k === 'nextRecall'
+                  ? Number.isSafeInteger(v) && Number(v) >= 0 && Number(v) < 8640000000000000
+                  : k === 'recallStep'
+                    ? Number.isInteger(v) && Number(v) >= 0 && Number(v) <= 3
+                    : k === 'unknownTries' || k === 'soloTries' || k === 'recapTries'
+                      ? Number.isSafeInteger(v) && Number(v) >= 1 && Number(v) <= 1000000
+                      : k === 'design'
+                        ? id === '0.06' &&
+                          typeof v === 'string' &&
+                          v.length < 2048 &&
+                          !!decodeDesign(v)
+                        : k === 'labs'
+                          ? Array.isArray(v) && v.every((x) => typeof x === 'string')
+                          : k === 'step'
+                            ? Number.isInteger(v) && Number(v) >= 0 && Number(v) < 100
+                            : k === 'scroll' || k === 'visited'
+                              ? Number.isFinite(v)
+                              : ['note', 'quizChoice', 'predictChoice', 'transferChoice'].includes(
+                                    k,
+                                  )
+                                ? typeof v === 'string'
+                                : [
+                                    'unknown',
+                                    'unknownHint',
+                                    'missedRecall',
+                                    'soloFirst',
+                                    'recapFirst',
+                                    'applied',
+                                    'appliedHint',
+                                    'solo',
+                                    'recap',
+                                    'soloHint',
+                                    'recapHint',
+                                    'operated',
+                                    'principles',
+                                    'star',
+                                    'done',
+                                    'quiz',
+                                    'reproduced',
+                                    'predict',
+                                    'transfer',
+                                  ].includes(k) && typeof v === 'boolean'
             if (!ok) throw Error()
           }
         }
         if (!confirm('即将导入 ' + entries.length + ' 条进度，同一课的同名记录会被覆盖。继续吗？'))
           return
-        message.textContent = entries.every(([id, s]) => save(id, s))
+        message.textContent = entries.every(([id, s]) => save(id, s, 'backup'))
           ? '导入完成。'
           : '存储空间不足，部分记录未能导入。'
         render()

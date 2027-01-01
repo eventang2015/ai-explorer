@@ -4,6 +4,10 @@ import { actionChecks } from './actions-web.mjs'
 import { extraChecks } from './extra-primer.mjs'
 import { insideChecks } from './inside-web.mjs'
 import { appliedChecks } from './applied-web.mjs'
+import { tinyChecks } from './inside-tiny-web.mjs'
+import { compareChecks } from './compare-web.mjs'
+import { unknownChecks } from './unknown-web.mjs'
+import { growthChecks } from './growth-web.mjs'
 import { atlasChecks } from './atlas-web.mjs'
 import { deepenChecks } from './deepen-web.mjs'
 import { journeyChecks } from './journey-web.mjs'
@@ -21,7 +25,7 @@ import { extname } from 'node:path'
 import preview from '../labs/04/preview.json' with { type: 'json' }
 import { scan } from '../labs/04/vector.ts'
 import catalog from '../src/data/catalog.json' with { type: 'json' }
-import { tag, lessonArchive } from '../src/lib/links.ts'
+import { tag, lessonArchive, release } from '../src/lib/links.ts'
 const zip = process.argv.includes('--zip')
   ? unzipSync(await readFile('build/ai-explorer-static.zip'))
   : null
@@ -83,6 +87,10 @@ try {
     await deepenChecks(browser, baseURL, out + '/deepen')
     await appliedChecks(browser, baseURL, out + '/applied')
     await atlasChecks(browser, baseURL, out + '/atlas')
+    await tinyChecks(browser, baseURL, out + '/tiny')
+    await compareChecks(browser, baseURL, out + '/compare')
+    await unknownChecks(browser, baseURL, out + '/unknown')
+    await growthChecks(browser, baseURL, out + '/growth')
     await replayChecks(browser, baseURL)
     await visualChecks(browser, baseURL, out + '/visual')
   }
@@ -297,6 +305,12 @@ try {
       } else if (row.kind !== '网页') {
         assert.ok((await body()).includes('pnpm lab ' + id))
         assert.equal(await lab.locator('a').first().getAttribute('href'), lessonArchive(id))
+        const version = lab.locator('a').filter({ hasText: tag })
+        assert.equal(await version.getAttribute('href'), release)
+        for (const link of await lab.locator('a[href*="/blob/"],a[href*="/releases/tag/"]').all()) {
+          assert.equal(await link.getAttribute('target'), '_blank')
+          assert.match(await link.getAttribute('rel'), /noopener/)
+        }
         assert.ok(
           (await lab.getByText('查看源码', { exact: false }).getAttribute('href')).includes(
             '/' + tag + '/labs/0' + id[0] + '/' + id + '.ts',

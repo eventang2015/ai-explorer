@@ -4,6 +4,7 @@ import { Deeper, Slider } from './InsidePractice'
 import { tokenId } from './InsideText'
 import { primerLabs } from '../data/primer-labs'
 import { ScoreTable } from './InsideScores'
+import { Tiny, AttentionTour } from './InsideTiny'
 
 type Vector = [number, number]
 const vectors: Record<string, Vector> = {
@@ -199,88 +200,92 @@ export function Generation({ id }: { id: string }) {
         </>
       }
       extension={
-        <Deeper label="拆开每一步 · 从编号到候选打分">
-          <div>
-            <p>
-              ① 切片查编号，再用编号查一对数字。这对数字就是教学向量。编号沿用第 5
-              讲，再加四个结尾。
-            </p>
-            <div className="inside-tokens">
-              {shares.map(({ word, id, vector, weight }) => (
-                <div key={word}>
-                  <b>{word}</b>
-                  <span>ID {id}</span>
-                  <span>{pair(vector)}</span>
-                  <span>
-                    {weight}/{total}
-                  </span>
+        <>
+          <Deeper label="拆开每一步 · 从编号到候选打分">
+            <div>
+              <p>
+                ① 切片查编号，再用编号查一对数字。这对数字就是教学向量。编号沿用第 5
+                讲，再加四个结尾。
+              </p>
+              <div className="inside-tokens">
+                {shares.map(({ word, id, vector, weight }) => (
+                  <div key={word}>
+                    <b>{word}</b>
+                    <span>ID {id}</span>
+                    <span>{pair(vector)}</span>
+                    <span>
+                      {weight}/{total}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <p>
+                ② 最右一列是注意力份额。每一片提供一部分信息。这里给末片多一些份量，其他每片各一份。
+              </p>
+              <Slider
+                label="末片关注倍数"
+                min={1}
+                max={5}
+                step={1}
+                value={boost}
+                disabled={step > 1 || halted || automatic}
+                onChange={adjust}
+              />
+              <Slider
+                label="第一候选的输出权重"
+                value={weight}
+                min={0}
+                max={8}
+                step={1}
+                disabled={step !== 1 || halted || automatic}
+                onChange={setWeight}
+              />
+              <p>
+                第二片之前，把「{pairScores[0][0]}」的输出权重从 4 调到
+                0。看看得分、概率和高分候选一起怎样变。
+                这是手动试改模型参数，实际训练会用误差来更新它。回到第二片之前才可以调，避免改写已经生成的历史。
+              </p>
+              <div className="g-buttons">
+                <button
+                  type="button"
+                  onClick={() => {
+                    adjust(2)
+                    setWeight(4)
+                    rewind(1)
+                  }}
+                >
+                  回到默认打分
+                </button>
+              </div>
+            </div>
+            <div className="inside-note" role="status">
+              <p>③ 把每行的两个数分别乘份额，再按列相加。下面最多保留两位小数。</p>
+              <b data-live-detail>
+                前文合成 {pair(summary)} · {values.map(([s, v]) => s + ' ' + display(v)).join('，')}
+              </b>
+              <p>④ 把合成的两个数分别乘上候选对应的两个数，再相加。</p>
+              {candidates.map(([name, [x, y]], i) => (
+                <div key={name}>
+                  {name} · {display(summary[0])} × {x} ＋ {display(summary[1])} × {y} ≈{' '}
+                  {display(values[i][1])}
                 </div>
               ))}
+              <p>
+                ⑤{' '}
+                {active
+                  ? '已选停止标记，结束生成。'
+                  : halted
+                    ? '你提前停止了生成。'
+                    : '下一片按本轮设置选「' + next + '」。选中后，它也会成为前文。'}
+              </p>
+              <p>
+                为方便手算，每步只给两个候选。这里的关注份额和候选打分参数由人设定，真实模型会在训练中学习这些计算所用的参数。最后的得分还不是概率。
+              </p>
             </div>
-            <p>
-              ② 最右一列是注意力份额。每一片提供一部分信息。这里给末片多一些份量，其他每片各一份。
-            </p>
-            <Slider
-              label="末片关注倍数"
-              min={1}
-              max={5}
-              step={1}
-              value={boost}
-              disabled={step > 1 || halted || automatic}
-              onChange={adjust}
-            />
-            <Slider
-              label="第一候选的输出权重"
-              value={weight}
-              min={0}
-              max={8}
-              step={1}
-              disabled={step !== 1 || halted || automatic}
-              onChange={setWeight}
-            />
-            <p>
-              第二片之前，把「{pairScores[0][0]}」的输出权重从 4 调到
-              0。看看得分、概率和高分候选一起怎样变。
-              这是手动试改模型参数，实际训练会用误差来更新它。回到第二片之前才可以调，避免改写已经生成的历史。
-            </p>
-            <div className="g-buttons">
-              <button
-                type="button"
-                onClick={() => {
-                  adjust(2)
-                  setWeight(4)
-                  rewind(1)
-                }}
-              >
-                回到默认打分
-              </button>
-            </div>
-          </div>
-          <div className="inside-note" role="status">
-            <p>③ 把每行的两个数分别乘份额，再按列相加。下面最多保留两位小数。</p>
-            <b data-live-detail>
-              前文合成 {pair(summary)} · {values.map(([s, v]) => s + ' ' + display(v)).join('，')}
-            </b>
-            <p>④ 把合成的两个数分别乘上候选对应的两个数，再相加。</p>
-            {candidates.map(([name, [x, y]], i) => (
-              <div key={name}>
-                {name} · {display(summary[0])} × {x} ＋ {display(summary[1])} × {y} ≈{' '}
-                {display(values[i][1])}
-              </div>
-            ))}
-            <p>
-              ⑤{' '}
-              {active
-                ? '已选停止标记，结束生成。'
-                : halted
-                  ? '你提前停止了生成。'
-                  : '下一片按本轮设置选「' + next + '」。选中后，它也会成为前文。'}
-            </p>
-            <p>
-              为方便手算，每步只给两个候选。这里的关注份额和候选打分参数由人设定，真实模型会在训练中学习这些计算所用的参数。最后的得分还不是概率。
-            </p>
-          </div>
-        </Deeper>
+          </Deeper>
+          <AttentionTour />
+          <Tiny />
+        </>
       }
     >
       <Trail items={[...context, ...(active ? ['停止'] : halted ? ['手动停下'] : [])]} />

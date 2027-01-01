@@ -49,8 +49,28 @@ async function perform(root, actions, keyboard) {
     else await target.click()
   }
 }
+export async function finishMini(lab, id) {
+  if (!['0.11', '0.19', '0.04'].includes(id)) return
+  const extra = lab.locator('[data-followup-lab]')
+  await extra.locator('summary').waitFor()
+  if (!(await extra.evaluate((e) => e.open))) await extra.locator('summary').click()
+  const click = async (name) => extra.getByRole('button', { name, exact: true }).click()
+  if (id === '0.11') {
+    await click('用文字核对原声')
+    await click('我不想换，我要退款')
+    await click('对照原句和转写')
+  } else if (id === '0.19') {
+    await click('退款标题')
+    await click('退款的钱几天能到账？')
+  } else {
+    await click('建立索引')
+    await click('破损要拍什么？')
+    await extra.locator('input').check()
+  }
+}
 export async function runMini(lab, id) {
   await perform(lab, examples[id][0], false)
+  await finishMini(lab, id)
 }
 export async function extraChecks(browser, baseURL, out) {
   mkdirSync(out, { recursive: true })
@@ -182,6 +202,9 @@ export async function extraChecks(browser, baseURL, out) {
         await clicks(actions.at(-1))
         await page.waitForFunction(() => window.attempts.length === 1)
         assert.deepEqual(await attempts(), [['experiment', { id, pass: true }]])
+        if (['0.11', '0.19'].includes(id))
+          assert.equal(await page.locator('#task[data-done]').count(), 0)
+        await finishMini(root, id)
         await page.locator('#task[data-done]').waitFor()
         assert.match(await verdict.innerText(), expected)
         assert.ok((await root.locator('.mini-previous').innerText()).includes(initial))

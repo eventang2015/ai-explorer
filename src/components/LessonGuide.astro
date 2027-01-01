@@ -1,0 +1,216 @@
+---
+import { reviewCards, chapters, milestones } from '../data/recall'
+const { index } = Astro.props
+const labels = ['先猜', '实验', '原理', '自测', '挑战', '实操', '回顾']
+const stage = milestones.filter((m) => index >= m).length - 1
+---
+
+<section class="study" id="study">
+  <div class="toolbar">
+    <button id="guide-mode" hidden aria-pressed="false">
+      逐步学习
+    </button>
+    <span class="fine" data-mode-label>
+      全文阅读 · 可以按需跳转
+    </span>
+  </div>
+  <details class="casefile">
+    <summary>案例档案 · {reviewCards[index][0]}</summary>
+    <p>小林 · S10 蓝牙音箱 · 订单 AX1234</p>
+    <div class="timeline">
+      {chapters.map((s, i) => (
+        <span aria-current={stage === i ? 'step' : undefined}>{s}</span>
+      ))}
+    </div>
+    <p>
+      同一位顾客的不同假设。先收货发现破损，可能退款，也可能换货。运输中和已签收是两个时点。第
+      21、23 讲已有申请 R7，第 22 讲另设一条从头提交的路线。实验不会修改真实订单。
+    </p>
+  </details>
+  <div hidden id="step-panel">
+    <nav aria-label="本讲步骤">
+      {labels.map((s, i) => (
+        <button data-go-step={i}>
+          {i + 1} {s}
+        </button>
+      ))}
+    </nav>
+    <p role="status" class="fine" id="step-state"></p>
+  </div>
+</section>
+<script>
+  const main = document.querySelector<HTMLElement>('.story')!
+  const bar = main.querySelector<HTMLButtonElement>('#guide-mode')!
+  const panel = main.querySelector<HTMLElement>('#step-panel')!
+  const label = main.querySelector('[data-mode-label]')!
+  const buttons = [...panel.querySelectorAll<HTMLButtonElement>('button')]
+  const end = main.querySelector<HTMLElement>('#step-next')!
+  const id = main.querySelector<HTMLElement>('[data-progress]')!.dataset.progress!
+  const key = 'ae-step-' + id
+  const anchors = [
+    'guess',
+    'task',
+    'reason',
+    'check',
+    'solo',
+    id === '0.06' ? 'industry' : 'applied',
+    'recap-end',
+  ]
+  const byHash = () => {
+    const h = location.hash.slice(1)
+    if (!h) return -1
+    if (h === 'industry' || h === 'industry-result') return 5
+    if (h === 'unknown') return 5
+    if (h === 'review-stop') return 6
+    if (h === 'transfer') return 3
+    if (h === 'workbench' || h === 'graduation-result') return 1
+    const n = anchors.indexOf(h)
+    if (n !== -1) return n
+    if (main.querySelector('#task')?.contains(document.getElementById(h))) return 1
+    return -1
+  }
+  let step = 0,
+    guided = false
+  try {
+    guided = localStorage.getItem('ae-study-mode') === 'step'
+    step = Number(localStorage.getItem(key)) || 0
+  } catch {}
+  function show(n: number, jump = false, visit = false) {
+    step = Number.isInteger(n) && n >= 0 && n <= 6 ? n : 0
+    main.toggleAttribute('data-guided', guided)
+    panel.hidden = !guided
+    end.hidden = !guided || step === 6
+    bar.hidden = false
+    bar.setAttribute('aria-pressed', String(guided))
+    bar.textContent = guided ? '切回全文' : '逐步学习'
+    label.textContent = guided ? '逐步学习 · 随时切换，进度保留' : '全文阅读 · 可以按需跳转'
+    main.querySelectorAll<HTMLElement>('[data-block]').forEach((el) => {
+      el.hidden = guided && !el.dataset.block!.split(' ').includes(String(step))
+    })
+    const task = main.querySelector<HTMLElement>('#task')!
+    task.hidden = guided && !(step === 1 || (step === 5 && id === '0.06'))
+    buttons.forEach((b, i) => b.setAttribute('aria-current', i === step ? 'step' : 'false'))
+    panel.querySelector('#step-state')!.textContent = [
+      '先说一个猜想，留空也可以。',
+      '改一次条件，看看什么变了。',
+      '把刚才的现象讲给别人听。',
+      '用两道题检查理解。',
+      '先独立作答，卡住再看线索。',
+      '先换场景动手，再试一份陌生材料。',
+      '回看证据，安排下一次复习。',
+    ][step]
+    end.textContent = '继续 · ' + (buttons[step + 1]?.textContent || '回顾') + ' →'
+    if (guided) {
+      try {
+        localStorage.setItem(key, String(step))
+      } catch {}
+      if (visit) history.replaceState(null, '', '#' + anchors[step])
+      if (step === 5) {
+        const a = main.querySelector<HTMLDetailsElement>('#applied')
+        if (a) a.open = true
+        if (id === '0.06') main.querySelector<HTMLButtonElement>('#industry')?.click()
+      }
+      if (step === 1 && id === '0.06' && visit)
+        main.querySelector<HTMLButtonElement>('#graduation button')?.click()
+      if (step === 2) main.querySelector<HTMLDetailsElement>('.predict')!.open = true
+    }
+    const target = location.hash ? document.getElementById(location.hash.slice(1)) : null
+    if (
+      target instanceof HTMLDetailsElement &&
+      ['applied', 'unknown', 'workbench'].includes(target.id)
+    )
+      target.open = true
+    if (jump)
+      requestAnimationFrame(() => {
+        const focus = visit ? panel : (target ?? bar)
+        if (focus.tabIndex < 0) focus.tabIndex = -1
+        focus.focus({ preventScroll: true })
+        focus.scrollIntoView({ block: 'start', behavior: 'instant' })
+      })
+  }
+  bar.onclick = () => {
+    guided = !guided
+    try {
+      localStorage.setItem('ae-study-mode', guided ? 'step' : 'full')
+    } catch {}
+    show(byHash() >= 0 ? byHash() : step, true, guided)
+  }
+  buttons.forEach((b, i) => (b.onclick = () => show(i, true, true)))
+  end.onclick = () => show(step + 1, true, true)
+  window.addEventListener('hashchange', () => {
+    if (guided && byHash() >= 0) show(byHash(), true)
+  })
+  main.querySelector('[data-leave]')?.addEventListener('click', () => {
+    if (guided) show(2, true, true)
+  })
+  const initial = byHash()
+  show(initial < 0 ? step : initial, guided && initial >= 0, false)
+</script>
+<style>
+  .study {
+    margin: 12px 0 18px;
+    font-size: 15px;
+  }
+  .toolbar,
+  .timeline,
+  nav {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  button {
+    color: var(--blue);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 9px 12px;
+    background: var(--sheet);
+    font-weight: 650;
+    min-height: 42px;
+  }
+  button:hover,
+  button[aria-current='step'] {
+    background: #354ad9;
+    color: white;
+  }
+  #guide-mode {
+    scroll-margin-top: 100px;
+  }
+  #step-panel {
+    margin-top: 14px;
+    scroll-margin-top: 98px;
+  }
+  .casefile {
+    margin: 8px 0;
+    background: var(--wash);
+    padding: 8px 13px;
+    border-radius: 14px;
+  }
+  .casefile summary {
+    cursor: pointer;
+    color: var(--blue);
+    font-weight: 600;
+  }
+  .timeline {
+    margin-top: 12px;
+  }
+  .timeline span {
+    background: var(--sheet);
+    padding: 4px 9px;
+    border-radius: 8px;
+  }
+  .timeline [aria-current] {
+    background: #354ad9;
+    color: white;
+  }
+  @media (max-width: 640px) {
+    nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    nav button {
+      font-size: 14px;
+      padding: 6px 2px;
+    }
+  }
+</style>

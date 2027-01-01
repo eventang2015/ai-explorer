@@ -10,6 +10,9 @@ import PrimerStation from '../../components/PrimerStation.astro'
 import { dimensions } from '../../lib/primer-progress'
 import DataPath from '../../components/DataPath'
 import Applied from '../../components/Applied'
+import LessonGuide from '../../components/LessonGuide.astro'
+import Workbench from '../../components/Workbench'
+import UnknownLab from '../../components/UnknownLab'
 import Solo from '../../components/Solo'
 import { independent } from '../../data/independent'
 import { stops } from '../../data/stops'
@@ -99,8 +102,11 @@ const [ask, right, wrong, why] = challenge.transfer
         </nav>
       </details>
       <h1>{q.title}</h1>
-      <p class="deck">{q.hook}</p>
-      <div class="guess-box">
+      <LessonGuide index={i} />
+      <p class="deck" data-block="0">
+        {q.hook}
+      </p>
+      <div class="guess-box" data-block="0" id="guess">
         <label for="my-guess">
           <b>先猜一猜</b> {q.guess}
         </label>
@@ -112,13 +118,14 @@ const [ask, right, wrong, why] = challenge.transfer
           placeholder="可选，写下你的想法，仅本页可见"
         />
       </div>
-      <div class="shortcuts">
+      <div class="shortcuts" data-block="full">
         <a class="text-link" href="#task">
           直接动手试试 ↓
         </a>
         <a href="#reason">先读讲解</a>
         <a href="#check">自测</a>
         <a href="#solo">独立挑战</a>
+        <a href="#unknown">陌生任务</a>
         <a href={id === '0.06' ? '#industry' : '#applied'}>换个场景动手</a>
         {stops[id] && <a href="#review-stop">分组复习</a>}
       </div>
@@ -147,27 +154,30 @@ const [ask, right, wrong, why] = challenge.transfer
           <Assembly client:load />
         </section>
       )}
+      {[9, 10, 12, 14, 17, 21].includes(i + 1) && <Workbench lesson={i + 1} client:load />}
     </PrimerStation>
     <div class="narrative" id="reason">
-      <details class="predict">
-        <summary>
-          回看你的猜想 <small>{q.guess}</small>
-          <span data-mine hidden></span>展开对照解释
-        </summary>
-        <p>{q.reveal}</p>
-      </details>
-      <p class="eyeline">自己试　/　只改一个条件，结果还一样吗？</p>
-      <Walk steps={q.walk} />
-      <div data-explain>
-        {q.parts.map(([heading, a, b]) => (
-          <section>
-            <h2>{heading}</h2>
-            <p>{a}</p>
-            <p>{b}</p>
-          </section>
-        ))}
+      <div data-block="2">
+        <details class="predict">
+          <summary>
+            回看你的猜想 <small>{q.guess}</small>
+            <span data-mine hidden></span>展开对照解释
+          </summary>
+          <p>{q.reveal}</p>
+        </details>
+        <p class="eyeline">自己试　/　只改一个条件，结果还一样吗？</p>
+        <Walk steps={q.walk} />
+        <div data-explain>
+          {q.parts.map(([heading, a, b]) => (
+            <section>
+              <h2>{heading}</h2>
+              <p>{a}</p>
+              <p>{b}</p>
+            </section>
+          ))}
+        </div>
+        {i >= 8 && <DataPath compact client:load />}
       </div>
-      {i >= 8 && <DataPath compact client:load />}
       <script>
         import { read } from '../../lib/learn'
         import { dimensions, complete } from '../../lib/primer-progress'
@@ -199,9 +209,17 @@ const [ask, right, wrong, why] = challenge.transfer
         window.addEventListener('storage', render)
         render()
       </script>
-      <Check track={id} index={i} ask={q.check} right={q.yes} wrong={q.no} why={q.why} />
-      <Check track={id} index={i} transfer ask={ask} right={right} wrong={wrong} why={why} />
-      <nav class="dimensions" data-progress={id} aria-busy="true" aria-label="本讲记录">
+      <div data-block="3">
+        <Check track={id} index={i} ask={q.check} right={q.yes} wrong={q.no} why={q.why} />
+        <Check track={id} index={i} transfer ask={ask} right={right} wrong={wrong} why={why} />
+      </div>
+      <nav
+        class="dimensions"
+        data-block="3 6"
+        data-progress={id}
+        aria-busy="true"
+        aria-label="本讲记录"
+      >
         {dimensions.map(([key, title, hash]) => (
           <a href={hash} data-part={key}>
             {title}
@@ -210,62 +228,89 @@ const [ask, right, wrong, why] = challenge.transfer
         ))}
         <a href="/me/#map">学习地图 →</a>
       </nav>
-      <p class="fine" data-summary role="status">
+      <p class="fine" data-summary data-block="3 6" role="status">
         正在读取本讲记录…
       </p>
-      <Solo id={id} q={independent[id]} client:load />
-      {id !== '0.06' && <Applied id={id} client:load />}
-      <div class="shortcuts">
-        <a href={'/start/map/?lesson=' + id}>这讲在知识图的哪里？</a>
-        <a href={'/start/clinic/?case=' + (i < 15 ? 0 : i < 17 ? 1 : 2)}>排查一次助手故障 →</a>
+      <div data-block="4">
+        <Solo id={id} q={independent[id]} client:load />
       </div>
-      {stops[id] && (
-        <>
-          <Solo id={id} q={stops[id]} review client:load />
-          <a href="/start/#reviews">查看五组复习 →</a>
-        </>
-      )}
-      {!next && (
-        <p>
-          <a href="/start/#select-tech">用十个新需求练习选技术 →</a>
-        </p>
-      )}
-      <p>{q.next}</p>
-      <nav class="g-links" aria-label="继续学习">
-        <a href={prev?.href ?? '/start/'}>{prev ? '← 上一讲' : '通识目录'}</a>
-        <a class="accent" data-next href={next?.href ?? '/learn/1.01/'}>
-          {next ? '第 ' + (i + 2) + ' 讲 · ' + next.kicker : '从 1.01 进入系统课程'} →
-        </a>
-      </nav>
-      {!next && (
-        <div class="g-links">
-          <a href="/paths/#principles">继续看 AI 原理</a>
-          <a href="/paths/#project">动手开发 AI 应用</a>
+      <div data-block="5">
+        {id !== '0.06' && <Applied id={id} client:load />}
+        <UnknownLab id={id} client:load />
+      </div>
+      <div data-block="6" id="recap-end">
+        <div class="shortcuts">
+          <a href="/start/review/">合上书，隔天再试</a>
+          <a href="/start/compare/">对照两个易混概念</a>
+          <a href={'/start/map/?lesson=' + id}>这讲在知识图的哪里？</a>
+          <a href={'/start/clinic/?case=' + (i < 15 ? 0 : i < 17 ? 1 : 2)}>排查一次助手故障 →</a>
         </div>
-      )}
-      <h2>带着问题查百科</h2>
-      <TopicLinks tags={q.tags} />
-      <h2>继续验证</h2>
-      <div class="g-links">
-        {further[id]?.map(([lesson, title]) => (
-          <a href={'/learn/' + lesson + '/'}>
-            {lesson} {title}
+        {stops[id] && (
+          <>
+            <Solo id={id} q={stops[id]} review client:load />
+            <a href="/start/#reviews">查看五组复习 →</a>
+          </>
+        )}
+        {!next && (
+          <p>
+            <a href="/start/#select-tech">用十个新需求练习选技术 →</a>
+          </p>
+        )}
+
+        <p>{q.next}</p>
+        <nav class="g-links" aria-label="继续学习">
+          <a href={prev?.href ?? '/start/'}>{prev ? '← 上一讲' : '通识目录'}</a>
+          <a class="accent" data-next href={next?.href ?? '/learn/1.01/'}>
+            {next ? '第 ' + (i + 2) + ' 讲 · ' + next.kicker : '从 1.01 进入系统课程'} →
           </a>
-        ))}
-        {workshops
-          .filter((d) => related[id]?.includes(d.id))
-          .map((d) => (
-            <a href={workshopPath(d.id)}>{d.name} →</a>
+        </nav>
+        {!next && (
+          <div class="g-links">
+            <a href="/paths/#principles">继续看 AI 原理</a>
+            <a href="/paths/#project">动手开发 AI 应用</a>
+          </div>
+        )}
+        <h2>带着问题查百科</h2>
+        <TopicLinks tags={q.tags} />
+        <h2>继续验证</h2>
+        <div class="g-links">
+          {further[id]?.map(([lesson, title]) => (
+            <a href={'/learn/' + lesson + '/'}>
+              {lesson} {title}
+            </a>
           ))}
+          {workshops
+            .filter((d) => related[id]?.includes(d.id))
+            .map((d) => (
+              <a href={workshopPath(d.id)}>{d.name} →</a>
+            ))}
+        </div>
+        <p class="fine">
+          收藏编号 {id} · <a href="/start/">查看全部通识课</a>
+        </p>
       </div>
-      <p class="fine">
-        收藏编号 {id} · <a href="/start/">查看全部通识课</a>
-      </p>
+    </div>
+    <div class="narrative">
+      <button type="button" class="accent" hidden id="step-next"></button>
     </div>
   </div>
   <Gloss />
 </Page>
 <style>
+  .story [data-block][hidden],
+  .story :global(#task[hidden]),
+  #step-next[hidden] {
+    display: none !important;
+  }
+  #step-next {
+    padding: 12px 18px;
+    color: #fff;
+    background: #354ad9;
+    border-radius: 16px;
+    font-weight: 650;
+    margin: 16px 0 35px;
+    cursor: pointer;
+  }
   .guess-box {
     padding: 15px 18px;
     border-radius: 18px;

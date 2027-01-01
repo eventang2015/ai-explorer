@@ -26,7 +26,7 @@ function Attempt({ id, challenge }: { id: string; challenge: AppliedExercise }) 
         p.applied
           ? p.appliedHint
             ? '已借提示完成'
-            : '已完成'
+            : '曾经完成'
           : p.appliedHint
             ? '已借提示'
             : '待尝试',

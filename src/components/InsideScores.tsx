@@ -4,6 +4,7 @@ import { Slider } from './InsidePractice'
 import { primerLabs } from '../data/primer-labs'
 
 import { distribution, percent } from './inside-probability'
+import { Tiny } from './InsideTiny'
 
 export function ScoreTable({
   names,
@@ -43,7 +44,17 @@ export function ScoreTable({
       </div>
       <small>实色是第一项，条纹是第二项。再小的正概率也可能抽中，显示宽度有限。</small>
       <details>
-        <summary>怎样从得分算到概率？</summary>
+        <summary>第一层 · 看懂份额</summary>
+        <p>
+          想象一条刻度从 0 到 100 的纸带。第一段给「{names[0]}」，它占 {percent(probabilities[0])}
+          。第二段归「{names[1]}」。均匀抽一个位置，落在哪一段就选谁。
+        </p>
+        <p>
+          分差不变时，调低温度，高分一段会变长。分数相同的两项仍然各占一半。真正抽一次，才知道这一回落在哪边。
+        </p>
+      </details>
+      <details>
+        <summary>第二层 · 怎样从得分算到概率？</summary>
         <p>
           先让最高分变成 0，所有分数同减一个数，保持分差不变。再除以温度。用指数函数 exp
           把每个结果变成正数，这就是这一步的临时权重。
@@ -53,6 +64,20 @@ export function ScoreTable({
           Softmax。表格会取近似值，实际抽签用未舍入的数字。
         </p>
         <p>这里的临时权重随输入变化。第 4 讲训练出的权重是可学习参数，推理时没有改动。</p>
+      </details>
+      <details>
+        <summary>第三层 · 跟着当前数值算一次</summary>
+        {scores.map((score, i) => (
+          <p key={i}>
+            {names[i]} 的权重 ≈ exp(({+score.toFixed(3)} − {+Math.max(...scores).toFixed(3)}) ÷{' '}
+            {temperature}) ≈ {+weights[i].toPrecision(4)}。
+          </p>
+        ))}
+        <p>
+          把「{names[0]}」的权重 {+weights[0].toPrecision(4)} 除以两项之和{' '}
+          {+weights.reduce((a, b) => a + b).toPrecision(6)}，得到 {percent(probabilities[0])}
+          。演算保留近似值，计算用原始数字。
+        </p>
       </details>
     </div>
   )
@@ -104,6 +129,7 @@ export function Sampling({ id }: { id: string }) {
     <MiniBench
       id={id}
       title="同一张签，为什么换了词？"
+      extension={<Tiny />}
       task="先固定第 8 张签，只改前面留给「签收」的票数。再比较同一组 100 次抽样在不同温度下的结果。"
       reset={reset}
       pass={
@@ -227,7 +253,7 @@ export function Sampling({ id }: { id: string }) {
       )}
       <p>
         {mode === 0
-          ? '原始得分取 7 和 3 的自然对数。在温度 1，指数还原为同比例的权重。在温度 0.4，「签收」约占 89.27%，画成十张票就近似占九张。'
+          ? '上方十张教学票只能表示整成数。这里用 7 和 3 的自然对数做演示得分，温度 1 时恰好是七成和三成，0.4 时「签收」约占 89.27%，画成十张票才近似占九张。'
           : '这里复用了「换货申请已经」的得分。9 分和 1 分经过 Softmax，并不会变成九比一的概率。'}
       </p>
       <small>这两组抽样都没查物流。改变十张票的设置不会重置抽样。</small>

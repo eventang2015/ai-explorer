@@ -101,7 +101,7 @@ export async function insideChecks(browser, baseURL, out) {
       await click('只用两张退款样本微调', '训练一步', '冻结权重')
       await click('能换一个吗')
       await check(/预测 退款/, result)
-      await extension.locator('summary').click()
+      await extension.locator('summary').filter({ hasText: '换成计票表' }).click()
       await click('加一张退款', '推理', '推理')
       await check(/平票/)
       await check(/样本仍是 4 张/)

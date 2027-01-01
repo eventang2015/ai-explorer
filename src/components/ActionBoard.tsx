@@ -1,4 +1,5 @@
 import { messages } from '../lib/protocol-demo'
+import { GuardBench, ProtocolRepair, SkillWriter, ToolDescription } from './FieldTests'
 import {
   workflow,
   actions,
@@ -195,6 +196,7 @@ function Tool({ pass }: Props) {
           <p>只展示提案格式。写入动作还需核对办理材料和顾客确认。</p>
         </details>
       )}
+      <ToolDescription />
     </>
   )
 }
@@ -414,6 +416,7 @@ function Protocol({ pass }: Props) {
       <p className="act-note">
         模型上下文协议（MCP）约定怎样发现和调用工具。这里按顺序展示七条示例消息，没有连接真实服务。
       </p>
+      <ProtocolRepair />
       <Wiring direct={direct} onChange={selectMode} />
     </>
   )
@@ -581,6 +584,7 @@ function Manual({ pass }: Props) {
         }
         note="技能（Skill）提供可复用的做法。程序只核对上面的选项，不理解自由文本。附加提醒会原样抄进草稿，过时内容需要你自己识别。"
       />
+      <SkillWriter />
     </>
   )
 }
@@ -588,6 +592,7 @@ function Decisions({ pass }: Props) {
   const [agent, mode] = useState(false)
   const [scenario, select] = useState<Situation>('暂无申请')
   const [manual, choose] = useState<Action[]>([])
+  const [previous, remember] = useState<Action[]>([])
   const [index, step] = useState(0)
   const [conclusion, answer] = useState('')
   const fixed = workflow(scenario)
@@ -621,6 +626,7 @@ function Decisions({ pass }: Props) {
             aria-pressed={scenario === s}
             onClick={() => {
               select(s)
+              remember([])
               answer('')
               choose([])
               step(0)
@@ -686,13 +692,54 @@ function Decisions({ pass }: Props) {
           type="button"
           onClick={() => {
             answer('')
-            if (agent) choose([])
-            else step(0)
+            if (agent) {
+              choose([])
+              remember([])
+            } else step(0)
           }}
         >
           从头推演
         </button>
+        {agent && (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                select('已有申请')
+                choose(['查订单', '直接提交'])
+                remember([])
+                step(0)
+                answer('')
+              }}
+            >
+              加载失败路线
+            </button>
+            <button
+              type="button"
+              disabled={!manual.length}
+              onClick={() => {
+                remember(manual)
+                choose(manual.slice(0, -1))
+                answer('')
+              }}
+            >
+              撤回末步重选
+            </button>
+          </>
+        )}
       </div>
+      {agent && previous.length > 0 && (
+        <div className="act-ticket" role="status">
+          <p>
+            原路线 · {previous.join(' → ')}。{simulate(scenario, previous).observations.at(-1)}
+          </p>
+          <p>
+            新路线 · {manual.join(' → ') || '等待第一个动作'}。
+            {manual.length < previous.length ? '已保留之前的观察，请重新选择。' : observation}
+          </p>
+          <small>这里回到模拟的分岔点，重新计算步数。真实世界已经完成的写入不会因此撤销。</small>
+        </div>
+      )}
       <div className="act-trajectories">
         <b>固定流程</b>
         <b>你的选路</b>
@@ -941,6 +988,7 @@ function Resume({ pass }: Props) {
         </p>
       </div>
       {last && <p className="act-ticket">上轮对照 · {last}</p>}
+      <GuardBench />
     </>
   )
 }

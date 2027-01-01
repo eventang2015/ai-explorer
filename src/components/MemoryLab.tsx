@@ -216,7 +216,11 @@ export default function MemoryLab() {
           <p data-material>附加　{material}</p>
           <p>
             模拟答复　{order ? '你刚提到 ' + order + '。' : '请提供订单号。'}
-            {visible ? '记录的偏好是' + pref + '。' : '请告诉我通知偏好。'}
+            {temporary
+              ? '本次用短信，长期设置未修改。'
+              : visible
+                ? '记录的偏好是' + pref + '。'
+                : '请告诉我通知偏好。'}
           </p>
         </div>
         <div className="g-buttons">
@@ -262,8 +266,9 @@ export default function MemoryLab() {
           </label>
           <p data-live-detail>
             偏好簿 · {pref || '空'}　这次建议 · {temporary ? '短信' : visible || '询问本人'}
-            。未发送通知。
+            。下一次对话 · {visible || '重新询问'}。未发送通知。
           </p>
+          <button onClick={() => override(false)}>模拟下一轮，撤掉临时要求</button>
         </details>
         {prior && <p className="compare-note">对照记录　{prior}</p>}
       </fieldset>

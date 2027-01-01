@@ -1,5 +1,6 @@
 ---
 import { removable } from '../lib/tour-compare'
+import TraceBack from './TraceBack'
 const decisions: Record<number, [string, string, string, string]> = {
   3: [
     '小林只追问办理进度和照片。下一步先做什么？',
@@ -109,6 +110,12 @@ const tour = [
     <button data-mode disabled aria-pressed="false">
       拆掉组件
     </button>
+    <button data-mode disabled aria-pressed="false">
+      反向追踪
+    </button>
+  </div>
+  <div hidden data-reverse>
+    <TraceBack client:load />
   </div>
   <div data-tour-body>
     <p class="fine" data-rule>
@@ -478,7 +485,8 @@ const tour = [
     b.disabled = false
     b.onclick = () => {
       if (b.getAttribute('aria-pressed') === 'true') return
-      body.hidden = i === 2
+      body.hidden = i >= 2
+      document.querySelector<HTMLElement>('[data-reverse]')!.hidden = i !== 3
       alternate.hidden = i !== 2
       comparison.hidden = i !== 2
       if (i === 2) compare()

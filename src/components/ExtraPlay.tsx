@@ -1,4 +1,5 @@
 import { Adjust, SortCases } from './InsidePractice'
+import { MultiDial } from './InsideTiny'
 import { Tokens, WindowBudget, MapPractice } from './InsideText'
 import { RealVectors } from './FieldSamples'
 import Prompt from './PromptLab'
@@ -95,6 +96,7 @@ function Parameters({ id }: LabProps) {
     <MiniBench
       id={id}
       title="先改一个数，再装下三十亿个数"
+      extension={<MultiDial />}
       task="把「想换货」的误差调到 0。再给 3B 模型装箱。权重的值、参数的个数和每个数占的空间分别影响什么？"
       reset={() => {
         pickModel(1)

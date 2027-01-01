@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { concepts } from '../data/relations'
 import { read, type Progress } from '../lib/learn'
+import { needsWork, isDue } from '../lib/recall'
 import { outcome, revisit } from '../lib/mastery'
 import './atlas.css'
 type Page = { id: string; href: string; group: string }
@@ -41,7 +42,7 @@ export default function ConceptAtlas({ pages }: { pages: Page[] }) {
   const [title, meaning, x, first, y, second] = concepts[selected]
   const practical = (n: number) => (n === 23 ? '#industry' : '#applied')
   const lit = (v: Progress) => !!v.operated || !!v.applied
-  const weak = rows.flatMap((r, i) => (revisit(r) ? [i] : []))
+  const weak = rows.flatMap((r, i) => (revisit(r) || needsWork(r) ? [i] : []))
   return (
     <fieldset className="atlas" disabled={!rows.length}>
       <legend className="sr-only">逐讲查看技术关系</legend>
@@ -117,6 +118,8 @@ export default function ConceptAtlas({ pages }: { pages: Page[] }) {
           <div className="g-links">
             <a href={page.href + '#task'}>打开实验</a>
             <a href={page.href + practical(selected)}>换个场景动手</a>
+            <a href={page.href + '#unknown'}>陌生任务</a>
+            <a href="/start/review/">隔天再试 · 到期 {rows.filter((r) => isDue(r)).length} 讲</a>
             <a href="#all-topics">回到全图</a>
           </div>
           <a className="jump" href="#flow">
@@ -134,10 +137,12 @@ export default function ConceptAtlas({ pages }: { pages: Page[] }) {
                 key={i}
                 href={
                   pages[i].href +
-                  (revisit(rows[i]) === '#applied' ? practical(i) : revisit(rows[i]))
+                  (revisit(rows[i]) === '#applied'
+                    ? practical(i)
+                    : revisit(rows[i]) || (rows[i].missedRecall ? '#reason' : '#unknown'))
                 }
               >
-                {i + 1} · {concepts[i][0]}
+                {i + 1} · {concepts[i][0]} {needsWork(rows[i])}
               </a>
             ))}
           </div>

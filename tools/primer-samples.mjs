@@ -11,6 +11,8 @@ const sentences = [
   '📦🎵',
   'const id = 42',
   'S10 音箱，订单 AX1234',
+  '换货申请已经提交',
+  '换货申请需要照片',
 ]
 const receipt = '顾客小林问「新音箱什么时候到？」回执写着「换货申请 R7，待审批」。'
 const requests = [
@@ -43,15 +45,25 @@ for (const [port, model] of [
   if (port === 18080) {
     const pieces = []
     for (const text of sentences) {
-      const { tokens: ids } = await call('/tokenize', { content: text, add_special: false })
+      const { tokens } = await call('/tokenize', {
+        content: text,
+        add_special: false,
+        with_pieces: true,
+      })
+      const ids = tokens.map((t) => t.id)
+      const slices = tokens.map(({ piece }) =>
+        typeof piece === 'string' ? piece : '字节 ' + piece.join(' '),
+      )
+      assert.equal(Buffer.concat(tokens.map((t) => Buffer.from(t.piece))).toString('utf8'), text)
       assert.ok(ids.length && ids.every(Number.isInteger))
-      pieces.push({ text, ids })
+      pieces.push({ text, ids, slices })
     }
     await writeFile(
       new URL('../src/data/primer-tokens.json', import.meta.url),
       JSON.stringify(pieces, null, 2) + '\n',
     )
   }
+  if (process.argv.includes('--tokens-only')) break
   const replies = []
   for (const request of requests) {
     const data = await call('/v1/chat/completions', {
@@ -69,7 +81,8 @@ for (const [port, model] of [
   }
   samples.push({ model, build: props.build_info, replies })
 }
-await writeFile(
-  new URL('../src/data/primer-replies.json', import.meta.url),
-  JSON.stringify({ receipt, requests, samples }, null, 2) + '\n',
-)
+if (!process.argv.includes('--tokens-only'))
+  await writeFile(
+    new URL('../src/data/primer-replies.json', import.meta.url),
+    JSON.stringify({ receipt, requests, samples }, null, 2) + '\n',
+  )

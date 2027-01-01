@@ -28,6 +28,12 @@ for (const dir of ['dist', 'src', 'labs', 'docs', 'public']) {
         throw Error('移除个人目录 ' + name)
     }
     if (dir === 'dist' && name.endsWith('.html')) {
+      for (const [anchor, href] of raw.matchAll(/<a\s[^>]*?href="(https?:\/\/[^"]+)"[^>]*>/g)) {
+        if (href.endsWith('.zip')) continue
+        if (!anchor.includes('target="_blank"') || !anchor.includes('rel="noopener noreferrer"'))
+          throw Error(name + ' 外部资料应在新标签打开 ' + href)
+        if (href.includes('/commit/labs-')) throw Error(name + ' 请改用发布页 ' + href)
+      }
       for (const match of raw.matchAll(/(?:href|src)="(\/[^"]*)"/g)) {
         const url = new URL(match[1], 'https://example.org')
         const target = join(

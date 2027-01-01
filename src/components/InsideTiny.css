@@ -1,0 +1,101 @@
+.mini-lab .micro-train {
+  margin-top: 13px;
+}
+.mini-lab .micro-train fieldset {
+  min-width: 0;
+}
+.mini-lab .micro-train > .inside-grid,
+.mini-lab .micro-train fieldset > .inside-grid {
+  margin-top: 10px;
+}
+.mini-lab .micro-train details {
+  padding: 8px 0;
+}
+.mini-lab .micro-train small {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.mini-lab .micro-sample {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 15px;
+}
+.mini-lab .micro-sample select {
+  border: 1px solid var(--line);
+  padding: 7px;
+  min-height: 44px;
+  max-width: 100%;
+}
+.mini-lab .micro-scores {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr));
+}
+.mini-lab .micro-scores div {
+  display: grid;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  padding: 8px 10px;
+  gap: 3px;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.mini-lab .micro-scores span:last-child {
+  font-weight: 650;
+  color: var(--blue);
+}
+.mini-lab .micro-table {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+}
+.mini-lab .micro-table > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+  align-items: center;
+  font-size: 14px;
+}
+.mini-lab .micro-table progress {
+  height: 11px;
+  accent-color: var(--blue);
+  width: 100%;
+}
+.mini-lab .micro-color {
+  display: inline-block;
+  width: 0.88em;
+  height: 0.88em;
+  border-radius: 50%;
+  margin-right: 0.4em;
+  vertical-align: baseline;
+}
+.mini-lab .piece-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mini-lab .piece-grid > span {
+  display: grid;
+  gap: 2px;
+  background: var(--sheet);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  padding: 5px 9px;
+  min-width: 3em;
+  text-align: center;
+  font-size: 14px;
+}
+.mini-lab .piece-grid b {
+  color: var(--blue);
+}
+.mini-lab .piece-grid [data-byte='true'] {
+  border-style: dashed;
+  border-color: var(--blue);
+}

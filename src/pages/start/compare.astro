@@ -1,0 +1,25 @@
+---
+import Page from '../../layouts/Page.astro'
+import ContrastLab from '../../components/ContrastLab'
+import '../../styles/guide.css'
+---
+
+<Page title="概念对照实验室" active="快速入门">
+  <div class="guide">
+    <a href="/start/" class="eyeline">
+      ← AI 通识　/　综合练习
+    </a>
+    <h1>概念对照实验室</h1>
+    <p class="deck">
+      同一件事，两个开关。先猜哪边会变，再改一个条件，看看谁负责提供材料、谁负责做决定。
+    </p>
+    <ContrastLab client:load />
+    <p class="fine">
+      11 组浏览器教学模拟，使用虚构样例和预设规则。不访问真实模型、业务服务或向量数据库。
+    </p>
+    <div class="g-links">
+      <a href="/start/map/">回知识图找关系</a>
+      <a href="/start/clinic/">试试故障诊断</a>
+    </div>
+  </div>
+</Page>

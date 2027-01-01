@@ -22,7 +22,7 @@ const labs = {
 }
 import { labels, type Mode } from '../lib/practice'
 import { recordLab, save, read } from '../lib/learn'
-import { repo, tag, archive, lessonArchive, guide } from '../lib/links'
+import { repo, tag, release, archive, lessonArchive, guide } from '../lib/links'
 export function Lab({
   part,
   id,
@@ -136,12 +136,27 @@ export function Lab({
                 下载本课实验包 ↓
               </a>
               <a href={archive}>完整仓库 ZIP</a>
-              <a href={repo + '/commit/' + tag}>{tag}</a>
+              <a
+                href={release}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="在新标签页查看本版发布说明"
+              >
+                {tag} ↗
+              </a>
             </div>
             <pre>pnpm lab {id}</pre>
             <div className="row">
-              <a href={repo + '/blob/' + tag + '/' + file}>查看源码 ↗</a>
-              <a href={guide(id)}>环境说明 ↗</a>
+              <a
+                target="_blank"
+                rel="noopener noreferrer"
+                href={repo + '/blob/' + tag + '/' + file}
+              >
+                查看源码 ↗
+              </a>
+              <a target="_blank" rel="noopener noreferrer" href={guide(id)}>
+                环境说明 ↗
+              </a>
               <button
                 className="chip"
                 onClick={async (e) => {

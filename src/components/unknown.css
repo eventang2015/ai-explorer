@@ -1,0 +1,76 @@
+.unknown-lab {
+  margin-block: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--sheet);
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+  scroll-margin-top: 32px;
+}
+.unknown-lab summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 16px;
+}
+.unknown-lab summary small,
+.unknown-lab legend {
+  color: var(--muted);
+  font-weight: 500;
+}
+.unknown-lab fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0 clamp(14px, 3vw, 24px) 20px;
+}
+.unknown-lab h3 {
+  font-size: 1.04rem;
+  color: var(--ink);
+  margin: 18px 0 4px;
+}
+.unknown-lab p,
+.unknown-lab label {
+  display: block;
+  margin-block: 10px;
+}
+.unknown-lab .unknown-readout {
+  padding: 12px 16px;
+  background: var(--soft);
+  border-radius: 10px;
+  border-left: 3px solid var(--blue);
+}
+.unknown-lab :is(button, select, input, textarea) {
+  padding: 8px 10px;
+  margin: 5px 6px 5px 0;
+  min-height: 44px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--sheet);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  max-width: 100%;
+}
+.unknown-lab :is(select, input, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.unknown-lab textarea {
+  resize: vertical;
+}
+.unknown-lab button {
+  cursor: pointer;
+  color: var(--blue);
+  font-weight: 600;
+}
+.unknown-lab button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.unknown-lab button:enabled:hover {
+  background: var(--soft);
+}
+.unknown-lab :focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
