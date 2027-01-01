@@ -4,6 +4,7 @@ import records from '../data/diagnosis.json'
 import card from '../../labs/06/exchange-check/SKILL.md?raw'
 import { refund } from '../lib/store-terms'
 import '../styles/workshop.css'
+import { Relations, Checkpoints, Decision } from './labs/Routes'
 
 function Options({
   labels,
@@ -51,9 +52,15 @@ function Graph() {
       <label>
         <input type="checkbox" checked={error} onChange={() => inject(!error)} /> 把 AX3 误连到红批
       </label>
+      <Options
+        labels={['只看起点', '第一跳 · 找批次', '第二跳 · 找同批单']}
+        value={hops}
+        change={walk}
+      />
+      <Relations rows={rows} edges={edges} start={index} hops={hops} correct={() => inject(!error)} />
       <div className="lab-grid">
         {rows.map(([id, b, note], i) => (
-          <div key={id} data-lit={i === index || (!!hops && batch === edges[i])}>
+          <div key={id} data-lit={i === index || (hops === 2 && batch === edges[i])}>
             <b>
               {id} → {edges[i]}
             </b>
@@ -65,11 +72,6 @@ function Graph() {
           </div>
         ))}
       </div>
-      <Options
-        labels={['只看起点', '第一跳 · 找批次', '第二跳 · 找同批单']}
-        value={hops}
-        change={walk}
-      />
       <Result
         title={
           rows[index][0] +
@@ -112,8 +114,7 @@ function Skills() {
       <h2>② 按“换货”匹配</h2>
       <pre>{hit ? body.trim() : '未载入正文 · 没有匹配字样'}</pre>
       <label>
-        <input type="checkbox" checked={allowed} onChange={() => allow(!allowed)} />{' '}
-        当前店员有办理权限
+        <input type="checkbox" checked={allowed} onChange={() => allow(!allowed)} /> 当前店员有办理权限
       </label>
       <label>
         <input
@@ -142,7 +143,8 @@ function Skills() {
 }
 function Harness() {
   const [saving, enable] = useState(true)
-  const [spent, useBudget] = useState(0)
+  const [actions, record] = useState<number[]>([])
+  const spent = actions.length
   const [at, advance] = useState(0)
   const [saved, checkpoint] = useState(0)
   const [model, swap] = useState(false)
@@ -152,12 +154,7 @@ function Harness() {
     <>
       <h2>运行程序的工作台</h2>
       <label>
-        <input
-          type="checkbox"
-          checked={saving}
-          disabled={spent > 0}
-          onChange={() => enable(!saving)}
-        />{' '}
+        <input type="checkbox" checked={saving} disabled={spent > 0} onChange={() => enable(!saving)} />{' '}
         每一步保存检查点（开始前选择）
       </label>
       <div className="lab-grid">
@@ -178,7 +175,7 @@ function Harness() {
             append(steps[at] + (at ? ' → S10-P@2，需要两张照片。' : ' → AX1234，商品 S10。'))
             advance(at + 1)
             if (saving) checkpoint(at + 1)
-            useBudget(spent + 1)
+            record([...actions, at])
           }}
         >
           执行下一步
@@ -200,9 +197,17 @@ function Harness() {
           切换模型
         </button>
       </div>
+      <Checkpoints at={at} saved={saved} spent={spent} actions={actions} />
       <Result title={'下一步 · ' + steps[at]}>
         <p>{log}</p>
-        {spent === 2 && at !== 2 && <p>预算已耗尽。重复查单用完了最后一次机会，未能查制度。</p>}
+        {spent === 2 && at !== 2 && (
+          <p>
+            预算已耗尽。
+            {actions[1] === 0
+              ? '重复查单用完了最后一次机会，未能查制度。'
+              : '两步都执行过，但中断后没有保存好的结果可供恢复。'}
+          </p>
+        )}
       </Result>
       <p>
         按顺序执行一次、中断、切换模型、再执行一次。重置后关闭检查点，重复同样的动作。预算由独立计数器保存。
@@ -285,8 +290,7 @@ function Mcp() {
           onClick={() =>
             record([
               ...history,
-              'tools/call → read_order(AX1234) → ' +
-                (allowed ? 'S10 已签收' : '服务拒绝，未返回订单'),
+              'tools/call → read_order(AX1234) → ' + (allowed ? 'S10 已签收' : '服务拒绝，未返回订单'),
             ])
           }
         >
@@ -294,8 +298,7 @@ function Mcp() {
         </button>
       </div>
       <label>
-        <input type="checkbox" checked={allowed} onChange={() => allow(!allowed)} />{' '}
-        服务允许读取订单
+        <input type="checkbox" checked={allowed} onChange={() => allow(!allowed)} /> 服务允许读取订单
       </label>
       <Result title="最近四条消息">
         <pre>{history.slice(-4).join('\n') || '还没有请求。先列出工具。'}</pre>
@@ -321,6 +324,7 @@ function Agent() {
       />
       <h2>② 你会怎么做？</h2>
       <Options labels={actions} value={choice} change={propose} />
+      <Decision order={order} choice={choice} actions={actions} />
       {choice >= 0 && (
         <Result title={choice === order ? '判断一致' : '再核对一次回执'}>
           <p>固定脚本总是请顾客确认后申请。根据观察选路的助手建议「{actions[order]}」。</p>
@@ -349,11 +353,7 @@ function Prompt() {
   return (
     <>
       <h2>① 指令</h2>
-      <Options
-        labels={['给个简短答复', '只依据材料，注明无法确认的部分']}
-        value={rule}
-        change={pick}
-      />
+      <Options labels={['给个简短答复', '只依据材料，注明无法确认的部分']} value={rule} change={pick} />
       <h2>② 随请求提供的资料</h2>
       <Options labels={['空', '退款制度', '该单进度']} value={source} change={add} />
       <pre>
@@ -425,11 +425,7 @@ function Diagnose() {
       <p>
         要求输出「受理点|来源编号」，使用英文竖线。实际收到 <code>{original}</code>。
       </p>
-      <Options
-        labels={['查候选材料', '查发出的消息', '查输出格式']}
-        value={stage}
-        change={answer}
-      />
+      <Options labels={['查候选材料', '查发出的消息', '查输出格式']} value={stage} change={answer} />
       {stage >= 0 && (
         <>
           <Result

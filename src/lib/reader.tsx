@@ -1,3 +1,4 @@
+import { mountSteps } from './steps'
 import { createRoot } from 'react-dom/client'
 import { Lab, Quiz } from '../components/Lab'
 import { save, read } from './learn'
@@ -8,6 +9,7 @@ const id = col.dataset.id!
 try {
   localStorage.setItem('ae-last', id)
 } catch {}
+save(id, { visited: Date.now() })
 let index = 0
 const jump = new URLSearchParams(location.search)
 const article = document.querySelector('article')!
@@ -74,6 +76,43 @@ if (quizTitle) {
     exercise(host, 'transfer')
   }
 }
+const followup = article.querySelector<HTMLFieldSetElement>('.vote-check')
+if (followup) {
+  const choices = followup.querySelectorAll('button')
+  for (const b of choices)
+    b.onclick = () => {
+      choices.forEach((choice) => choice.setAttribute('aria-pressed', String(choice === b)))
+      followup.querySelector('[role=status]')!.textContent = b.dataset.reason!
+    }
+  followup.disabled = false
+}
+mountSteps(article, id, jump)
+const recap = document.querySelector<HTMLElement>('#recap')!
+function showEvidence() {
+  const s = read(id)
+  const answered = (['predict', 'quiz', 'transfer'] as const).filter((k) => s[k] !== undefined)
+  const passed = answered.filter((k) => s[k]).length
+  const attempted =
+    col.dataset.kind === '网页'
+      ? s.labs?.length
+        ? '操作过网页实验'
+        : '尚未操作网页实验'
+      : s.reproduced
+        ? '本机已自报复现'
+        : '尚未确认本机复现'
+  recap.textContent =
+    attempted +
+    ' · 自测通过 ' +
+    passed +
+    ' / 3。' +
+    (passed === 3
+      ? '试着用一个反例说明本课方法的局限。'
+      : answered.length > passed
+        ? '回到待复习的题目，对照上一次选择。'
+        : '试着记下实验前的猜想和看到的变化。')
+}
+showEvidence()
+window.addEventListener('ae:update', showEvidence)
 void mountGloss()
 const input = document.querySelector<HTMLTextAreaElement>('#notes textarea')!
 input.value = read(id).note || ''
@@ -118,7 +157,7 @@ let active = -1
 function track() {
   let i = -1
   headers.forEach((h, n) => {
-    if (h.getBoundingClientRect().top < 170) i = n
+    if (h.getClientRects().length && h.getBoundingClientRect().top < 170) i = n
   })
   if (i === active) return
   links[active]?.removeAttribute('aria-current')
@@ -129,12 +168,5 @@ function track() {
 }
 window.addEventListener('scroll', track, { passive: true })
 track()
-if (location.hash)
-  requestAnimationFrame(() =>
-    document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView(),
-  )
 if (!location.hash && jump.has('resume'))
   requestAnimationFrame(() => window.scrollTo(0, read(id).scroll || 0))
-window.addEventListener('pagehide', () => {
-  if (!jump.has('expand')) save(id, { scroll: window.scrollY })
-})

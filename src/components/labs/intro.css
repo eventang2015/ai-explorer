@@ -1,0 +1,50 @@
+.vote-read {
+  width: min(100%, 390px);
+  font-size: 15px;
+  gap: 10px;
+}
+.vote-read input {
+  width: 100%;
+  accent-color: var(--blue);
+  min-height: 24px;
+}
+.vote-sample {
+  display: grid;
+  padding: 9px 14px;
+  background: var(--sheet);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.vote-play {
+  justify-content: center;
+}
+.vote .votes div {
+  border-radius: 10px;
+  overflow: hidden;
+  min-width: 0;
+}
+.vote .votes i {
+  border-radius: 10px;
+  transition: width 0.35s ease;
+}
+.vote .votes {
+  grid-template-columns: 2.4em minmax(0, 1fr) 3.4em;
+  font-variant-numeric: tabular-nums;
+}
+.vote .tally {
+  font-size: 15px;
+  padding: 12px 15px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vote .votes i {
+    transition: none;
+  }
+}
+@media (max-width: 600px) {
+  .inline-lab .vote .workbench {
+    order: -2;
+  }
+  .inline-lab .vote .controls {
+    order: -1;
+  }
+}

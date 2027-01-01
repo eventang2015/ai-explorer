@@ -3,6 +3,7 @@ import Page from '../layouts/Page.astro'
 import { catalog, stages, url, courseTitle } from '../data/course'
 import { guide, lessonArchive } from '../lib/links'
 import { prepare } from '../lib/preparation'
+import { services, forLesson } from '../data/replay-services'
 import '../styles/guide.css'
 ---
 
@@ -19,31 +20,167 @@ import '../styles/guide.css'
       </a>
       。
     </p>
-    <h2>第一次运行</h2>
-    <ol>
-      <li>
-        安装 Node.js 24.14 或更高版本与 pnpm 10。用 <code>node -v</code> 和 <code>pnpm -v</code>{' '}
-        检查。
-      </li>
-      <li>
-        从下方下载一份实验包，解压，在含 <code>package.json</code> 的目录打开终端。运行{' '}
-        <code>pnpm install --frozen-lockfile</code>。首次安装通常需要联网。
-      </li>
-      <li>
-        按本课说明启动所需服务。只有标明本地模型的步骤才需推理。模型文件不在 ZIP
-        里，先复用已有服务。跨课步骤要在同一目录依次运行，保留 <code>runs/</code>。
-      </li>
-    </ol>
-    <p>
-      无需付费 API。云端选择默认关闭。想先验证环境，下载{' '}
-      <a class="source-link" href="#p2.13">
-        2.13
+    <div class="g-links">
+      <a class="accent" href="/learn/1.13/#replay">
+        零安装 · 看两款模型怎样答题
       </a>
-      ，检查是否得到四种请求状态，再试{' '}
+      <a href="#first-run">第一次运行</a>
+      <a href="#models">接入本机模型</a>
+      <a href="#by-course">按课号查步骤</a>
+    </div>
+    <h2 id="first-run">第一次运行，先做一份不用模型的实验</h2>
+    <p>
+      下载{' '}
+      <a class="source-link" href={lessonArchive('2.13')}>
+        2.13 实验包
+      </a>{' '}
+      并解压。这个小程序会模拟客服答到一半时断网。Node.js 负责运行程序，pnpm 负责准备依赖。无需
+      Git、独立数据库或付费 API。
+    </p>
+    <h3>1　把终端打开在对的文件夹</h3>
+    <p>
+      终端是输入命令的窗口。选择自己的系统，看到代码块时逐行输入，每行按一次回车。不要把整段说明粘进去。
+    </p>
+    <details>
+      <summary>Windows · PowerShell</summary>
+      <p>
+        右键 ZIP 选择「全部解压」。进入能看到 package.json 的文件夹，在地址栏输入{' '}
+        <code>powershell</code> 并回车。输入 <code>Get-ChildItem</code>{' '}
+        核对文件。若系统只限制脚本入口，可用 <code>npm.cmd</code> 与 <code>pnpm.cmd</code>{' '}
+        运行对应命令。
+      </p>
+    </details>
+    <details>
+      <summary>macOS · 终端</summary>
+      <p>
+        在访达双击 ZIP 解压。打开「终端」，输入 <code>cd</code> 再按一次空格，把含 package.json
+        的文件夹拖入窗口，回车。输入 <code>ls</code> 核对文件。
+      </p>
+    </details>
+    <details>
+      <summary>Linux · 终端</summary>
+      <p>
+        在文件管理器中解压，进入含 package.json 的目录，选「在终端打开」。也可用 <code>cd</code>{' '}
+        加空格和目录路径进入，路径带空格时请加引号。输入 <code>ls</code> 核对文件。
+      </p>
+    </details>
+    <p>
+      文件列表里应同时有 <code>package.json</code>、<code>pnpm-lock.yaml</code> 和 <code>labs</code>
+      。如果只看到一个同名文件夹，进入它再检查。
+    </p>
+    <h3>2　检查工具</h3>
+    <pre><code>{'node -v\nnpm -v\npnpm -v'}</code></pre>
+    <p>
+      已经有 Node.js 24.14 或更高版本和 pnpm 10 就跳到下一步。缺少 Node.js 时，到{' '}
+      <a class="source-link" href="https://nodejs.org/en/download">
+        Node.js 官网
+      </a>{' '}
+      选择系统和处理器对应的长期支持版，按页面说明安装。重新打开终端并回到课包目录。确认 npm
+      可用后，若缺少 pnpm，按{' '}
+      <a class="source-link" href="https://pnpm.io/10.x/installation">
+        pnpm 10 安装说明
+      </a>{' '}
+      选择安装方式。
+    </p>
+    <details>
+      <summary>已有 npm，如何只为本次实验使用 pnpm 10？</summary>
+      <p>
+        可以将下方每个命令开头的 <code>pnpm</code> 替换成 <code>npx pnpm@10.30.3</code>
+        ，首次使用时确认包名和版本。若已为当前用户长期安装 pnpm，请直接继续。
+      </p>
+    </details>
+    <h3>3　跑一次，找到输出文件</h3>
+    <pre><code>{'pnpm install --frozen-lockfile\npnpm lab 2.13'}</code></pre>
+    <p>
+      第一行按锁文件安装依赖，通常需要联网，等待完成再输入第二行。用文本编辑器打开{' '}
+      <code>runs/2.13.json</code>，找到 rows 里的四行结果。顺序应是
+      timeout、disconnected、unavailable、complete。最后一行文字应是「请提供订单号」。
+    </p>
+    <p>
+      打开{' '}
+      <a class="source-link" href="/learn/2.13/#replay">
+        2.13 在线回放
+      </a>{' '}
+      对照断流和恢复。耗时可能不同。想试数据库，另下载{' '}
       <a class="source-link" href="#p3.10">
         3.10
-      </a>{' '}
-      的 SQLite 偏好。
+      </a>
+      ，在新的解压目录重新安装依赖。每次重跑会覆盖同名报告，需要保留时先另存副本。
+    </p>
+    <h2 id="models">接入已有模型，先确认本课需要哪一款</h2>
+    <p>
+      模型文件像一本书，推理服务负责把书打开供程序查询。先在
+      <a class="source-link" href="#by-course">
+        课号清单
+      </a>
+      查看要用的服务。没有权重也能做在线回放，ZIP 不含模型，普通课程不会替你下载权重。
+    </p>
+    <details>
+      <summary>已有本地服务，要再启动一份吗？</summary>
+      <p>
+        先核对端口、别名和接口。聊天默认访问本机 18080 与 18081 端口，别名分别是 desk-0.5b 和
+        desk-1.5b。只会聊天还不一定支持计量，部分课还要
+        /props、/apply-template、/tokenize。配置不同请看
+        <a class="source-link" href={guide('1.13')}>
+          聊天接口与变量说明
+        </a>
+        。
+      </p>
+      <p>
+        例如只调整小模型的别名，在运行课包的终端用 PowerShell 输入{' '}
+        <code>$env:AI_MODEL = "desk-0.5b"</code>，macOS 或 Linux 输入{' '}
+        <code>export AI_MODEL=desk-0.5b</code>。把示例值换成实际别名。使用默认配置时无需设置。
+      </p>
+    </details>
+    <details id="launch">
+      <summary>只有 GGUF 文件，用 llama.cpp 启动服务</summary>
+      <p>
+        按{' '}
+        <a
+          class="source-link"
+          href="https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md"
+        >
+          llama.cpp 安装说明
+        </a>{' '}
+        准备适配系统的程序。运行 <code>llama-server --version</code>{' '}
+        检查能否找到它。若只解压到当前目录，Windows PowerShell 用 <code>.\llama-server.exe</code>
+        ，macOS 与 Linux 用 <code>./llama-server</code> 替换命令开头。
+      </p>
+      <p>
+        只启动本课需要的服务，每条命令各开一个终端，保留窗口。把引号里的示例相对路径换成已有 GGUF
+        文件的路径，保留引号。模型无需移动到课包。看到服务已监听本机端口后，回到课包终端运行课程命令。
+      </p>
+      {Object.values(services).map(([name, command]) => (
+        <div>
+          <strong>{name}</strong>
+          <pre><code>{command}</code></pre>
+        </div>
+      ))}
+      <p>
+        例如 1.13 先开两款 Qwen，再到课包终端运行 <code>pnpm lab 1.13</code>。打开{' '}
+        <code>runs/1.13.json</code> 查找 B05，核对两个不同的别名以及 60
+        条逐题记录。结束后只在自己启动的服务终端按 Ctrl+C。BGE 两种服务的端口与参数见
+        <a class="source-link" href={guide('4.09')}>
+          检索实验说明
+        </a>
+        。
+      </p>
+    </details>
+    <details>
+      <summary>没跑通，从哪里检查？</summary>
+      <p>
+        找不到命令先核对安装和终端位置。缺少模块时先确认安装依赖成功，换系统后重新安装。连接被拒先检查服务是否在运行、别名与端口是否一致。端口占用时不要关掉不认识的服务。503
+        可能是权重还在加载，先查看服务日志。
+      </p>
+      <p>
+        前置报告找不到时，请在同一个课包根目录按顺序执行准备步骤并保留 runs
+        文件夹。不要从别处只拷一份 JSON，关联的 SQLite
+        文件也可能需要保留。检查报告时间，避免把上次成功的输出当作本次结果。
+      </p>
+    </details>
+    <h2 id="by-course">按课号查步骤</h2>
+    <p>
+      每份课包安装依赖后再跑下方命令。这里列出从空目录起步时用到的服务。选修云端默认关闭，不要把私人工单或服务密钥放进课件和报告。
     </p>
     <nav class="g-links" aria-label="按阶段准备">
       {stages.map((s, i) => (
@@ -70,7 +207,23 @@ import '../styles/guide.css'
                 <h3>
                   {id}　{title}
                 </h3>
+                {forLesson(id).length > 0 && (
+                  <p>
+                    {['2.11', '4.10'].includes(id) ? '重新生成前置报告时需要' : '本机服务'}　
+                    {forLesson(id)
+                      .map((k) => services[k][0])
+                      .join('、')}
+                    　
+                    <a class="source-link" href="#models">
+                      启动说明
+                    </a>
+                  </p>
+                )}
+                {['9.41', '9.42'].includes(id) && <p>未启用专用服务时只预览。</p>}
                 {note && <p>{note}</p>}
+                {before.length > 0 && !extraOnly && (
+                  <p>已有匹配的前置报告和数据库时，只执行最后一行。首次准备按顺序逐行运行。</p>
+                )}
                 {before.length > 0 && (
                   <div>
                     {extraOnly ? '仅扩展对比需要　' : '准备步骤　'}
@@ -89,11 +242,13 @@ import '../styles/guide.css'
                 )}
                 <pre>{[...(extraOnly?[]:before),id].map(n=>'pnpm lab '+n).join('\n')}</pre>
                 <div class="g-links">
-                  <a class="accent" href={url(id)}>
-                    读课程
+                  <a class="accent" href={url(id) + '#replay'}>
+                    在线回放
                   </a>
+                  <a href={url(id)}>读课程</a>
                   <a href={guide(id)}>环境说明 ↗</a>
                   <a href={lessonArchive(id)}>下载本课包 ↓</a>
+                  <a href="#first-run">第一次运行</a>
                 </div>
               </article>
             )
@@ -116,16 +271,29 @@ import '../styles/guide.css'
   h3 {
     font-weight: 700;
     font-size: 1.25rem;
+    margin-top: 0.8em;
+  }
+  details {
+    margin: 10px 0;
+    border-radius: 16px;
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    padding: 8px 16px;
+  }
+  summary {
+    font-weight: 650;
+    color: var(--blue);
+    padding: 8px 0;
+    cursor: pointer;
+  }
+  [id] {
+    scroll-margin-top: 92px;
+  }
+  code {
+    overflow-wrap: anywhere;
   }
   small {
     color: var(--blue);
-  }
-  ol {
-    list-style: decimal;
-    padding-left: 1.3em;
-  }
-  li {
-    margin: 12px 0;
   }
   pre {
     margin: 16px 0;
@@ -133,5 +301,6 @@ import '../styles/guide.css'
     padding: 14px;
     border-radius: 12px;
     font-size: 16px;
+    white-space: pre-wrap;
   }
 </style>

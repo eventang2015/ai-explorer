@@ -1,7 +1,8 @@
 ---
 import { workshops, workshopPath } from '../../data/workshops'
 import Page from '../../layouts/Page.astro'
-import { quick, introPath } from '../../data/quick'
+import { primer } from '../../data/primer'
+import { primerLabs } from '../../data/primer-labs'
 import Check from '../../components/Check.astro'
 import Walk from '../../components/Walk.astro'
 import TopicLinks from '../../components/TopicLinks.astro'
@@ -9,44 +10,85 @@ import Assembly from '../../components/Assembly'
 import MemoryLab from '../../components/MemoryLab'
 import PolicyLab from '../../components/PolicyLab.astro'
 import RequestTour from '../../components/RequestTour.astro'
+import PrimerLab from '../../components/PrimerLab.astro'
 import Gloss from '../../components/Gloss.astro'
 import '../../styles/guide.css'
 export function getStaticPaths() {
-  return quick.map((q, i) => ({ params: { id: '0.0' + (i + 1) }, props: { q, n: i + 1 } }))
+  return primer.map((q, i) => ({ params: { id: q.id }, props: { q, i } }))
 }
-const { q, n } = Astro.props
-const related = [
-  ['agent'],
-  ['prompt'],
-  ['prompt', 'harness'],
-  ['graph', 'neighbors'],
-  ['mcp', 'skills'],
-  ['agent', 'harness', 'diagnose'],
-][n - 1]
+const { q, i } = Astro.props
+const id = q.id
+const prev = primer[i - 1]
+const next = primer[i + 1]
+const related: Record<string, string[]> = {
+  '0.01': ['agent'],
+  '0.02': ['prompt'],
+  '0.03': ['prompt', 'harness'],
+  '0.04': ['graph', 'neighbors'],
+  '0.05': ['mcp', 'skills'],
+  '0.06': ['agent', 'harness', 'diagnose'],
+  '0.10': ['diagnose'],
+}
+const further: Record<string, [string, string][]> = {
+  '0.07': [['1.01', '手写一条分流规则']],
+  '0.08': [
+    ['1.01', '给模型多留一条线索'],
+    ['1.03', '看参数怎样一步步变化'],
+  ],
+  '0.09': [
+    ['1.05', '拆出词元'],
+    ['1.10', '一步一步自回归生成'],
+  ],
+  '0.10': [
+    ['1.16', '本机验证幻觉'],
+    ['5.01', '追踪照片要求的原文'],
+  ],
+  '0.11': [['5.03', '找出送入模型前消失的材料']],
+  '0.12': [['8.05', '沿着一次调用查证据']],
+  '0.02': [['1.11', '看温度如何影响抽签']],
+  '0.03': [
+    ['3.04', '网页实验 · 撤回提醒偏好'],
+    ['3.10', '用 SQLite 验证跨会话记忆'],
+  ],
+  '0.04': [
+    ['5.01', '找丢失的证据'],
+    ['5.05', '本机搭建问答'],
+  ],
+}
+const target =
+  id === '0.03'
+    ? 'memory'
+    : id === '0.04'
+      ? 'evidence'
+      : id === '0.06'
+        ? 'assembly'
+        : Object.hasOwn(primerLabs, id)
+          ? 'experiment'
+          : 'tour-entry'
 ---
 
 <Page title={q.title} active="快速入门">
   <div class="guide story">
-    <div class="way">
-      <a href="/start/">快速入门</a>　/　0.0{n}　/　{q.kicker}　·　约{' '}
-      {n === 3 || n === 6 ? '10' : '5'} 分钟
-    </div>
-    <nav aria-label="快速入门六节课" class="g-path">
-      {quick.map((l, i) => (
-        <a
-          href={introPath(i + 1)}
-          title={l.title}
-          aria-label={'0.0' + (i + 1) + ' ' + l.kicker}
-          aria-current={i + 1 === n ? 'page' : undefined}
-        >
-          <b>0.0{i + 1}</b>
-          <span>{l.kicker}</span>
-        </a>
-      ))}
-    </nav>
     <div class="narrative">
+      <div class="way">
+        <a href="/start/">AI 通识</a>　/　第 {i + 1} 讲 · {q.group}　/　约 {q.minutes} 分钟
+      </div>
+      <details class="primer-toc">
+        <summary>查看 {primer.length} 讲目录</summary>
+        <nav aria-label="AI 通识目录" class="g-path">
+          {primer.map((l, j) => (
+            <a href={l.href} title={l.title} aria-current={i === j ? 'page' : undefined}>
+              <b>{String(j + 1).padStart(2, '0')}</b>
+              <span>{l.kicker}</span>
+            </a>
+          ))}
+        </nav>
+      </details>
       <h1>{q.title}</h1>
       <p class="deck">{q.hook}</p>
+      <a class="text-link" href={'#' + target}>
+        直接动手试试 ↓
+      </a>
       <details class="predict">
         <summary>
           {q.guess}
@@ -55,7 +97,11 @@ const related = [
         <p>{q.reveal}</p>
       </details>
       <Walk steps={q.walk} />
-      {n === 5 && <RequestTour />}
+      {id === '0.05' && (
+        <div id="tour-entry">
+          <RequestTour />
+        </div>
+      )}
       <div data-explain>
         {q.parts.map(([heading, a, b]) => (
           <section>
@@ -65,54 +111,102 @@ const related = [
           </section>
         ))}
       </div>
+      {Object.hasOwn(primerLabs, id) && <PrimerLab id={id} />}
     </div>
-    {n === 3 && (
+    {id === '0.03' && (
       <section class="station" id="memory">
-        <p class="eyeline">实验 01　/　两个人 · 两段对话</p>
+        <p class="eyeline">记忆实验　/　两个人 · 两段对话</p>
         <h2>换一个会话，还能记得什么？</h2>
         <MemoryLab client:load />
       </section>
     )}
-    {n === 4 && <PolicyLab />}
-    {n === 6 && (
+    {id === '0.04' && <PolicyLab />}
+    {id === '0.06' && (
       <section class="station" id="assembly">
-        <p class="eyeline">实验 02　/　拆装对照</p>
+        <p class="eyeline">组装实验　/　拆装对照</p>
         <h2>一张工单，九个开关</h2>
         <Assembly client:load />
       </section>
     )}
     <div class="narrative">
-      <Check track={'0.0' + n} ask={q.check} right={q.yes} wrong={q.no} why={q.why} />
+      <Check track={id} ask={q.check} right={q.yes} wrong={q.no} why={q.why} />
+      <p>{q.next}</p>
+      <nav class="g-links" aria-label="继续学习">
+        <a href={prev?.href ?? '/start/'}>{prev ? '← 上一讲' : '通识目录'}</a>
+        <a class="accent" data-next href={next?.href ?? '/learn/1.01/'}>
+          {next ? '第 ' + (i + 2) + ' 讲 · ' + next.kicker : '从 1.01 进入系统课程'} →
+        </a>
+      </nav>
+      {!next && (
+        <div class="g-links">
+          <a href="/paths/#principles">继续看 AI 原理</a>
+          <a href="/paths/#project">动手开发 AI 应用</a>
+        </div>
+      )}
       <h2>带着问题查百科</h2>
       <TopicLinks tags={q.tags} />
-      <h2>自己验证一次</h2>
+      <h2>继续验证</h2>
       <div class="g-links">
-        {n === 3 && (
-          <>
-            <a href="/learn/3.04/">3.04 网页实验 · 撤回提醒偏好</a>
-            <a href="/learn/3.10/">3.10 用 SQLite 验证跨会话记忆</a>
-          </>
-        )}
-        {n === 4 && (
-          <>
-            <a href="/learn/5.01/">5.01 找丢失的证据</a>
-            <a href="/learn/5.05/">5.05 本机搭建问答</a>
-          </>
-        )}
+        {further[id]?.map(([lesson, title]) => (
+          <a href={'/learn/' + lesson + '/'}>
+            {lesson} {title}
+          </a>
+        ))}
         {workshops
-          .filter((d) => related.includes(d.id))
+          .filter((d) => related[id]?.includes(d.id))
           .map((d) => (
             <a href={workshopPath(d.id)}>{d.name} →</a>
           ))}
       </div>
-      <p>{q.next}</p>
-      <div class="g-links">
-        <a href={n === 1 ? '/start/' : introPath(n - 1)}>{n === 1 ? '入门目录' : '← 上一节'}</a>
-        <a class="accent" href={n === 6 ? '/learn/1.01/' : introPath(n + 1)}>
-          {n === 6 ? '进入系统课程' : '下一节 · ' + quick[n].kicker} →
-        </a>
-      </div>
+      <p class="fine">
+        收藏编号 {id} · <a href="/start/">查看全部通识课</a>
+      </p>
     </div>
   </div>
   <Gloss />
 </Page>
+<style>
+  #tour-entry {
+    scroll-margin-top: 104px;
+  }
+  .primer-toc {
+    margin: 8px 0 22px;
+    font-size: 15px;
+    color: var(--blue);
+  }
+  .primer-toc summary {
+    width: fit-content;
+    padding: 6px 0;
+    font-weight: 600;
+  }
+  .primer-toc .g-path {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 10px 0 20px;
+  }
+  .primer-toc .g-path a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink);
+    text-align: left;
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+  .primer-toc .g-path span {
+    display: inline;
+  }
+  .primer-toc .g-path a[aria-current='page'] {
+    font-weight: 650;
+  }
+  .guide .text-link {
+    width: fit-content;
+  }
+  @media (max-width: 690px) {
+    .primer-toc .g-path {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .primer-toc .g-path a {
+      padding: 7px;
+    }
+  }
+</style>

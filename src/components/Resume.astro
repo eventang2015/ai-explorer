@@ -1,0 +1,37 @@
+---
+import { catalog } from '../data/course'
+import { primer } from '../data/primer'
+import { workshops, workshopPath } from '../data/workshops'
+import { ArrowRight } from 'lucide-react'
+const { home = false } = Astro.props
+const choices = Object.fromEntries([
+  ...catalog.map((r) => [r.id, ['', '学习 ' + r.id]]),
+  ...primer.map((q, i) => [q.id, [q.href, '通识第 ' + (i + 1) + ' 讲']]),
+  ...workshops.map((w) => [
+    'workshop-' + w.id,
+    [workshopPath(w.id), home ? '概念实验' : '实验 · ' + w.name],
+  ]),
+])
+---
+
+<a
+  data-choices={JSON.stringify(choices)}
+  hidden={!home}
+  class={home ? 'btn glass' : 'library-link'}
+  id={home ? 'start' : 'recent'}
+  href="/learn/1.01/"
+>
+  <span>1.01 分类实验</span> <ArrowRight />
+</a>
+<script>
+  import { restoreLink } from '../lib/recent'
+  const link = document.querySelector<HTMLAnchorElement>('[data-choices]')!
+  restoreLink(link)
+  window.addEventListener('pageshow', () => restoreLink(link))
+  window.addEventListener('ae:restore', () => restoreLink(link))
+</script>
+<style>
+  a[hidden] {
+    display: none;
+  }
+</style>

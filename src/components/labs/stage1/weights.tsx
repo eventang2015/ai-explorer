@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react'
+import { Contributions, Basin } from './figures'
 import { classify, cues, descent, initialWeights, multiply, tickets } from './math'
 import { Forecast, Layout, Slider, Stepper, TextBox, fmt, replace, vec } from './ui'
 
@@ -37,6 +38,7 @@ export function Neuron() {
           </>
         }
       >
+        <Contributions names={names} terms={terms} sum={sum} />
         <div className="fx-cells">
           <span>线索</span>
           <span>输入 × 权重</span>
@@ -121,8 +123,9 @@ export function Gradient() {
           </>
         }
       >
+        <Basin a={series[0][steps]} b={current} previous={series[1][Math.max(0, steps - 1)]} />
         <div className="fx-line fx-between">
-          <b>损失曲线</b>
+          <b>损失随步数的变化</b>
           <span className="fx-accent">● A</span>
           <span className="fx-alt">□ B</span>
         </div>

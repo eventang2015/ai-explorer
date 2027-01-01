@@ -1,0 +1,131 @@
+.guided-assembly {
+  margin: 1rem auto 1.5rem;
+  max-width: 760px;
+}
+.ga-lead,
+.ga-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 15px;
+}
+.ga-lead button {
+  color: var(--blue);
+  padding-block: 10px;
+}
+.ga-path {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  margin: 10px 0 16px;
+}
+.ga-path button {
+  border-radius: 10px;
+  min-height: 42px;
+  font-size: 14px;
+  background: var(--soft);
+}
+.ga-path button[aria-current],
+.guided-assembly .ga-action {
+  background: #3344dd;
+  color: white;
+  border-color: #3344dd;
+}
+.guided-assembly h3 {
+  font-size: clamp(20px, 3vw, 25px);
+  font-weight: 700;
+}
+.guided-assembly p {
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 0.45em 0;
+}
+.ga-ticket {
+  color: var(--blue);
+  font-size: 17px;
+  font-weight: 600;
+  margin-top: 0.45rem;
+}
+.ga-output {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--soft);
+  font-size: 16px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.ga-output details {
+  font-size: 15px;
+  margin-top: 8px;
+}
+.ga-output li {
+  list-style: decimal;
+  margin: 0.35em 0 0.35em 1.6em;
+}
+.ga-output summary {
+  color: var(--blue);
+  cursor: pointer;
+}
+.ga-reason {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+  margin-top: 10px;
+}
+.ga-stats {
+  margin-top: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.ga-stats b {
+  font-size: 18px;
+  color: var(--blue);
+}
+.guided-assembly label {
+  font-size: 16px;
+  cursor: pointer;
+}
+.guided-assembly input {
+  accent-color: var(--blue);
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+.ga-free-pin {
+  display: none;
+}
+.assembly .g-buttons button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.assembly .g-buttons button:focus-visible,
+.guided-assembly button:focus-visible,
+.guided-assembly summary:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+@media (max-width: 900px) {
+  .ga-free-pin {
+    display: grid;
+    gap: 4px;
+    position: sticky;
+    top: 80px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    margin-bottom: 10px;
+    z-index: 2;
+    background: var(--ink);
+    color: var(--sheet);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .ga-free-pin b {
+    color: inherit;
+  }
+  .ga-free-pin span {
+    font-size: 13px;
+  }
+  .ga-output {
+    padding: 12px;
+  }
+}

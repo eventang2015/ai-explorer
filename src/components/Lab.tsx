@@ -219,6 +219,11 @@ export function Quiz({
   mode?: Mode
 }) {
   const [last, result] = useState(() => read(id)[mode])
+  const field = `${mode}Choice` as const
+  const [previous, remember] = useState(() => read(id)[field] || '')
+  const replay = Boolean(document.getElementById('replay'))
+  const retry = mode === 'transfer' ? 'predict' : 'transfer'
+  const evidence = replay ? '#replay' : id === '1.01' ? '#lab-3' : '#lab-1'
   const [answers, set] = useState<Record<number, number>>({})
   const [sent, submit] = useState(false)
   return (
@@ -227,6 +232,27 @@ export function Quiz({
         <strong>{labels[mode]}</strong>
         {last !== undefined && <small>上次提交 · {last ? '通过' : '待复习'}</small>}
       </div>
+      {last === false && !sent && (
+        <div className="review-prompt">
+          <b>先找出漏看的条件</b>
+          {questions.map(({ q, options, correct, why }, i) => {
+            const j = Number(previous[i])
+            return options[j] && j !== correct ? (
+              <p key={q}>
+                {questions.length > 1 && '第 ' + (i + 1) + ' 题 · '}你上次选了「{options[j]}」。
+                {why}
+              </p>
+            ) : null
+          })}
+          <p>
+            {!previous && '旧记录没有保留具体选项。'}只改一个条件，把前后的结果记下来，再回来重答。
+          </p>
+          <div className="row">
+            <a href={evidence}>{replay ? '核对样本回放' : '回到实验验证'} →</a>
+            <a href={'#' + retry}>{retry === 'transfer' ? '换一道迁移题' : '换一道预测题'} →</a>
+          </div>
+        </div>
+      )}
       {questions.map(({ q, options, correct, why }, i) => (
         <fieldset className="stack" key={i}>
           <legend>{q}</legend>
@@ -257,11 +283,21 @@ export function Quiz({
         onClick={() => {
           submit(true)
           const ok = questions.every((q, i) => answers[i] === q.correct)
-          if (save(id, { [mode]: ok })) result(ok)
+          const choices = questions.map((_, i) => answers[i]).join('')
+          if (save(id, { [mode]: ok, [field]: choices })) {
+            result(ok)
+            remember(choices)
+          }
         }}
       >
         {mode === 'predict' ? '验证预测' : mode === 'transfer' ? '核对新场景' : '提交答案'}
       </button>
+      {sent && !questions.every((q, i) => answers[i] === q.correct) && (
+        <div className="row">
+          <a href={evidence}>{replay ? '回放样本' : '重做实验'} →</a>
+          <a href={'#' + retry}>用另一题检查理解 →</a>
+        </div>
+      )}
     </div>
   )
 }

@@ -1,0 +1,201 @@
+---
+import Page from '../layouts/Page.astro'
+import Paths from '../components/Paths.astro'
+import { catalog, stages } from '../data/course'
+import { versions, principlesLink } from '../data/paths'
+import '../styles/library.css'
+const web = catalog.filter((r) => r.kind === '网页')
+---
+
+<Page title="选一条学习路线">
+  <section class="paper journey">
+    <p class="eyebrow">同一张工单，三种学法</p>
+    <h1>你希望学完能做什么？</h1>
+    <Paths />
+    <p>
+      时间是按阅读和首次操作估算的。可以随时换路线，同一课的记录会保留。第一次接触
+      AI，先走通识。想弄懂一次误判，直接从原理开始。
+    </p>
+    <section id="principles">
+      <h2>原理路线 · 只在网页动手</h2>
+      <p>
+        跟着每课底部的「下一节网页课」走。遇到先修里提到本机课，先看页首的简短补课就够了。数学推导可以回头再读。
+      </p>
+      <a class="btn primary" id="continue-web" href={principlesLink('1.01')}>
+        从第一个判断开始 →
+      </a>
+      {stages.map((stage, i) => (
+        <details>
+          <summary>
+            {i + 1}　{stage} · {web.filter((r) => r.stage === i + 1).length} 课
+          </summary>
+          {web
+            .filter((r) => r.stage === i + 1)
+            .map((r) => (
+              <a class="topic" data-lesson={r.id} href={principlesLink(r.id)}>
+                {r.id}　{r.title}
+                <span></span>
+              </a>
+            ))}
+        </details>
+      ))}
+    </section>
+    <section id="project">
+      <h2>开发路线 · 让助手一步步长大</h2>
+      <p>
+        从 1.01 顺着课号学，遇到本机课先看在线回放。要亲自运行，先学会在终端打开目录和运行命令，再看{' '}
+        <a class="library-link" href="/prepare/">
+          环境准备
+        </a>
+        。读懂 JavaScript 的变量、函数和异步调用，会更容易跟上源码。
+      </p>
+      <a class="btn primary" href="/learn/1.01/">
+        进入系统课 →
+      </a>
+      <h3>同一张工单，两个版本能做到哪一步？</h3>
+      <blockquote>「刚收到的音箱裂了，能帮我换一台吗？」</blockquote>
+      <p>
+        下面是九个学习阶段的能力示意。比较时保持问题不变，看看需要补哪些信息。这里不会查询或提交真实订单。
+      </p>
+      <div class="comparison">
+        {['先看', '对比'].map((label, i) => (
+          <div class="sample">
+            <label>
+              {label}{' '}
+              <select class="field" disabled>
+                {versions.map((v, j) => (
+                  <option value={j} selected={j === (i ? 4 : 0)}>
+                    {v.version} · {v.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {versions.map((v, j) => (
+              <div hidden={j !== (i ? 4 : 0)} aria-live="polite">
+                <h3>{v.answer}</h3>
+                <p>{v.limit}</p>
+                <a class="library-link" href={'/learn/' + v.id + '/'}>
+                  {v.id} 亲手验证 →
+                </a>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <p id="difference" role="status"></p>
+      {versions.map((v, i) => (
+        <a class="topic" href={'/courses/#s' + (i + 1)}>
+          <b>
+            {v.version}　{v.name}
+          </b>{' '}
+          <span>{stages[i]} →</span>
+        </a>
+      ))}
+      <a class="library-link" href="/capstone/">
+        最终验收 · 用自己的话讲清楚故障怎么恢复 →
+      </a>
+    </section>
+  </section>
+</Page>
+<script>
+  import { read } from '../lib/learn'
+  function update() {
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-lesson]')]
+    let first
+    for (const a of links) {
+      const done = read(a.dataset.lesson!).done
+      a.querySelector('span')!.textContent = done ? '已学完' : ''
+      if (!done && !first) first = a
+    }
+    const next = document.querySelector<HTMLAnchorElement>('#continue-web')!
+    next.href = first?.href || '/me/'
+    next.textContent = first ? '进入网页课 ' + first.dataset.lesson + ' →' : '看我的学习记录 →'
+  }
+  update()
+  window.addEventListener('pageshow', update)
+  const select = [...document.querySelectorAll<HTMLSelectElement>('.sample select')]
+  function compare() {
+    for (const s of select) {
+      s.closest('.sample')!
+        .querySelectorAll<HTMLElement>(':scope > div')
+        .forEach((panel, i) => (panel.hidden = i !== s.selectedIndex))
+    }
+    document.querySelector('#difference')!.textContent =
+      select[0].value === select[1].value
+        ? '选中了同一个版本，换一个再比较。'
+        : '对比两次处理，多用到了哪条信息？缺了它会怎样？'
+  }
+  for (const s of select) {
+    s.disabled = false
+    s.onchange = compare
+  }
+  compare()
+</script>
+<style>
+  .journey {
+    max-width: 1100px;
+    margin: auto;
+    line-height: 1.8;
+  }
+  .journey .btn {
+    margin: 16px 0;
+  }
+  .journey h3 {
+    font-size: 19px;
+    font-weight: bold;
+    margin: 15px 0 8px;
+  }
+  blockquote {
+    color: var(--blue);
+    font-size: 20px;
+    font-weight: 600;
+  }
+  details,
+  .topic {
+    border-top: 1px solid var(--line);
+    padding: 12px 0;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .topic {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .topic:hover,
+  .topic span {
+    color: var(--blue);
+  }
+  .comparison {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 12px;
+    margin: 18px 0;
+  }
+  .sample {
+    padding: 18px;
+    background: var(--soft);
+    border-radius: 18px;
+  }
+  .journey p .library-link {
+    display: inline;
+  }
+  .sample label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  .sample select {
+    min-width: 0;
+    flex: 1;
+    width: auto;
+  }
+  #difference {
+    margin-bottom: 16px;
+    color: var(--muted);
+  }
+</style>

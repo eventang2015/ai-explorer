@@ -969,3 +969,103 @@ input[type='range'] {
 .prereqs span {
   line-height: 1.65;
 }
+
+.reading [hidden]:is(.step-tools, .step-advance, [data-route], [data-system]),
+.prose > .other-step {
+  display: none !important;
+}
+.step-tools:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0;
+}
+.step-tools [aria-pressed='true'] {
+  color: var(--blue);
+  background: var(--soft);
+  border-color: currentColor;
+}
+.step-tools span {
+  color: var(--muted);
+  font-size: 15px;
+}
+.step-advance {
+  justify-content: space-between;
+  margin: 18px 0;
+}
+.step-advance button {
+  white-space: normal;
+  text-align: start;
+  max-width: 100%;
+}
+.step-advance button:disabled {
+  opacity: 0.45;
+}
+.primer-tip,
+.prose details.math {
+  border-radius: 15px;
+  background: var(--soft);
+  padding: 14px 18px;
+  line-height: 1.75;
+  margin: 16px 0;
+}
+.primer-tip b,
+.primer-tip a,
+.prose details.math summary,
+.project-link {
+  color: var(--blue);
+  font-weight: 600;
+}
+.prose details.math summary {
+  cursor: pointer;
+}
+.project-link {
+  display: block;
+  margin-block: 1.2em;
+}
+@media print {
+  .prose > .other-step {
+    display: revert !important;
+  }
+  .step-tools,
+  .step-advance {
+    display: none !important;
+  }
+}
+
+.review-prompt {
+  line-height: 1.75;
+  border-left: 3px solid var(--blue);
+  background: var(--sheet);
+  padding: 14px;
+}
+.review-prompt p {
+  margin: 8px 0;
+}
+#recap {
+  margin: 10px 0;
+  line-height: 1.65;
+}
+
+.vote-check {
+  min-width: 0;
+  border: 1px solid var(--line);
+  padding: 16px;
+  border-radius: 16px;
+}
+.vote-check button {
+  display: block;
+  text-align: left;
+  line-height: 1.7;
+  border-radius: 10px;
+  padding: 10px;
+}
+.vote-check button[aria-pressed='true'],
+.vote-check button:hover {
+  background: var(--soft);
+}
+.vote-check div {
+  color: var(--blue);
+  margin-top: 8px;
+}

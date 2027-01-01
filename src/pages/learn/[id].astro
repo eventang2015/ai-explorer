@@ -2,6 +2,8 @@
 import { prepare, mentioned } from '../../lib/preparation'
 import { workshops, workshopPath } from '../../data/workshops'
 import Page from '../../layouts/Page.astro'
+import { principlesLink, bridges, versions } from '../../data/paths'
+import Replay from '../../components/Replay.astro'
 import Reader from '../../components/Reader'
 import Gloss from '../../components/Gloss.astro'
 import { catalog, stages, url, courseTitle } from '../../data/course'
@@ -18,6 +20,9 @@ export function getStaticPaths() {
 }
 const { row, prev, next } = Astro.props
 const { id, stage } = row
+const web = catalog.filter((r) => r.kind === '网页')
+const wi = web.findIndex((r) => r.id === id)
+const version = versions[stage - 1]
 const sets = import.meta.glob<Record<string, string[][]>>('../../data/practice/*.json', {
   eager: true,
   import: 'default',
@@ -109,6 +114,17 @@ const parts = id === '1.01' ? ['规则分类器', '特征向量', '训练分类�
         {prep.mode}　·　预计 {estimate} 分钟{row.kind !== '网页' && '（环境准备与推理另计）'}　·　
         {id === '1.01' ? '3 次动手练习' : row.goal}
       </div>
+      <div class="primer-tip" data-route hidden>
+        <a href="/paths/#principles">
+          原理路线 · 第 {wi + 1} / {web.length} 节
+        </a>
+        　只做网页实验
+      </div>
+      {bridges[id] && (
+        <p class="primer-tip">
+          <b>没做过本机课？</b>　{bridges[id]}
+        </p>
+      )}
       <div class="prereqs row">
         {prereq.length > 0 ? (
           <>
@@ -136,6 +152,7 @@ const parts = id === '1.01' ? ['规则分类器', '特征向量', '训练分类�
       </div>
       {row.kind !== '网页' && (
         <div class="prereqs row">
+          <a href="#replay">在线回放</a>
           <a href={'/prepare/#p' + id}>本课环境与步骤 ↗</a>
           {prep.before.map((n) => (
             <a href={url(n)}>
@@ -157,18 +174,36 @@ const parts = id === '1.01' ? ['规则分类器', '特征向量', '训练分类�
               实验 {i + 1}　{name}
             </a>
           ))}
+          {row.kind !== '网页' && <a href="#replay">在线回放</a>}
           <a href="#predict">实验预测</a>
           <a href="#transfer">换个场景</a>
           <a href="#notes">我的实验笔记</a>
         </nav>
       </details>
+      {row.kind !== '网页' && <Replay id={id} />}
+      <div class="step-tools" hidden>
+        <button class="chip" id="by-step">
+          分步读
+        </button>
+        <button class="chip" id="all-steps">
+          读全文
+        </button>
+        <span role="status"></span>
+      </div>
       <article class="prose">
         <Content />
       </article>
+      <div class="step-advance row" hidden>
+        <button class="chip" id="prev-step">
+          上一步
+        </button>
+        <button class="btn primary" id="next-step"></button>
+      </div>
       <div class="study-notes" id="notes">
         <h3>
           <NotebookPen size={20} /> 我的实验笔记
         </h3>
+        <p id="recap" class="muted"></p>
         <textarea
           disabled
           placeholder="我的预判是什么？哪一个结果改变了我的看法？"
@@ -185,7 +220,23 @@ const parts = id === '1.01' ? ['规则分类器', '特征向量', '训练分类�
           <button class="btn primary finish">标记已学完</button>
         </div>
       </div>
-      <nav class="lesson-nav">
+      <a class="project-link" href="/paths/#project">
+        {version.version} · {version.name}　对比助手各阶段的表现 →
+      </a>
+      {wi >= 0 && (
+        <nav class="lesson-nav" data-route hidden>
+          <a href={wi > 0 ? principlesLink(web[wi - 1].id) : '/paths/#principles'}>
+            ← {wi > 0 ? web[wi - 1].id : '路线目录'}
+          </a>
+          <a href={web[wi + 1] ? principlesLink(web[wi + 1].id) : '/paths/#project'}>
+            {web[wi + 1]
+              ? '下一节网页课 · ' + web[wi + 1].id + ' ' + web[wi + 1].title
+              : '对比项目版本'}{' '}
+            →
+          </a>
+        </nav>
+      )}
+      <nav class="lesson-nav" data-system>
         {prev ? (
           <a href={url(prev.id)}>
             <ArrowLeft />
@@ -194,6 +245,7 @@ const parts = id === '1.01' ? ['规则分类器', '特征向量', '训练分类�
         ) : (
           <a href="/courses/">所有课程</a>
         )}
+        {id === '1.12' && <a href="/paths/#principles">只上网页课 →</a>}
         {next && (
           <a href={url(next.id)}>
             {next.id} {next.title}

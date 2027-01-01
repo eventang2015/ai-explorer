@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import './intro.css'
 import { ArrowDown, ArrowUp, Plus, X, Play, Pause } from 'lucide-react'
 import { Highlight, FeatureKeys } from '../Hero'
 import { fields, bits, tickets, training, match, predict, labels, type Ticket } from '../../lib/vote'
 export function Rules() {
-  const [text, input] = useState(tickets[2].text)
+  const first = '我刚收到的音箱摔坏了，想换一个。'
+  const [text, input] = useState(first)
   const [rules, set] = useState<Ticket[]>([
     { text: '换', label: '换货' },
     { text: '退款', label: '退款' },
@@ -12,6 +14,7 @@ export function Rules() {
   const [prior, remember] = useState<string[]>([])
   const [batch, show] = useState(false)
   const change = (newRules: Ticket[]) => {
+    choose('')
     remember(tickets.map((t) => match(t.text, rules).label))
     set(newRules)
   }
@@ -21,7 +24,7 @@ export function Rules() {
     change(a)
   }
   const result = match(text, rules)
-  const expected = tickets.find((t) => t.text === text)?.label
+  const expected = text === first ? '换货' : tickets.find((t) => t.text === text)?.label
   return (
     <div className="pad stack">
       <label>
@@ -99,7 +102,7 @@ export function Rules() {
         <small>未命中则转人工</small>
       </div>
       <div className="row">
-        猜猜会返回什么？
+        点一个预测，立即运行分类
         {[...labels, '人工处理'].map((l) => (
           <button key={l} className="chip" aria-pressed={guess === l} onClick={() => choose(l)}>
             {l}
@@ -194,6 +197,16 @@ export function Compare() {
         ))}
       </div>
       <Toggles selected={features} onChange={set} />
+      <button
+        className="chip"
+        onClick={() => {
+          set(fields.slice(0, 2))
+          edit([tickets[2].text, tickets[5].text])
+          mask(false)
+        }}
+      >
+        恢复两列和原句
+      </button>
       <div className="summary flex justify-between gap-3" aria-live="polite">
         <b>
           {!features.length
@@ -213,31 +226,42 @@ export function Vote({ expanded }: { expanded: boolean }) {
   const [model, train] = useState({ samples, feat })
   const [q, ask] = useState(tickets[2].text)
   const [editing, open] = useState(false)
-  const [step, go] = useState(4)
+  const [step, go] = useState(1)
   const [playing, play] = useState(false)
   const [speed, rate] = useState(1)
-  const [panel,showPanel] = useState('实验')
-  function switchTo(name:string){
-    if(name!=='实验') play(false)
+  const [panel, showPanel] = useState('实验')
+  function switchTo(name: string) {
+    if (name !== '实验') play(false)
     showPanel(name)
   }
   const [last, remember] = useState<typeof model>()
   const stages = ['准备样本', '提取特征', '统计票数', '预测结果']
   const dirty = feat !== model.feat || samples !== model.samples
   const view = predict(q, model.samples, model.feat)
-  const [at, seek] = useState(samples.length)
+  const [at, seek] = useState(0)
+  const [guess, forecast] = useState('')
+  const pauseAtFour = step === 1 && at === 4 && model.samples.length > 4
+  const restart = () => {
+    forecast('')
+    go(1)
+    seek(0)
+    play(true)
+  }
   useEffect(() => {
     if (!playing) return
     const timer = setTimeout(() => {
-      if (step === 1 && at < model.samples.length) seek(at + 1)
-      else if (step < 4) go(step + 1)
+      if (step === 1 && at < model.samples.length) {
+        seek(at + 1)
+        if (at === 3 && model.samples.length > 4) play(false)
+      } else if (step < 4) go(step + 1)
       else play(false)
     }, 900 / speed)
     return () => clearTimeout(timer)
   }, [playing, speed, step, at, model])
   const retrain = () => {
     showPanel('实验')
-    remember(model)
+    forecast('')
+    remember(step === 4 ? model : undefined)
     train({ samples, feat })
     go(4)
     seek(samples.length)
@@ -248,13 +272,28 @@ export function Vote({ expanded }: { expanded: boolean }) {
   const stepTo = (target: number) => {
     play(false)
     go(target)
-    seek(model.samples.length)
+    if (target === 1) forecast('')
+    seek(target === 1 ? 0 : model.samples.length)
+  }
+  const reading = step === 1
+  const tally = reading ? progress : view
+  const fifth = model.samples[4]
+  const actual =
+    fifth && bits(fifth.text, model.feat).join(', ') === view.vector ? fifth.label : '都不变'
+  function question(text: string) {
+    ask(text)
+    forecast('')
+    showPanel('实验')
   }
   const answers = [tickets[2].text, tickets[5].text, '别给我换了，麻烦退款。']
   return (
     <div className="vote" data-panel={panel}>
       <div className="switch-panel" role="group" aria-label="实验分区">
-      {['任务','实验','参数','原理'].map(name=><button type="button" aria-pressed={panel===name} key={name} onClick={()=>switchTo(name)}>{name}</button>)}
+        {['任务', '实验', '参数', '原理'].map((name) => (
+          <button type="button" aria-pressed={panel === name} key={name} onClick={() => switchTo(name)}>
+            {name}
+          </button>
+        ))}
       </div>
       <aside className="task-pane">
         <b>实验任务</b>
@@ -263,7 +302,10 @@ export function Vote({ expanded }: { expanded: boolean }) {
             <button
               key={stage}
               aria-current={step === i + 1 ? 'step' : undefined}
-              onClick={() => {stepTo(i+1);showPanel('实验')}}
+              onClick={() => {
+                stepTo(i + 1)
+                showPanel('实验')
+              }}
             >
               {step > i + 1 ? '✓' : i + 1}　{stage}
             </button>
@@ -271,25 +313,32 @@ export function Vote({ expanded }: { expanded: boolean }) {
         </div>
         <b>待测工单</b>
         {answers.map((t, i) => (
-          <button key={i} aria-pressed={q === t} className="case" onClick={() => {ask(t);showPanel('实验')}}>
+          <button
+            key={i}
+            aria-pressed={q === t}
+            className="case"
+            onClick={() => {
+              question(t)
+            }}
+          >
             {'ABC'[i]}　{t}
           </button>
         ))}
         {last && <small>上版预测　{predict(q, last.samples, last.feat).label}</small>}
       </aside>
       <section className="workbench dots" aria-live="polite">
-        <input className="field" value={q} aria-label="待测消息" onChange={(e) => ask(e.target.value)} />
+        <input
+          className="field"
+          value={q}
+          aria-label="待测消息"
+          onChange={(e) => question(e.target.value)}
+        />
         {dirty && <div role="status">数据已改，待重新训练。当前展示上次结果。</div>}
-        {step === 1 ? (
-          <div className="stack">
+        {reading ? (
+          <div className="stack vote-read">
             <b>
-              已读取 {at} / {model.samples.length} 条
+              已读取 {at} / {model.samples.length} 条 · 只统计与待测工单同组的票
             </b>
-            {model.samples.slice(0, at).map((s, i) => (
-              <small key={i}>
-                {i + 1}. {s.text}　{s.label}
-              </small>
-            ))}
             <input
               aria-label="训练样本进度"
               type="range"
@@ -298,12 +347,56 @@ export function Vote({ expanded }: { expanded: boolean }) {
               value={at}
               onChange={(e) => {
                 seek(+e.target.value)
+                forecast('')
                 play(false)
               }}
             />
-            <span>
-              当前组　换货 {progress.counts[0]} 票，退款 {progress.counts[1]} 票
-            </span>
+            <div className="vote-sample">
+              {at ? (
+                <>
+                  <b>
+                    {String(at).padStart(2, '0')}　{model.samples[at - 1].text}
+                  </b>
+                  <span>
+                    标签 · {model.samples[at - 1].label}　[
+                    {bits(model.samples[at - 1].text, model.feat).join(', ')}]
+                  </span>
+                </>
+              ) : (
+                <span>点「开始训练」，读到第四条时会自动停下。</span>
+              )}
+            </div>
+            {pauseAtFour && (
+              <div className="stack">
+                <span>
+                  下一条 · {fifth.text}（{fifth.label}）
+                </span>
+                <b>哪根柱子会变长？选一次，读入第 05 条。</b>
+                <div className="row">
+                  {[...labels, '都不变'].map((l) => (
+                    <button
+                      className="chip"
+                      key={l}
+                      onClick={() => {
+                        forecast(l)
+                        seek(5)
+                        play(false)
+                      }}
+                    >
+                      {l}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {at >= 5 && guess && (
+              <span>
+                你猜「{guess}」 · {guess === actual ? '猜对了。' : '再对比两个向量。'}
+                {actual === '都不变'
+                  ? '第 05 条属于别组，两列都不变。'
+                  : '第 05 条同组，' + actual + '加一票。'}
+              </span>
+            )}
           </div>
         ) : model.feat.join() === '换,退款' ? (
           <FeatureKeys text={q} />
@@ -317,23 +410,25 @@ export function Vote({ expanded }: { expanded: boolean }) {
             <b>特征向量　[{view.vector}]</b>
           </div>
         )}
-        {step >= 3 && (
+        {(reading || step >= 3) && (
           <>
             <ArrowDown />
             <div className="tally">
-              <strong>匹配到 {view.group.length} 条样本</strong>
+              <strong>
+                当前组 [{view.vector}] · 匹配到 {tally.group.length} 条样本
+              </strong>
               {labels.map((name, i) => (
                 <div key={name} className="votes">
                   {name}
                   <div>
-                    <i style={{ width: (100 * view.counts[i]) / Math.max(1, ...view.counts) + '%' }} />
+                    <i style={{ width: (100 * tally.counts[i]) / model.samples.length + '%' }} />
                   </div>
-                  {view.counts[i]} 票
+                  {tally.counts[i]} 票
                 </div>
               ))}
               <details>
                 <summary>查看匹配依据</summary>
-                {view.group.map((t, i) => (
+                {tally.group.map((t, i) => (
                   <div key={i}>
                     {t.text} → {t.label}
                   </div>
@@ -349,6 +444,35 @@ export function Vote({ expanded }: { expanded: boolean }) {
             {view.reason && <small>{view.reason}</small>}
           </>
         )}
+        {step !== 4 && (
+          <div className="row vote-play">
+            <button
+              className="btn primary"
+              onClick={() => {
+                if (step === 1 && !at && !playing) restart()
+                else play(!playing)
+              }}
+            >
+              {playing ? <Pause size={16} /> : <Play size={16} />}
+              {playing ? '暂停' : step === 1 && !at ? '开始训练' : '继续播放'}
+            </button>
+            {reading && (
+              <button
+                className="chip"
+                disabled={at === model.samples.length}
+                onClick={() => {
+                  seek(at + 1)
+                  play(false)
+                }}
+              >
+                读一条
+              </button>
+            )}
+            <button className="chip" onClick={() => stepTo(4)}>
+              跳到结果
+            </button>
+          </div>
+        )}
       </section>
       <aside className="config">
         <b>参数与数据</b>
@@ -356,8 +480,8 @@ export function Vote({ expanded }: { expanded: boolean }) {
         <span>
           样本数　{samples.length}　·　{feat.length} 维
         </span>
-        <span>已训练分组　{view.groups}</span>
-        {dirty&&<small role="status">数据已改，待重新训练。</small>}
+        <span>已读样本的分组　{tally.groups}</span>
+        {dirty && <small role="status">数据已改，待重新训练。</small>}
         <button className="btn" onClick={() => open(!editing)}>
           {editing ? '收起样本' : '查看样本'}
         </button>
@@ -416,18 +540,9 @@ export function Vote({ expanded }: { expanded: boolean }) {
         <button className="chip" disabled={step === 1} onClick={() => stepTo(step - 1)}>
           上一步
         </button>
-        <button
-          className="btn primary"
-          onClick={() => {
-            if (!playing && step === 4) {
-              go(1)
-              seek(0)
-            }
-            play(!playing)
-          }}
-        >
-          {playing ? <Pause size={16} /> : <Play size={16} />}
-          {playing ? '暂停' : step === 4 ? '重播' : '播放'}
+        <button className="btn primary" onClick={restart}>
+          <Play size={16} />
+          重播
         </button>
         <button className="chip" disabled={step === 4} onClick={() => stepTo(step + 1)}>
           下一步
@@ -442,15 +557,25 @@ export function Vote({ expanded }: { expanded: boolean }) {
         <span>{step} / 4</span>
         {expanded && <small>更换工单后，对照匹配分组和票数。</small>}
       </div>
-      <details className="vote-theory" open={panel==='原理'?true:undefined}>
+      <details className="vote-theory" open={panel === '原理' ? true : undefined}>
         <summary>分组投票是怎样算的？</summary>
         <ol>
-          <li>逐项检查是否包含「{model.feat.join('」「')}」。当前工单的向量是 [{view.vector}]。</li>
-          <li>按上次训练使用的 {model.samples.length} 条样本分组。只有向量每一位都相同的 {view.group.length} 条参与本次投票。</li>
-          <li>换货 {view.counts[0]} 票，退款 {view.counts[1]} 票。{view.reason||'票数较多的标签胜出'}，因此输出「{view.label}」。</li>
+          <li>
+            逐项检查是否包含「{model.feat.join('」「')}」。当前工单的向量是 [{view.vector}]。
+          </li>
+          <li>本轮共 {model.samples.length} 条样本。只有向量每一位都相同的样本参与本组投票。</li>
+          <li>
+            换货 {tally.counts[0]} 票，退款 {tally.counts[1]} 票。
+            {step === 4 ? '最终输出「' + view.label + '」。' : '票多的一方胜出，平票或无样本则转人工。'}
+          </li>
         </ol>
         <p>这些票反映组内样本分布。即使全票同意，也不能证明已经得到用户授权。</p>
-        {last&&<p>同一条工单在上版输出「{predict(q,last.samples,last.feat).label}」。比较两版时，先检查特征和分组有没有变化。</p>}
+        {last && (
+          <p>
+            同一条工单在上版输出「{predict(q, last.samples, last.feat).label}
+            」。比较两版时，先检查特征和分组有没有变化。
+          </p>
+        )}
       </details>
     </div>
   )

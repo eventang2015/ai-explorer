@@ -1,5 +1,9 @@
 import { chromium } from 'playwright'
 import { learningChecks, workshopChecks } from './learning-web.mjs'
+import { primerChecks } from './primer-web.mjs'
+import { replayChecks } from './replay-web.mjs'
+import { visualChecks } from './visual-labs.mjs'
+import { pathChecks } from './paths-web.mjs'
 import { guideChecks } from './guide-web.mjs'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
@@ -56,8 +60,18 @@ console.log(zip ? '从静态 ZIP 读取 ' + Object.keys(zip).length + ' 个文�
 let browser
 try {
   browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined })
-  const focused = process.argv.includes('--learning')
-  if (!process.argv.includes('--original')) {
+  const fresh = process.argv.includes('--paths')
+  const focused = process.argv.includes('--learning') || fresh
+  if (
+    fresh ||
+    (!focused && !process.argv.includes('--original') && !process.argv.includes('--guide'))
+  ) {
+    await pathChecks(browser, baseURL, out + '/paths')
+    await primerChecks(browser, baseURL, out + '/primer')
+    await replayChecks(browser, baseURL)
+    await visualChecks(browser, baseURL, out + '/visual')
+  }
+  if (!fresh && !process.argv.includes('--original')) {
     await learningChecks(browser, baseURL)
     await workshopChecks(browser, baseURL, out + '/workshops')
     if (!focused) await guideChecks(browser, baseURL, out + '/guide')

@@ -1,4 +1,9 @@
 export type Progress = {
+  step?: number
+  principles?: boolean
+  quizChoice?: string
+  transferChoice?: string
+  predictChoice?: string
   predict?: boolean
   transfer?: boolean
   visited?: number

@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react'
 import { attend } from './math'
+import { Mixing, Transformer } from './figures'
 import { Bar, Forecast, Layout, Slider, fmt, pct, replace, vec } from './ui'
 
 const marks = ['摔坏', '换货', '？']
@@ -57,6 +58,7 @@ export function QKV() {
           </>
         }
       >
+        <Mixing weights={a.weights} values={values} />
         {keys.map((key, i) => (
           <div className="fx-result fx-stack" key={i}>
             <div className="fx-line fx-between">
@@ -188,6 +190,7 @@ export function Heatmap() {
             </div>
           ))}
         </div>
+        <Transformer positions={marks} rows={rows} />
         <details>
           <summary>查看三组向量</summary>
           {marks.map((s, i) => (

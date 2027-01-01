@@ -2,7 +2,7 @@
 
 一套面向中文读者的 AI 应用交互教程。跟着一张音箱换货单，从看懂模型的一次回答，到用 Node.js 搭建能查制度、调工具、处理失败的售后助手。
 
-**[在线学习](https://ai-explorer-1nw.pages.dev/)** · [六节入门](https://ai-explorer-1nw.pages.dev/start/) · [概念百科](https://ai-explorer-1nw.pages.dev/concepts/) · [系统课程](https://ai-explorer-1nw.pages.dev/courses/) · [实验源码包](https://github.com/eventang2015/ai-explorer/releases/tag/labs-v0.2.0)
+**[在线学习](https://ai-explorer-1nw.pages.dev/)** · [12 讲入门](https://ai-explorer-1nw.pages.dev/start/) · [概念百科](https://ai-explorer-1nw.pages.dev/concepts/) · [系统课程](https://ai-explorer-1nw.pages.dev/courses/) · [实验源码包](https://github.com/eventang2015/ai-explorer/releases/tag/labs-v0.3.0)
 
 ## 先做一个不用写代码的实验
 
@@ -20,6 +20,10 @@
 
 ## 选一条适合你的路线
 
+- **第一次接触 AI**　[从音箱售后的一次转接开始](https://ai-explorer-1nw.pages.dev/start/)。每讲先猜结果，改变一个条件，再用新例子检验自己的解释。
+- **想看懂原理**　[只走网页课](https://ai-explorer-1nw.pages.dev/paths/#principles)。从关键词分流到注意力和检索，按步骤阅读或直接看全文。遇到公式，先看操作前后的差别。
+- **想亲手开发**　[比较同一张工单在九个阶段的变化](https://ai-explorer-1nw.pages.dev/paths/#project)。从分类到可靠办理，用 Node.js 做可复现的对照。先看[两款小模型的历史输出](https://ai-explorer-1nw.pages.dev/learn/1.13/#replay)，再决定是否在本机重跑。
+
 | 你想弄清什么 | 从这里动手 | 试着解释 |
 | --- | --- | --- |
 | AI 为什么好像记得我？ | [在两段对话间切换](https://ai-explorer-1nw.pages.dev/start/0.03/#memory) | 偏好还在，为什么这次没用上？ |
@@ -30,9 +34,9 @@
 
 遇到陌生术语，可以直接点正文中的词，也可以在[站内搜索](https://ai-explorer-1nw.pages.dev/courses/?search)中查课号和概念。另有 [18 组易混概念](https://ai-explorer-1nw.pages.dev/compare/)和[知识图谱](https://ai-explorer-1nw.pages.dev/map/)供对照。
 
-六节导读可以单独体验。九阶段系统课共 170 节，含 70 项网页实验、90 项本机实验和 10 项选修。先手写最小实现，再用同一批输入对照框架。最后用 [12 道设计题](https://ai-explorer-1nw.pages.dev/capstone/)复盘权限、成本与故障恢复。
+12 讲通识可以单独体验。九阶段系统课共 170 节，含 70 项网页实验、90 项本机实验和 10 项选修。先手写最小实现，再用同一批输入对照框架。最后用 [12 道设计题](https://ai-explorer-1nw.pages.dev/capstone/)复盘权限、成本与故障恢复。
 
-每课先做一次预测，跟着实验核对，再答原理题和迁移题。[实验室](https://ai-explorer-1nw.pages.dev/labs/)另有 8 个概念实验，模拟与历史实测分开标明。导读自测与系统课分开计数。复制命令不会计为运行，本机实验由读者自行确认。
+每课先做一次预测，跟着实验核对，再答原理题和迁移题。[实验室](https://ai-explorer-1nw.pages.dev/labs/)另有 8 个概念实验，模拟与历史实测分开标明。导读自测、概念实验操作与系统课分开记录。网页回放不表示本机复现。复制命令不会计为运行，本机实验由读者自行确认。
 
 笔记、错题和进度保存在当前浏览器，换设备前可从[我的学习](https://ai-explorer-1nw.pages.dev/me/)导出。
 

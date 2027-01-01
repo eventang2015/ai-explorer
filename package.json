@@ -12,7 +12,7 @@
     "build": "astro build && node tools/audit.ts",
     "preview": "astro preview",
     "lab": "node labs/run.ts",
-    "test": "node --test \"tests/*.test.ts\" \"labs/**/*.test.ts\" \"src/**/*.test.ts\"",
+    "test": "node --test \"tests/*.test.ts\" \"tests/*.test.mjs\" \"labs/**/*.test.ts\" \"src/**/*.test.ts\"",
     "check": "astro check",
     "test:web": "node tests/web.mjs",
     "pack:labs": "node tools/pack.ts",

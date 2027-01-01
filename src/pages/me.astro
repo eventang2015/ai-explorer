@@ -1,5 +1,7 @@
 ---
-import { quick, introPath } from '../data/quick'
+import { primer } from '../data/primer'
+import { workshops, workshopPath } from '../data/workshops'
+import Resume from '../components/Resume.astro'
 import Page from '../layouts/Page.astro'
 import { catalog, url } from '../data/course'
 import '../styles/library.css'
@@ -11,6 +13,10 @@ import '../styles/library.css'
     <h1>我的学习</h1>
     <p class="muted">笔记、收藏和自测进度保存在当前设备。清除浏览器数据前，请先导出备份。</p>
     <div class="row catalog-tools">
+      <Resume />
+      <a class="library-link" href="/paths/">
+        切换路线
+      </a>
       <button id="backup" class="btn primary">
         导出进度
       </button>
@@ -33,13 +39,26 @@ import '../styles/library.css'
       <div>
         <h2 id="guide-count">快速入门</h2>
         <a class="library-link" id="last-guide" href="/start/">
-          从六节导读开始 →
+          从 12 讲通识开始 →
         </a>
-        {quick.map((q, i) => (
-          <a hidden data-guide={'0.0' + (i + 1)} href={introPath(i + 1)}>
-            {'0.0' + (i + 1)} · {q.kicker} <span></span>
+        {primer.map((q, i) => (
+          <a hidden data-guide={q.id} href={q.href}>
+            第 {i + 1} 讲 · {q.kicker} <span></span>
           </a>
         ))}
+      </div>
+      <div>
+        <h2 id="workshop-count">概念实验</h2>
+        <p class="muted">打开和实际操作分开记录。操作次数不代表掌握程度。</p>
+        {workshops.map((w) => (
+          <a class="library-link" hidden data-demo={'workshop-' + w.id} href={workshopPath(w.id)}>
+            {w.name}
+            <span></span>
+          </a>
+        ))}
+        <a href="/labs/" class="library-link">
+          去实验室 →
+        </a>
       </div>
     </section>
     <section id="review" hidden>
@@ -67,13 +86,19 @@ import '../styles/library.css'
       ))}
   </section>
   <script>
+    import { returnTo } from '../lib/recent'
     import { labels, type Mode } from '../lib/practice'
     import { read, save, type Progress } from '../lib/learn'
     import catalog from '../data/catalog.json'
     const list = document.querySelectorAll<HTMLElement>('[data-item]')
     const message = document.querySelector('#message')!
     const guides = [...document.querySelectorAll<HTMLAnchorElement>('[data-guide]')]
-    const keys = [...catalog.map((r) => r.id), ...guides.map((g) => g.dataset.guide!)]
+    const demos = [...document.querySelectorAll<HTMLAnchorElement>('[data-demo]')]
+    const keys = [
+      ...demos.map((d) => d.dataset.demo!),
+      ...catalog.map((r) => r.id),
+      ...guides.map((g) => g.dataset.guide!),
+    ]
     const modes = Object.keys(labels) as Mode[]
     function render() {
       let count = 0,
@@ -85,18 +110,34 @@ import '../styles/library.css'
       const review = document.querySelector<HTMLElement>('#review')!
       const queue = review.querySelector('.row')!
       queue.replaceChildren()
+      let touched = 0
+      for (const demo of demos) {
+        const s = read(demo.dataset.demo!)
+        demo.hidden = !s.visited && !s.labs?.length
+        if (s.labs?.length) touched++
+        demo.querySelector('span')!.textContent = s.labs?.length ? '已操作' : '已打开'
+      }
+      document.querySelector('#workshop-count')!.textContent =
+        '概念实验已操作 ' + touched + ' / ' + demos.length
       const latest = document.querySelector<HTMLAnchorElement>('#last-guide')!
       for (const g of guides) {
         const id = g.dataset.guide!
         const s = read(id)
         g.hidden = !s.visited && s.quiz === undefined
         if (s.quiz) guidePass++
+        if (s.quiz === false) {
+          const a = document.createElement('a')
+          a.href = g.pathname + '#check'
+          a.className = 'chip'
+          a.textContent = '通识 · 第 ' + (guides.indexOf(g) + 1) + ' 讲'
+          queue.append(a)
+        }
         g.querySelector('span')!.textContent =
           s.quiz === undefined ? '已读到这里' : s.quiz ? '自测通过' : '待复习'
         if ((s.visited ?? 0) > recent) {
           recent = s.visited!
           latest.href = g.getAttribute('href')!
-          latest.textContent = '上次导读 · ' + id + ' →'
+          latest.textContent = '上次导读 · 第 ' + (guides.indexOf(g) + 1) + ' 讲 →'
         }
       }
       document.querySelector('#guide-count')!.textContent =
@@ -105,6 +146,7 @@ import '../styles/library.css'
       for (const el of list) {
         const s = read(el.dataset.item!)
         const id = el.dataset.item!
+        el.querySelector('a')!.href = returnTo(id)
         const all = modes.every((k) => s[k])
         if (all) passed++
         if ((el.dataset.kind === '网页' && s.labs?.length) || s.reproduced) labs++
@@ -151,12 +193,13 @@ import '../styles/library.css'
       } catch {}
       const back = catalog.some((r) => r.id === last) && !read(last).done
       const id = back ? last : next
-      resume.href = id ? '/learn/' + id + '/' + (back ? '?resume' : '') : '/capstone/'
+      resume.href = id ? (back ? returnTo(id) : '/learn/' + id + '/') : '/capstone/'
       resume.textContent = id
         ? (back ? '继续学习 ' : '下一节未完成课程 ') + id + ' →'
         : '进入毕业答辩 →'
     }
     render()
+    window.addEventListener('pageshow', render)
     document.querySelector('#backup')!.addEventListener('click', () => {
       const items = Object.fromEntries(
         keys.map((id) => [id, read(id)]).filter(([, v]) => Object.keys(v).length > 0),
@@ -190,12 +233,21 @@ import '../styles/library.css'
             const ok =
               k === 'labs'
                 ? Array.isArray(v) && v.every((x) => typeof x === 'string')
-                : k === 'scroll' || k === 'visited'
-                  ? Number.isFinite(v)
-                  : k === 'note'
-                    ? typeof v === 'string'
-                    : ['star', 'done', 'quiz', 'reproduced', 'predict', 'transfer'].includes(k) &&
-                      typeof v === 'boolean'
+                : k === 'step'
+                  ? Number.isInteger(v) && Number(v) >= 0 && Number(v) < 100
+                  : k === 'scroll' || k === 'visited'
+                    ? Number.isFinite(v)
+                    : ['note', 'quizChoice', 'predictChoice', 'transferChoice'].includes(k)
+                      ? typeof v === 'string'
+                      : [
+                          'principles',
+                          'star',
+                          'done',
+                          'quiz',
+                          'reproduced',
+                          'predict',
+                          'transfer',
+                        ].includes(k) && typeof v === 'boolean'
             if (!ok) throw Error()
           }
         }
@@ -205,6 +257,7 @@ import '../styles/library.css'
           ? '导入完成。'
           : '存储空间不足，部分记录未能导入。'
         render()
+        window.dispatchEvent(new Event('ae:restore'))
       } catch {
         message.textContent = '无法读取备份，请检查版本与文件内容。'
       } finally {
@@ -214,6 +267,18 @@ import '../styles/library.css'
   </script>
 </Page>
 <style>
+  [data-demo][hidden] {
+    display: none;
+  }
+  [data-demo]:not([hidden]) {
+    justify-content: space-between;
+    margin: 10px 0;
+    font-size: 15px;
+  }
+  [data-demo] span {
+    color: var(--muted);
+    flex-shrink: 0;
+  }
   .overview {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));

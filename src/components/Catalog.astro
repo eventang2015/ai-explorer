@@ -4,12 +4,30 @@ import { prepare } from '../lib/preparation'
 import { catalog, stages, url } from '../data/course'
 import { ArrowUpRight } from 'lucide-react'
 import { words, names, detail } from '../data/guide'
-import { quick, introPath } from '../data/quick'
+import { primer } from '../data/primer'
 import { contrasts } from '../data/contrasts'
 import '../styles/library.css'
 const labs = Astro.props.labs
 const live = catalog.filter((r) => r.ready).length
 const entries = [
+  {
+    label: '路线',
+    title: '从零认识 AI · 12 讲通识',
+    href: '/start/',
+    keys: ['通识入门', '零基础'],
+  },
+  {
+    label: '路线',
+    title: '不写代码 · 70 节网页实验',
+    href: '/paths/#principles',
+    keys: ['网页路线', '不写代码'],
+  },
+  {
+    label: '路线',
+    title: 'Node.js 应用开发 · 比较九个版本',
+    href: '/paths/#project',
+    keys: ['开发路线', '应用开发'],
+  },
   ...words.map((w) => ({
     label: '概念',
     title: w.name + ' · ' + w.en,
@@ -22,10 +40,10 @@ const entries = [
     href: workshopPath(d.id),
     keys: d.terms.flatMap(names),
   })),
-  ...quick.map((q, i) => ({
+  ...primer.map((q) => ({
     label: '导读',
-    title: '0.0' + (i + 1) + ' ' + q.kicker,
-    href: introPath(i + 1),
+    title: q.id + ' ' + q.kicker,
+    href: q.href,
     keys: [q.title, q.hook, ...q.tags.flatMap(names)],
   })),
   ...contrasts.map(([title, tags], i) => ({
@@ -43,7 +61,10 @@ const entries = [
   <div id="catalog-intro">
     <div class="row" style="margin-block:1em">
       <a class="chip" href="/start/">
-        第零阶段 · 六节快速入门
+        12 讲 · 零基础入门
+      </a>
+      <a class="chip" href="/paths/">
+        按目标选路线
       </a>
       <a class="chip" href="/start/0.03/#memory">
         记忆实验
@@ -88,7 +109,7 @@ const entries = [
       id="filter"
       class="field"
       type="search"
-      placeholder="搜索导读、概念、课号，例如 RAG"
+      placeholder="输入「不写代码」「如何入门 RAG」或课号"
       aria-label="搜索导读、概念与课程"
     />
     <select class="field" id="kind" aria-label="筛选类型">
@@ -172,6 +193,7 @@ const entries = [
   ))}
 </div>
 <script>
+  import { searchIntent } from '../lib/search'
   const filter = document.querySelector<HTMLInputElement>('#filter')!
   const kind = document.querySelector<HTMLSelectElement>('#kind')!
   const reset = document.querySelector<HTMLButtonElement>('#reset-search')!
@@ -182,15 +204,7 @@ const entries = [
   const chapters = document.querySelectorAll<HTMLElement>('.chapter')
   const tiles = document.querySelectorAll<HTMLAnchorElement>('.shortcuts a')
   function applyFilters(expanded = false) {
-    const q = filter.value
-      .trim()
-      .normalize('NFKC')
-      .toLowerCase()
-      .replace(/[?？]+$/, '')
-      .trim()
-      .replace(/^什么是\s*(?=\S)/, '')
-      .replace(/是什么$/, '')
-      .trim()
+    const q = searchIntent(filter.value)
     const results = q && !kind.value ? items.filter((a) => a.dataset.keys!.includes(q)) : []
     const exact = (a: HTMLAnchorElement) =>
       Number(a.dataset.type === '概念' && a.dataset.exact?.split('|').includes(q))
@@ -200,10 +214,8 @@ const entries = [
     for (const item of items) item.hidden = true
     // 首屏给每类结果留位置，避免相近词条把导读和辨析挤到折叠区。
     const preview = new Set(
-      ['概念', '实验', '导读', '辨析'].flatMap((label) =>
-        results
-          .filter((a) => a.dataset.type === label)
-          .slice(0, 2),
+      ['路线', '概念', '实验', '导读', '辨析'].flatMap((label) =>
+        results.filter((a) => a.dataset.type === label).slice(0, 2),
       ),
     )
     for (const item of results) {
@@ -233,7 +245,7 @@ const entries = [
     })
     summary.textContent = reset.hidden
       ? ''
-      : (kind.value ? '仅筛选系统课' : '导读、概念、实验与辨析 ' + results.length + ' 条') +
+      : (kind.value ? '仅筛选系统课' : '路线、导读、概念、实验与辨析 ' + results.length + ' 条') +
         ' · 系统课 ' +
         count +
         ' 节'

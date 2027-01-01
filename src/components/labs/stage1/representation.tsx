@@ -2,13 +2,17 @@ import { useState } from 'react'
 import { bpe, clauses, distances, softmax, sum } from './math'
 import { Bar, Forecast, Layout, Slider, Stepper, TextBox, fmt, pct, replace, vec } from './ui'
 
-function Pieces({ words }: { words: string[][] }) {
+function Pieces({ words, joined }: { words: string[][]; joined?: string }) {
   return (
     <div className="fx-line">
       {words.map((w, i) => (
         <div key={i} className="fx-strip">
           {w.map((token, j) => (
-            <span key={j} className="fx-chip" data-long={Array.from(token).length > 1}>
+            <span
+              key={j + ':' + token}
+              className={'fx-chip' + (joined === token ? ' fx-current-pair' : '')}
+              data-long={Array.from(token).length > 1}
+            >
               {token}
             </span>
           ))}
@@ -24,6 +28,9 @@ export function BPE() {
   const [round, setRound] = useState(0)
   const history = bpe(train, test)
   const { words, encoded, pairs } = history[round]
+  const previous = history[round - 1]
+  const pair = previous?.pairs[0]
+  const joined = pair ? pair.a + pair.b : undefined
   return (
     <div className="fx-stack">
       <Forecast ask="第一轮后，「换货退款」会剩几块？" choices={['2 块', '3 块', '4 块']} />
@@ -66,9 +73,28 @@ export function BPE() {
           </span>
         </div>
         {words.length ? (
-          <Pieces words={words} />
+          <Pieces words={words} joined={joined} />
         ) : (
           <span>请填写学习材料。试切文本仍按单个码点展示。</span>
+        )}
+        {pair && (
+          <div className="fx-panel fx-stack" aria-live="polite">
+            <div className="fx-line">
+              <span className="fx-chip">{pair.a}</span> + <span className="fx-chip">{pair.b}</span>→{' '}
+              <span key={round} className="fx-chip fx-current-pair">
+                {joined}
+              </span>
+            </div>
+            <b>
+              数到 {pair.count} 处 · 实际合并 {previous.words.flat().length - words.flat().length} 处
+            </b>
+            <span className="fx-note">
+              {pair.count > previous.words.flat().length - words.flat().length
+                ? '相邻两对共用了中间一块，不能合并两次。'
+                : '下划线标出这轮规则产生的符号。'}
+              试切文本这轮减少 {previous.encoded.flat().length - encoded.flat().length} 块。
+            </span>
+          </div>
         )}
         <div className="fx-result fx-stack" aria-live="polite">
           <b>相邻符号对 · 频次</b>
@@ -101,7 +127,11 @@ export function BPE() {
             {history[0].encoded.flat().length} → {encoded.flat().length} 块
           </span>
         </div>
-        {encoded.length ? <Pieces words={encoded} /> : <span>输入新文字即可应用已有规则。</span>}
+        {encoded.length ? (
+          <Pieces words={encoded} joined={joined} />
+        ) : (
+          <span>输入新文字即可应用已有规则。</span>
+        )}
       </Layout>
     </div>
   )
@@ -112,6 +142,9 @@ export function Semantic() {
   const [x, setX] = useState(3),
     [y, setY] = useState(5)
   const ds = distances(x, y)
+  const [threshold, gate] = useState(false)
+  const outside = threshold && Math.min(...ds) > 2
+  const tie = ds[0] === ds[1]
   const px = (n: number) => 28 + 30 * n
   const py = (n: number) => 262 - 30 * n
   const colors = ['var(--fx-main)', 'var(--fx-alt)']
@@ -142,12 +175,26 @@ export function Semantic() {
                 </button>
               ))}
             </div>
-            <span className="fx-note">起点 [3, 5] 更靠近破损。虚线表示两点距离相等。</span>
+            <label>
+              <input type="checkbox" checked={threshold} onChange={(e) => gate(e.target.checked)} />{' '}
+              距离至多 2 才采用
+            </label>
+            <span className="fx-note">
+              点图或移动滑杆，观察哪条连线更短。虚线表示等距。试试 [4, 5]，最近的条款一定能通过门槛吗？
+            </span>
           </>
         }
       >
         <svg
-          className="fx-figure"
+          className="fx-figure fx-map"
+          onClick={(e) => {
+            const matrix = e.currentTarget.getScreenCTM()
+            if (!matrix) return
+            const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse())
+            const snap = (v: number) => Math.min(8, Math.max(0, Math.round(v / 15) / 2))
+            setX(snap(p.x - 28))
+            setY(snap(262 - p.y))
+          }}
           style={{ maxWidth: 330 }}
           role="img"
           aria-label={'摔坏坐标' + vec([x, y]) + '，与两条条款之间的连线表示距离'}
@@ -168,10 +215,31 @@ export function Semantic() {
               )}
             </g>
           ))}
+          {threshold &&
+            clauses.map(([a, b], i) => (
+              <circle
+                key={i}
+                data-zone={labels[i]}
+                cx={px(a)}
+                cy={py(b)}
+                r="60"
+                stroke={colors[i]}
+                strokeWidth="1.3"
+                fill={colors[i]}
+                fillOpacity=".08"
+              />
+            ))}
           <path d="M28 262L268 22" stroke="currentColor" strokeDasharray="5 5" />
           {clauses.map(([a, b], i) => (
             <g key={i} style={{ color: colors[i] }}>
-              <line x1={px(a)} y1={py(b)} x2={px(x)} y2={py(y)} stroke="currentColor" strokeWidth="2" />
+              <line
+                x1={px(a)}
+                y1={py(b)}
+                x2={px(x)}
+                y2={py(y)}
+                stroke="currentColor"
+                strokeWidth={tie ? 2 : ds[i] === Math.min(...ds) ? 4 : 1.5}
+              />
               <rect x={px(a) - 5} y={py(b) - 5} width="10" height="10" rx="2" fill="currentColor" />
               <text x={px(a)} y={py(b) - 12} textAnchor="middle">
                 {labels[i]}
@@ -195,9 +263,12 @@ export function Semantic() {
               <span>距离 {fmt(d)}</span>
             </div>
           ))}
-          <b>
-            ○ 摔坏 · {ds[0] === ds[1] ? '等距，请人工复核' : '最近的是' + labels[ds[0] < ds[1] ? 0 : 1]}
-          </b>
+          <b>○ 摔坏 · {tie ? '等距，请人工复核' : '最近的是' + labels[ds[0] < ds[1] ? 0 : 1]}</b>
+          {threshold && (
+            <span className={outside ? 'fx-warn' : 'fx-alt'}>
+              {outside ? '落在两个圈外，暂无可采用条款。' : '落在门槛内，还要核实适用范围。'}
+            </span>
+          )}
         </div>
       </Layout>
     </div>

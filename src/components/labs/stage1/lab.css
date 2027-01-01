@@ -291,3 +291,69 @@
     height: 2rem;
   }
 }
+
+.fxlab .fx-pass {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+}
+.fxlab .fx-pass button {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 0.3em;
+  flex-wrap: wrap;
+}
+.fxlab .fx-pass button[aria-current] {
+  border-color: var(--fx-main);
+  background: var(--fx-wash);
+  color: var(--fx-main);
+}
+.fxlab .fx-mixbar {
+  display: flex;
+  border-radius: 10px;
+  overflow: hidden;
+  height: 13px;
+}
+.fxlab .fx-mixbar span {
+  background: var(--fx-main);
+}
+.fxlab .fx-mixbar span:nth-child(2) {
+  background: var(--fx-alt);
+}
+.fxlab .fx-mixbar span:nth-child(3) {
+  background: var(--fx-hot);
+}
+.fxlab .fx-figure.fx-map {
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.fxlab .fx-current-pair {
+  border-bottom: 2px solid var(--fx-main);
+}
+.fxlab .fx-figure .fx-wire {
+  stroke-linecap: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fxlab .fx-wire {
+    transition:
+      stroke-width 0.25s ease,
+      stroke 0.25s;
+  }
+  .fxlab :is(.fx-meter > div, .fx-mixbar span) {
+    transition: width 0.3s ease;
+  }
+  .fxlab .fx-current-pair {
+    animation: tag-token 0.32s ease-out;
+  }
+  @keyframes tag-token {
+    from {
+      transform: translateY(-4px);
+      opacity: 0.3;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}

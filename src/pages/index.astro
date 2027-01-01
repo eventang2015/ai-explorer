@@ -1,6 +1,8 @@
 ---
 import Page from '../layouts/Page.astro'
 import { FlaskConical, ArrowRight } from 'lucide-react'
+import Resume from '../components/Resume.astro'
+import Paths from '../components/Paths.astro'
 import Hero from '../components/Hero'
 import { short } from '../data/course'
 ---
@@ -10,20 +12,18 @@ import { short } from '../data/course'
     <div class="hero-type">
       <p class="eyebrow">看见 AI 的内部</p>
       <h1>
-        从第一个 <em>Token</em>，<br />
+        从<em>一句话</em>开始，
+        <br />
         到构建自己的 AI 应用。
       </h1>
       <p class="lead">
-        一台音箱摔坏了，AI 怎么帮你换货？
+        音箱坏了，顾客想换货还是退款？
         <br />
-        改一句话，看看它会把工单分到哪里。
+        切换示例，看只认关键词的程序会怎么分。
       </p>
       <div class="actions">
-        <a class="btn primary" id="start" href="/learn/1.01/">
-          <span>1.01 分类实验</span>
-          <ArrowRight />
-        </a>
-        <a class="btn glass" href="/start/">
+        <Resume home />
+        <a class="btn primary" href="/start/">
           从零认识 AI
         </a>
       </div>
@@ -32,9 +32,11 @@ import { short } from '../data/course'
   </section>
   <section class="road glass">
     <div class="flex justify-between items-center">
-      <h2>学习路线</h2>
-      <span>9 个阶段 · 20 周</span>
+      <h2>你想学到哪一步？</h2>
+      <a href="/paths/">对比路线 →</a>
     </div>
+    <Paths />
+    <h2>开发路线 · 9 个阶段</h2>
     <div class="timeline">
       {short.map((name, i) => (
         <a href={'/courses/#s' + (i + 1)}>
@@ -53,29 +55,19 @@ import { short } from '../data/course'
     </a>
     <a class="next-read prelude" href="/start/">
       <span>
-        <strong>导读</strong> 用六个问题认识 AI 助手
+        <strong>通识</strong> 用 12 讲认识 AI 助手
       </span>
       <span>
         快速入门 <ArrowRight size={18} />
       </span>
     </a>
-    <a class="next-read" href="/learn/1.01/">
+    <a class="next-read" href="/paths/#project">
       <span>
-        <strong>1.01</strong> 为什么我们需要机器学习？
+        <strong>项目</strong> 同一张工单，比较九个版本
       </span>
       <span>
-        进入课程 <ArrowRight size={18} />
+        对比能力 <ArrowRight size={18} />
       </span>
     </a>
   </section>
 </Page>
-<script>
-  try {
-    const last = localStorage.getItem('ae-last')
-    if (last && /^[1-9]\.\d{2}$/.test(last)) {
-      const a = document.querySelector<HTMLAnchorElement>('#start')!
-      a.href = '/learn/' + last + '/?resume'
-      a.querySelector('span')!.textContent = '继续学习'
-    }
-  } catch {}
-</script>

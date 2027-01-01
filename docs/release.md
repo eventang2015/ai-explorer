@@ -16,7 +16,7 @@ pnpm pack:labs
 pnpm test:packages
 ```
 
-已有兼容浏览器可在运行配置中将 BROWSER_CHANNEL 设为 chrome 或 msedge，跳过下载 Chromium。浏览器检查使用独立会话，覆盖桌面与手机视口、目录、知识图谱、课程、测验和进度。真实模型、权限及数据范围还要按课程逐项复现。依赖内的 PGlite 浏览器包较大，按需加载。验证 4.03 点击前不会请求数据库资源，点击后四组排名与全量扫描一致。
+已有兼容浏览器可在运行配置中将 BROWSER_CHANNEL 设为 chrome 或 msedge，跳过下载 Chromium。浏览器检查使用独立会话，覆盖桌面与手机视口、目录、知识图谱、课程、测验和进度。可以拆成三次运行，分别给 `node tests/web.mjs --zip` 追加 `--original`（全课双宽度）、`--guide`（导读、词条和学习中心）与 `--paths`（新手路线、通识、回放和实验图示）。默认命令覆盖三组。真实模型、权限及数据范围还要按课程逐项复现。依赖内的 PGlite 浏览器包较大，按需加载。验证 4.03 点击前不会请求数据库资源，点击后四组排名与全量扫描一致。
 
 ## Cloudflare Pages 与 GitHub
 

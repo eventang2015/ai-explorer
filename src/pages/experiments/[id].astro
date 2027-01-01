@@ -21,7 +21,7 @@ const related = words.filter((w) => item.terms.includes(w.id))
     </div>
     <h1>{item.name}</h1>
     <p class="deck">{item.task}</p>
-    <section class="workshop-stage">
+    <section class="workshop-stage" data-workshop={item.id}>
       <Workshop id={item.id} client:load />
     </section>
     <h2>这次能证明什么？</h2>
@@ -45,3 +45,17 @@ const related = words.filter((w) => item.terms.includes(w.id))
     </div>
   </div>
 </Page>
+<script>
+  import { save } from '../../lib/learn'
+  const root = document.querySelector<HTMLElement>('[data-workshop]')!
+  const key = 'workshop-' + root.dataset.workshop!
+  save(key, { visited: Date.now() })
+  function logAction(event: Event) {
+    const target = event.target as Element
+    const button = target.closest('button:enabled')
+    if (event.type === 'click' && (!button || button.textContent?.includes('重置实验'))) return
+    save(key, { labs: [root.dataset.workshop!], visited: Date.now() })
+  }
+  root.addEventListener('click', logAction)
+  root.addEventListener('input', logAction)
+</script>

@@ -1,0 +1,354 @@
+---
+import replays from '../data/replays.json'
+import { prepare } from '../lib/preparation'
+import { guide, lessonArchive, repo, tag } from '../lib/links'
+import { forLesson, services } from '../data/replay-services'
+
+interface Props {
+  id: string
+}
+interface Sample {
+  label: string
+  input?: string
+  result: string
+  system?: string
+  expected?: string
+  other?: string
+  score?: string
+}
+const { id } = Astro.props
+const record = replays[id as keyof typeof replays]
+if (!record) throw Error('缺少实验回放 ' + id)
+const { source, ask, why } = record
+const samples: Sample[] = record.samples
+const dual = id === '1.13'
+const initial = dual ? 4 : 0
+const { mode, before, note, optional, extraOnly } = prepare(id, '本机')
+const commands = [...(extraOnly ? [] : before), id].map((key) => 'pnpm lab ' + key).join('\n')
+const file = 'labs/0' + id[0] + '/' + id + '.ts'
+---
+
+<section id="replay" aria-label="实验方式" data-start={initial}>
+  <div class="rp-tabs" role="group" aria-label="选择实验方式">
+    <button type="button" disabled aria-controls="rp-online" aria-pressed="true">
+      在线回放
+    </button>
+    <button type="button" disabled aria-controls="rp-local" aria-pressed="false">
+      本机复现
+    </button>
+  </div>
+  <div id="rp-online">
+    <small>{source} · 网页不调用模型</small>
+    <p class="rp-prompt">{ask}</p>
+    <label class="rp-choice">
+      <span>选择{dual ? '题目' : '样本'}</span>
+      <select disabled>
+        {samples.map((sample, i) => (
+          <option value={i} selected={initial === i}>
+            {sample.label}
+          </option>
+        ))}
+      </select>
+    </label>
+    <div class="rp-samples" aria-live="polite">
+      {samples.map((sample, i) => (
+        <div data-sample={i} hidden={i !== initial}>
+          {sample.input && <p class="rp-input">{sample.input}</p>}
+          {sample.system && (
+            <details>
+              <summary>查看共同的系统提示</summary>
+              <p>{sample.system}</p>
+            </details>
+          )}
+        </div>
+      ))}
+    </div>
+    <div class="rp-actions">
+      <button
+        type="button"
+        disabled
+        class="rp-next"
+        aria-controls="rp-results"
+        aria-expanded="false"
+      >
+        {dual ? '对照两款模型' : '揭开结果'}
+      </button>
+      <button type="button" disabled class="rp-reset">
+        重置
+      </button>
+    </div>
+    <div id="rp-results" aria-live="polite" hidden>
+      <div class="rp-results">
+        {samples.map((r, i) => (
+          <div data-result={i} hidden={i !== initial}>
+            <b>{r.label}</b>
+            {r.expected && <p>{r.expected}</p>}
+            <div class:list={[{ 'rp-pair': dual }]}>
+              <div>
+                {dual && <b>Qwen2.5 · 0.5B</b>}
+                <p>{r.result}</p>
+              </div>
+              {r.other && (
+                <div>
+                  <b>Qwen2.5 · 1.5B</b>
+                  <p>{r.other}</p>
+                </div>
+              )}
+            </div>
+            {r.score && <small>{r.score}</small>}
+          </div>
+        ))}
+      </div>
+      <p class="rp-why">{why}</p>
+      {dual && (
+        <small>
+          30 题 × 2 款 Instruct 模型 · Q4_K_M · 温度 0 · 窗口 2,048 · 输出上限 96 · llama.cpp
+          b13849-43f93ee8f。耗时为单次记录。
+        </small>
+      )}
+      <button type="button" class="rp-again">
+        收起结果
+      </button>
+    </div>
+    <div class="rp-caption">固定记录，切换样本可对照。回放不会标记为本机复现。</div>
+  </div>
+  <div id="rp-local" hidden>
+    <small>
+      {mode} · 复现 {id}
+    </small>
+    <p>
+      第一次动手？<a href="/prepare/#first-run">先用无模型样本跑通环境</a>。解压后在含 package.json
+      的目录运行 <code>pnpm install --frozen-lockfile</code> 安装依赖。
+    </p>
+    {forLesson(id).length > 0 && (
+      <p>
+        {['2.11', '4.10'].includes(id) ? '重新生成前置报告时需要' : '本机服务'}　
+        {forLesson(id)
+          .map((k) => services[k][0])
+          .join('、')}
+        　<a href="/prepare/#models">启动说明</a>
+      </p>
+    )}
+    {note && <p>{note}</p>}
+    {before.length > 0 && !extraOnly && (
+      <p>已有匹配的前置报告和数据库时，只执行最后一行。首次准备按顺序逐行运行。</p>
+    )}
+    {optional && <p>云端步骤选做。默认不外发。</p>}
+    {['9.41', '9.42'].includes(id) && <p>默认仅预览，专用实验服务准备好后再按说明启用。</p>}
+    <pre><code>{commands}</code></pre>
+    <div class="rp-links">
+      <a href={'/prepare/#p' + id}>本课准备步骤</a>
+      <a href={lessonArchive(id)}>下载本课包</a>
+      <a href={guide(id)}>环境说明</a>
+      <a href={repo + '/blob/' + tag + '/' + file}>查看源码</a>
+      <a href="#lab-1">复现后记录</a>
+    </div>
+  </div>
+  <noscript>
+    <p>
+      请开启 JavaScript 切换样本。也可<a href={'/prepare/#p' + id}>直接查看本机步骤</a>。
+    </p>
+  </noscript>
+</section>
+<script>
+  const container = document.querySelector<HTMLElement>('#replay')
+  if (container) {
+    const root = container
+    const select = root.querySelector('select')!
+    const next = root.querySelector<HTMLButtonElement>('.rp-next')!
+    const results = root.querySelector<HTMLElement>('#rp-results')!
+    const initial = Number(root.dataset.start)
+    let shown: number[] = []
+    const pair = !!root.querySelector('.rp-pair')
+    function paint() {
+      const index = select.selectedIndex
+      root.querySelectorAll<HTMLElement>('[data-sample]').forEach((card, i) => {
+        card.hidden = i !== index
+      })
+      root.querySelectorAll<HTMLElement>('[data-result]').forEach((card, i) => {
+        card.hidden = !shown.includes(i)
+      })
+      results.hidden = !shown.length
+      next.setAttribute('aria-expanded', String(!results.hidden))
+      next.textContent = shown.includes(index)
+        ? '下一个样本'
+        : pair
+          ? '对照两款模型'
+          : shown.length
+            ? '加入对照'
+            : '揭开结果'
+    }
+    function reset() {
+      select.selectedIndex = initial
+      root.querySelectorAll('details').forEach((el) => {
+        el.open = false
+      })
+      shown = []
+      paint()
+    }
+    root.querySelectorAll<HTMLButtonElement>('.rp-tabs button').forEach((button) => {
+      button.onclick = () => {
+        root.querySelectorAll<HTMLButtonElement>('.rp-tabs button').forEach((item) => {
+          item.setAttribute('aria-pressed', String(item === button))
+          document.getElementById(item.getAttribute('aria-controls')!)!.hidden = item !== button
+        })
+      }
+    })
+    select.onchange = () => {
+      if (pair) shown = []
+      paint()
+    }
+    next.onclick = () => {
+      if (shown.includes(select.selectedIndex)) {
+        select.selectedIndex = (select.selectedIndex + 1) % select.options.length
+      }
+      shown = pair
+        ? [select.selectedIndex]
+        : [...shown.filter((i) => i !== select.selectedIndex).slice(-1), select.selectedIndex]
+      paint()
+    }
+    root.querySelector<HTMLButtonElement>('.rp-again')!.onclick = () => {
+      shown = []
+      paint()
+      next.focus()
+    }
+    root.querySelector<HTMLButtonElement>('.rp-reset')!.onclick = reset
+    reset()
+    root
+      .querySelectorAll<HTMLButtonElement | HTMLSelectElement>('button,select')
+      .forEach((control) => {
+        control.disabled = false
+      })
+  }
+</script>
+<style>
+  #replay {
+    margin: 24px 0;
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    padding: clamp(16px, 2.2vw, 24px);
+    background: color-mix(in srgb, var(--blue) 4%, var(--sheet));
+    font-size: 16px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+    scroll-margin-top: 94px;
+  }
+  #replay [hidden] {
+    display: none;
+  }
+  .rp-tabs,
+  .rp-actions,
+  .rp-links,
+  .rp-choice {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .rp-tabs {
+    margin-bottom: 12px;
+  }
+  #replay button,
+  #replay select {
+    font: inherit;
+    cursor: pointer;
+    min-height: 42px;
+    padding: 5px 14px;
+    color: var(--blue);
+    border-radius: 14px;
+    font-weight: 600;
+  }
+  #replay button[aria-pressed='true'],
+  #replay .rp-next {
+    color: white;
+    background: #3344dd;
+  }
+  #replay button[aria-pressed='false'] {
+    background: var(--sheet);
+    border: 1px solid var(--line);
+  }
+  #replay button:hover {
+    box-shadow: var(--lift);
+  }
+  #replay :disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
+  #replay select {
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 145px;
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    color: inherit;
+  }
+  #replay summary {
+    cursor: pointer;
+    color: var(--blue);
+    padding: 5px 0;
+  }
+  #replay p {
+    margin: 8px 0;
+    white-space: pre-wrap;
+  }
+  #replay small,
+  .rp-caption {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .rp-caption {
+    margin-top: 10px;
+  }
+  .rp-choice {
+    margin: 10px 0;
+  }
+  .rp-prompt {
+    font-size: 17px;
+    font-weight: 650;
+  }
+  .rp-input {
+    padding-left: 13px;
+    border-left: 3px solid var(--blue);
+  }
+  .rp-actions {
+    margin-top: 12px;
+  }
+  .rp-results,
+  .rp-pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+  [data-result] {
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    background: var(--sheet);
+    padding: 14px;
+    min-width: 0;
+  }
+  #replay b,
+  #replay a {
+    color: var(--blue);
+    font-weight: 650;
+  }
+  #replay a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  #replay pre {
+    padding: 12px;
+    background: var(--sheet);
+    border-radius: 12px;
+    white-space: pre-wrap;
+    margin: 10px 0;
+  }
+  #replay .rp-again {
+    display: block;
+    padding-left: 0;
+  }
+  #replay :is(button, select, a, summary):focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+  }
+</style>

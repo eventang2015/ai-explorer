@@ -17,29 +17,29 @@ const tour = [
   [
     'Skill',
     '读操作卡',
-    '先核对原申请，再引用有效制度。',
+    '按换货手册，先核对原申请，再引用有效制度。',
     '手册约定怎样处理，暂时还不知道申请状态。把卡片改成五段输出也不会产生新的订单事实。',
     'skill',
   ],
   [
     'Agent',
     '选择动作',
-    '模型提议先查 AX1234，再决定是否还需办理。',
+    '助手提议先查 AX1234，再根据结果选择下一步。',
     '这里只展示动作提案。此时订单查询 0 次，换货提交 0 次。',
     'agent',
   ],
   [
     'Harness',
     '检查并派发',
-    '查单已获授权，选择次数剩 2，允许这次读取。',
-    '程序核对身份、参数与预算。若订单属于另一位用户，在这里停止，业务服务也要独立校验。',
+    '查单已获授权，还可以选 2 次动作，允许这次读取。',
+    '你可以把 Harness 想成客服工作台。程序核对身份、查单参数和剩余次数。若订单属于另一位用户，在这里停止，业务服务也要独立校验。',
     'harness',
   ],
   [
     'MCP',
     '连接工具',
-    '客户端从工具清单中选择 lookupOrder，提交查询参数。',
-    '这次采用 MCP。把接入换成本地函数，后面核验的仍然是同一张回执。',
+    '查单需要把 AX1234 交给订单服务。应用通过约定好的接口找到查单功能，发出查询。',
+    'MCP 约定应用怎样发现和调用工具。把接入换成本地函数，后面核验的仍然是同一张回执。',
     'mcp',
   ],
   [
@@ -68,14 +68,16 @@ const tour = [
 
 <section class="tour" aria-label="一张工单的协作图">
   <p class="eyeline">逐步推演 · 固定教学样例</p>
-  <h2>把一条回复拆成九步</h2>
+  <h2>从一句追问到一张回执</h2>
+  <p class="fine">
+    先读中文动作。头三步准备材料，中间三步决定怎么查，最后三步拿到依据再回答。每次只看一个新名词。
+  </p>
   <p>「上次申请处理到哪了？还要拍什么？」</p>
   <div class="tour-track">
-    {tour.map(([name, action], i) => (
+    {tour.map(([, action], i) => (
       <button aria-pressed={i === 0} data-point={i}>
         <small>0{i + 1}</small>
-        <strong>{name}</strong>
-        <span>{action}</span>
+        <strong>{action}</strong>
       </button>
     ))}
   </div>
@@ -83,9 +85,14 @@ const tour = [
     {tour.map(([name, action, observation, why, id], i) => (
       <div class="stop" hidden={i !== 0}>
         <b>
-          0{i + 1}　{name} · {action}
+          0{i + 1}　{action} · {name}
         </b>
         <p>{observation}</p>
+        <div class="tour-facts">
+          <span>查单 {i >= 6 ? 1 : 0} 次</span>
+          <span>查制度 {i >= 7 ? 1 : 0} 次</span>
+          <span>建单 0 次</span>
+        </div>
         <p class="fine">{why}</p>
         <a href={'/concepts/' + id + '/'}>了解 {name} →</a>
       </div>
@@ -100,6 +107,28 @@ const tour = [
   <small class="fine">这是一条示例路径。技能可提前加载，工具也能直连，固定流程无需模型选路。</small>
 </section>
 <style>
+  .tour-facts {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .tour-facts span {
+    padding: 4px 9px;
+    border-radius: 10px;
+    background: var(--wash);
+    color: var(--blue);
+    font-size: 14px;
+  }
+  .tour-track button[data-passed] {
+    border-color: var(--blue);
+  }
+  .tour-track button[data-passed] small::before {
+    content: '✓ ';
+  }
+  .tour-track :focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+  }
   .tour {
     border-radius: 24px;
     margin: 30px auto;
@@ -203,6 +232,7 @@ const tour = [
     active = i
     pts.forEach((b, j) => {
       b.setAttribute('aria-pressed', String(i === j))
+      b.toggleAttribute('data-passed', j < i)
       notes[j].hidden = i !== j
     })
     back.disabled = i === 0
