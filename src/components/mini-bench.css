@@ -573,3 +573,88 @@
     font-size: 13px;
   }
 }
+.learn-weight,
+.learn-weight > div,
+.decode-panel {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+.learn-weight .inside-note {
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 12px;
+}
+.mini-lab :is(.mini-inputs, .decode-panel, .learn-weight) p {
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0;
+  color: var(--muted);
+}
+.score-steps {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 14px;
+}
+.score-steps table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  text-align: start;
+}
+.score-steps caption {
+  text-align: start;
+  font-weight: 650;
+  padding-bottom: 4px;
+}
+.score-steps th,
+.score-steps td {
+  text-align: end;
+  border-bottom: 1px solid var(--line);
+  padding: 6px 2px;
+}
+.score-steps th:first-child {
+  text-align: start;
+}
+.score-steps summary {
+  font-weight: 650;
+  color: var(--blue);
+  padding-block: 10px;
+}
+.score-steps small {
+  color: var(--muted);
+  line-height: 1.5;
+  font-size: 13px;
+}
+.probability-band {
+  height: 13px;
+  background: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 3px,
+    var(--blue) 3px,
+    var(--blue) 5px
+  );
+  border-radius: 7px;
+  overflow: hidden;
+}
+.probability-band i {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+}
+.mini-lab .inside-draw {
+  max-width: 200px;
+}
+@media (max-width: 480px) {
+  .score-steps table {
+    font-size: 13px;
+  }
+  .score-steps th,
+  .score-steps td {
+    padding-inline: 1px;
+  }
+}

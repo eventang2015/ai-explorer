@@ -3,6 +3,8 @@ import { learningChecks, workshopChecks } from './learning-web.mjs'
 import { actionChecks } from './actions-web.mjs'
 import { extraChecks } from './extra-primer.mjs'
 import { insideChecks } from './inside-web.mjs'
+import { appliedChecks } from './applied-web.mjs'
+import { atlasChecks } from './atlas-web.mjs'
 import { deepenChecks } from './deepen-web.mjs'
 import { journeyChecks } from './journey-web.mjs'
 import { primerChecks } from './primer-web.mjs'
@@ -39,6 +41,7 @@ const mime = {
   '.html': 'text/html;charset=utf-8',
   '.css': 'text/css',
   '.js': 'text/javascript',
+  '.wav': 'audio/wav',
   '.svg': 'image/svg+xml',
   '.json': 'application/json',
   '.wasm': 'application/wasm',
@@ -78,6 +81,8 @@ try {
     await journeyChecks(browser, baseURL, out + '/journey')
     await insideChecks(browser, baseURL, out + '/inside')
     await deepenChecks(browser, baseURL, out + '/deepen')
+    await appliedChecks(browser, baseURL, out + '/applied')
+    await atlasChecks(browser, baseURL, out + '/atlas')
     await replayChecks(browser, baseURL)
     await visualChecks(browser, baseURL, out + '/visual')
   }

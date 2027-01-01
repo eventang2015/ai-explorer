@@ -1,0 +1,22 @@
+---
+import Page from '../../layouts/Page.astro'
+import Clinic from '../../components/Clinic'
+import '../../styles/guide.css'
+---
+
+<Page title="故障诊断实验室" active="快速入门">
+  <div class="guide">
+    <a href="/start/" class="eyeline">
+      ← AI 通识　/　综合练习
+    </a>
+    <h1>助手答错了，从哪一步查起？</h1>
+    <p class="deck">
+      先看证据，再动手修。这里用 15 份虚构记录模拟三类故障。不会访问真实订单，也不会把信息发给模型。
+    </p>
+    <Clinic client:load />
+    <div class="g-links">
+      <a href="/start/map/">回知识图找关系</a>
+      <a href="/me/#map">查看学习记录</a>
+    </div>
+  </div>
+</Page>

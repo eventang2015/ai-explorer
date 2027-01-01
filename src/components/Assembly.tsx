@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import AssemblyGuide from './labs/AssemblyGuide'
 import Graduation from './Graduation'
+import LibraryAssistant from './Renewal'
 import {
   assemble,
   initial,
@@ -21,19 +22,34 @@ const presets: [string, Setup, Case][] = [
 ]
 export default function Assembly() {
   const [ready, setReady] = useState(false)
-  const [graduating, graduate] = useState(false)
+  const [mode, chooseMode] = useState<'guide' | 'graduation' | 'industry'>('guide')
   useEffect(() => {
     function followLink() {
-      if (location.hash === '#graduation' || location.hash === '#graduation-result') {
+      if (
+        ['#graduation', '#graduation-result', '#industry', '#industry-result'].includes(
+          location.hash,
+        )
+      ) {
         const target = location.hash.slice(1)
-        graduate(true)
+        chooseMode(target.startsWith('industry') ? 'industry' : 'graduation')
         requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView())
-      } else if (location.hash === '#assembly') graduate(false)
+      } else if (location.hash === '#assembly') chooseMode('guide')
     }
     followLink()
     setReady(true)
+    // Reopening the same hash after switching tabs does not fire hashchange.
+    function reopen(e: MouseEvent) {
+      if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey)
+        return
+      const link = e.target instanceof Element ? e.target.closest('a[href="#industry"]') : null
+      if (link && location.hash === '#industry') followLink()
+    }
+    document.addEventListener('click', reopen)
     window.addEventListener('hashchange', followLink)
-    return () => window.removeEventListener('hashchange', followLink)
+    return () => {
+      document.removeEventListener('click', reopen)
+      window.removeEventListener('hashchange', followLink)
+    }
   }, [])
   const [guided, guide] = useState(true)
   const [setup, configure] = useState(full)
@@ -71,17 +87,32 @@ export default function Assembly() {
         选路和回复由预设规则演示，关键词匹配与计数在本页计算。每次修改从头推演，不会访问真实订单。
       </p>
       <div className="g-buttons" id="graduation">
-        <button type="button" aria-pressed={!graduating} onClick={() => graduate(false)}>
+        <button type="button" aria-pressed={mode === 'guide'} onClick={() => chooseMode('guide')}>
           引导与探索
         </button>
-        <button type="button" aria-pressed={graduating} onClick={() => graduate(true)}>
+        <button
+          type="button"
+          aria-pressed={mode === 'graduation'}
+          onClick={() => chooseMode('graduation')}
+        >
           毕业搭建
         </button>
+        <button
+          type="button"
+          id="industry"
+          aria-pressed={mode === 'industry'}
+          onClick={() => chooseMode('industry')}
+        >
+          跨行业搭建
+        </button>
       </div>
-      <div hidden={!graduating}>
+      <div hidden={mode !== 'industry'}>
+        <LibraryAssistant />
+      </div>
+      <div hidden={mode !== 'graduation'}>
         <Graduation />
       </div>
-      <div hidden={graduating}>
+      <div hidden={mode !== 'guide'}>
         {guided ? (
           <>
             <AssemblyGuide explore={open} />

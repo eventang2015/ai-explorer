@@ -13,7 +13,7 @@ import '../../styles/guide.css'
     <h1>从一句「帮我换货」开始</h1>
     <p class="deck">
       跟着小林的一张音箱工单，看看模型怎样学、为什么会说错，再亲手组装一个客服助手。每讲约 10–20
-      分钟，在浏览器里就能完成。
+      分钟，在浏览器里就能完成。先跟着做、拆开看，再换个场景自己试。
     </p>
     <div class="g-links">
       <a class="accent" data-primer-start href={primer[0].href}>
@@ -28,6 +28,8 @@ import '../../styles/guide.css'
     </p>
     <div class="route-status">
       <a hidden data-last-view></a>
+      <a href="/start/map/">我的 AI 知识图</a>
+      <a href="/start/clinic/">故障诊断实验室</a>
       <a href="#reviews">五组复习</a>
       <a href="#select-tech">练习选技术</a>
       <a href="/me/#map">查看学习地图 →</a>
@@ -117,7 +119,9 @@ import '../../styles/guide.css'
       rows.filter((r) => r.solo).length +
       ' / 24 · 分组复习通过 ' +
       rows.filter((r) => r.recap).length +
-      ' / 5。单独计数，随时可以重练。'
+      ' / 5。换场景实操 ' +
+      rows.filter((r) => r.applied).length +
+      ' / 24。随时可以重练。'
     document.querySelectorAll<HTMLElement>('[data-stop]').forEach((a) => {
       const r = read(a.dataset.stop!)
       a.querySelector('span')!.textContent = r.recap

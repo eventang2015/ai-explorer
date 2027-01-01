@@ -46,9 +46,17 @@
 | 13–17 | 说清任务后，助手还要从哪找依据？ | [拼一条提示词](https://ai-explorer-1nw.pages.dev/start/0.17/#task)，再[换个说法查制度](https://ai-explorer-1nw.pages.dev/start/0.04/#evidence) |
 | 18–24 | 谁决定下一步，谁能真正办事，回执丢了怎么办？ | [模拟中断](https://ai-explorer-1nw.pages.dev/start/0.24/#task)，再[从空白搭建助手](https://ai-explorer-1nw.pages.dev/start/0.06/#graduation) |
 
-每讲还有一道独立挑战，试着给新问题排序、配对、挑出成立的判断或修复错误。做完[五组复习](https://ai-explorer-1nw.pages.dev/start/#reviews)，用[十个需求](https://ai-explorer-1nw.pages.dev/start/#select-tech)练习选择技术。毕业时分别为制度只读、授权查单、办理换货搭建助手，在预算内分配权限，核对结果并导出设计报告。订单和办理动作均为教学模拟。
+**想知道自己能否换个场景解决问题？** 每讲有一道独立挑战，答错会给出具体线索。前 23 讲还可以换材料动手做，比如在另一批留言里构造反例。最后一讲先为查制度、查订单和办理换货搭建三种助手，再去[图书馆设计续借助手](https://ai-explorer-1nw.pages.dev/start/0.06/#industry)。如果书已被预约，能否在提交前停下来？订单和借阅都是模拟数据。
 
-[学习地图](https://ai-explorer-1nw.pages.dev/me/#map)保留动手、理解和换场景三项记录，另记独立挑战、是否借助提示和分组复习。进度保存在当前浏览器，可导出后换设备导入。旧自测保留在理解栏，旧毕业方案可重新核验。网址中的编号是固定标识，阅读顺序以目录为准。
+- [知识图](https://ai-explorer-1nw.pages.dev/start/map/)把 24 讲连起来。在[一次请求](https://ai-explorer-1nw.pages.dev/start/map/#flow)里关掉查单授权，看看查制度是否也受影响。
+- [故障诊断实验室](https://ai-explorer-1nw.pages.dev/start/clinic/)有三种症状、15 份记录。对照前后两步，找最早出错的地方，修改后重放。
+- [五组复习](https://ai-explorer-1nw.pages.dev/start/#reviews)和[十个选型练习](https://ai-explorer-1nw.pages.dev/start/#select-tech)适合隔几天再做。[学习地图](https://ai-explorer-1nw.pages.dev/me/#map)分别记录动手、理解、换场景判断、独立挑战、换场景实操和复习，区分首次答对、重试与借提示。进度存在当前浏览器，可导出再导入。旧版记录会保留，阅读顺序以目录为准。
+
+### 哪些结果来自实测？
+
+第 11 讲可以[听三段合成留言](https://ai-explorer-1nw.pages.dev/start/0.11/#task)，对照一次本机中文听写的结果。第 16 讲可以[换四种问法查五段材料](https://ai-explorer-1nw.pages.dev/start/0.19/#task)，观察本机 BGE 模型算出的真实排名。网页回放这些样本，不采集麦克风，也无需连接模型。第 17 讲的[切分建库](https://ai-explorer-1nw.pages.dev/start/0.04/#evidence)改用两个手写特征，方便逐项验算。
+
+想复算排名，可按[第 4 阶段说明](labs/04/README.md)启动本机 BGE 向量服务，使用默认端口 18082，在仓库根目录运行 `node tools/primer-vectors.mjs`。它会重写 `src/data/primer-vectors.json`，不同运行环境可能带来数值差异。
 
 ## 继续学原理与开发
 

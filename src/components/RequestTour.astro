@@ -1,4 +1,5 @@
 ---
+import { removable } from '../lib/tour-compare'
 const decisions: Record<number, [string, string, string, string]> = {
   3: [
     '小林只追问办理进度和照片。下一步先做什么？',
@@ -105,89 +106,185 @@ const tour = [
     <button data-mode disabled aria-pressed="false">
       进入挑战
     </button>
+    <button data-mode disabled aria-pressed="false">
+      拆掉组件
+    </button>
   </div>
-  <p class="fine" data-rule>
-    可跳站查看。进入挑战后要依次走完九站，做两次决定，并给答复找依据。
-  </p>
-  <div class="tour-track">
-    {tour.map(([, action], i) => (
-      <button disabled aria-pressed={i === 0} data-point={i}>
-        <small>0{i + 1}</small>
-        <strong>{action}</strong>
-      </button>
-    ))}
-  </div>
-  <div aria-live="polite">
-    {tour.map(([name, action, observation, why, id], i) => (
-      <div class="stop" hidden={i !== 0}>
-        <b>
-          0{i + 1}　{action} · {name}
-        </b>
-        <p class="fine">接到　{inputs[i]}</p>
-        {decisions[i] && (
-          <div class="decision">
-            <p>{decisions[i][0]}</p>
-            <div class="g-buttons">
-              {(i === 3 ? [2, 1] : [1, 2]).map((index) => (
-                <button data-decision={index === 1 ? 'yes' : 'no'} disabled aria-pressed="false">
-                  {decisions[i][index]}
-                </button>
-              ))}
+  <div data-tour-body>
+    <p class="fine" data-rule>
+      可跳站查看。进入挑战后要依次走完九站，做两次决定，并给答复找依据。
+    </p>
+    <div class="tour-track">
+      {tour.map(([, action], i) => (
+        <button disabled aria-pressed={i === 0} data-point={i}>
+          <small>0{i + 1}</small>
+          <strong>{action}</strong>
+        </button>
+      ))}
+    </div>
+    <div aria-live="polite">
+      {tour.map(([name, action, observation, why, id], i) => (
+        <div class="stop" hidden={i !== 0}>
+          <b>
+            0{i + 1}　{action} · {name}
+          </b>
+          <p class="fine">接到　{inputs[i]}</p>
+          {decisions[i] && (
+            <div class="decision">
+              <p>{decisions[i][0]}</p>
+              <div class="g-buttons">
+                {(i === 3 ? [2, 1] : [1, 2]).map((index) => (
+                  <button data-decision={index === 1 ? 'yes' : 'no'} disabled aria-pressed="false">
+                    {decisions[i][index]}
+                  </button>
+                ))}
+              </div>
+              <span hidden data-tip>
+                {decisions[i][3]}
+              </span>
+              <p role="status"></p>
             </div>
-            <span hidden data-tip>
-              {decisions[i][3]}
-            </span>
-            <p role="status"></p>
+          )}
+          <p data-model hidden={!!decisions[i]}>
+            <b>交出　</b>
+            {observation}
+          </p>
+          <div class="tour-facts">
+            <span>查单 {i >= 6 ? 1 : 0} 次</span>
+            <span>查制度 {i >= 7 ? 1 : 0} 次</span>
+            <span>建单 0 次</span>
           </div>
-        )}
-        <p data-model hidden={!!decisions[i]}>
-          <b>交出　</b>
-          {observation}
-        </p>
-        <div class="tour-facts">
-          <span>查单 {i >= 6 ? 1 : 0} 次</span>
-          <span>查制度 {i >= 7 ? 1 : 0} 次</span>
-          <span>建单 0 次</span>
+          <p class="fine" data-model hidden={!!decisions[i]}>
+            {why}
+          </p>
+          {i === 8 && (
+            <fieldset data-verify hidden>
+              <legend>分别给两句话找依据</legend>
+              {['申请 R7 处理中', '需要外箱面单照片'].map((text, j) => (
+                <label>
+                  {text}
+                  <select data-proof={j}>
+                    <option value="">选出处</option>
+                    <option>换货操作手册</option>
+                    <option>现行制度 S10-P</option>
+                    <option>订单服务回执</option>
+                  </select>
+                </label>
+              ))}
+              <div class="g-buttons">
+                <button data-verify-btn>核对来源</button>
+              </div>
+            </fieldset>
+          )}
+          {i === 6 && <p class="loop">回执 → 放回本轮材料 → 助手重新选路 → 查制度</p>}
+          <a href={'/concepts/' + id + '/'}>了解 {name} →</a>
         </div>
-        <p class="fine" data-model hidden={!!decisions[i]}>
-          {why}
-        </p>
-        {i === 8 && (
-          <fieldset data-verify hidden>
-            <legend>分别给两句话找依据</legend>
-            {['申请 R7 处理中', '需要外箱面单照片'].map((text, j) => (
-              <label>
-                {text}
-                <select data-proof={j}>
-                  <option value="">选出处</option>
-                  <option>换货操作手册</option>
-                  <option>现行制度 S10-P</option>
-                  <option>订单服务回执</option>
-                </select>
-              </label>
+      ))}
+    </div>
+    <div class="g-buttons">
+      <button data-back disabled>
+        退一步
+      </button>
+      <button disabled data-go>
+        继续推演 →
+      </button>
+    </div>
+    <p data-finish role="status" hidden></p>
+    <small class="fine">
+      这是一条示例路径。技能可提前加载，工具也能直连，固定流程无需模型选路。
+    </small>
+  </div>
+  <div class="tour-contrast" hidden>
+    <p>
+      同样的两句追问，保留相同的身份、订单和条款。一次撤掉一个组件，先猜是过程变了，还是少了一条证据。
+    </p>
+    <fieldset>
+      <legend>选择要移除的部件</legend>
+      {Object.entries(removable).map(([key, label]) => (
+        <label>
+          <input type="checkbox" data-minus={key} />
+          移除 {label}
+        </label>
+      ))}
+    </fieldset>
+    <div class="g-buttons">
+      <button data-restore-parts>恢复全部组件</button>
+    </div>
+    <div class="stop" hidden data-comparison>
+      <strong data-summary-compare role="status"></strong>
+      <div class="tour-pair">
+        {['完整配置', '修改后'].map((title, i) => (
+          <div data-side={i}>
+            <b>{title}</b>
+            {['transport', 'chooser', 'format', 'counts', 'answer'].map((key) => (
+              <p data-row={key}></p>
             ))}
-            <div class="g-buttons">
-              <button data-verify-btn>核对来源</button>
-            </div>
-          </fieldset>
-        )}
-        {i === 6 && <p class="loop">回执 → 放回本轮材料 → 助手重新选路 → 查制度</p>}
-        <a href={'/concepts/' + id + '/'}>了解 {name} →</a>
+          </div>
+        ))}
       </div>
-    ))}
+      <p class="fine">
+        本例已有本地函数、固定分支和默认答复格式。拆掉可替代的环节时，程序会改走备用路径。试着再拿掉查单工具或制度检索，检查哪句话失去了依据。
+      </p>
+    </div>
   </div>
-  <div class="g-buttons">
-    <button data-back disabled>
-      退一步
-    </button>
-    <button disabled data-go>
-      继续推演 →
-    </button>
-  </div>
-  <p data-finish role="status" hidden></p>
-  <small class="fine">这是一条示例路径。技能可提前加载，工具也能直连，固定流程无需模型选路。</small>
 </section>
 <style>
+  .tour-contrast fieldset,
+  .tour-contrast label {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .tour-contrast label {
+    font-size: 15px;
+    padding: 6px;
+    min-height: 42px;
+  }
+  .tour-contrast input {
+    width: 18px;
+    height: 18px;
+    accent-color: #3344dd;
+  }
+  .tour-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-block: 12px;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+  .tour-pair > div {
+    background: var(--soft);
+    border-radius: 14px;
+    padding: 12px;
+  }
+  .tour-pair p {
+    margin: 6px 0;
+  }
+  .tour-pair [data-changed] {
+    color: var(--blue);
+    font-weight: 650;
+  }
+  .tour-pair [data-changed]::before {
+    content: '变更 · ';
+  }
+  @media (max-width: 480px) {
+    .tour-pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tour-pair [data-changed] {
+      animation: reveal-difference 0.3s ease-out;
+    }
+  }
+  @keyframes reveal-difference {
+    from {
+      opacity: 0.35;
+      transform: translateY(4px);
+    }
+  }
   [data-verify] label,
   [data-verify] select {
     display: block;
@@ -336,8 +433,36 @@ const tour = [
   }
 </style>
 <script>
+  import { compareTour, type removable } from '../lib/tour-compare'
   const pts = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-point]'))
-  const notes = document.querySelectorAll<HTMLElement>('.tour .stop')
+  const notes = document.querySelectorAll<HTMLElement>('[data-tour-body] .stop')
+  const body = document.querySelector<HTMLElement>('[data-tour-body]')!
+  const alternate = document.querySelector<HTMLElement>('.tour-contrast')!
+  const comparison = alternate.querySelector<HTMLElement>('[data-comparison]')!
+  const switches = Array.from(alternate.querySelectorAll<HTMLInputElement>('[data-minus]'))
+  const baseline = compareTour([])
+  function compare() {
+    const removed = switches
+      .filter((x) => x.checked)
+      .map((x) => x.dataset.minus as keyof typeof removable)
+    const changed = compareTour(removed)
+    comparison.querySelector('[data-summary-compare]')!.textContent =
+      '移除 ' + removed.length + ' 项 · 证据保留 ' + changed.facts + ' / 2'
+    for (const [i, run] of [baseline, changed].entries()) {
+      for (const node of comparison.querySelectorAll<HTMLElement>(
+        '[data-side="' + i + '"] [data-row]',
+      )) {
+        const key = node.dataset.row as keyof typeof run
+        node.textContent = String(run[key])
+        node.toggleAttribute('data-changed', i === 1 && run[key] !== baseline[key])
+      }
+    }
+  }
+  switches.forEach((input) => (input.onchange = compare))
+  alternate.querySelector<HTMLButtonElement>('[data-restore-parts]')!.onclick = () => {
+    switches.forEach((input) => (input.checked = false))
+    compare()
+  }
   const back = document.querySelector<HTMLButtonElement>('[data-back]')!
   const go = document.querySelector<HTMLButtonElement>('[data-go]')!
   const solved = new Set<number>()
@@ -352,7 +477,11 @@ const tour = [
   modes.forEach((b, i) => {
     b.disabled = false
     b.onclick = () => {
-      if (strict === (i === 1)) return
+      if (b.getAttribute('aria-pressed') === 'true') return
+      body.hidden = i === 2
+      alternate.hidden = i !== 2
+      comparison.hidden = i !== 2
+      if (i === 2) compare()
       strict = i === 1
       modes.forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
       document.querySelector('.tour [data-rule]')!.textContent = strict

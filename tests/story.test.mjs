@@ -155,3 +155,45 @@ test('新任务的选路、来源及三张毕业委托能核对，超额权限�
   assert.ok(check('exchange', set, true, true))
   assert.ok(!check('exchange', [...set, 'memory', 'mcp'], true, true))
 })
+
+test('第 6 讲到第 7 讲区分输入份额、原始得分、抽取概率及新一轮的终止分数', () => {
+  const front = text('0.09'),
+    draw = text('0.02')
+  assert.match(front, /1\/4.*2\/4/)
+  const first = [2.25 * 4, 0.25 * 4]
+  const probability = (a, b, t) => 1 / (1 + Math.exp((b - a) / t))
+  for (const [a, b, t, digits] of [
+    [...first, 1, 3],
+    [Math.log(7), Math.log(3), 0.4, 2],
+    [Math.log(7), Math.log(3), 0.5, 1],
+  ]) {
+    assert.ok(draw.includes((100 * probability(a, b, t)).toFixed(digits) + '%'))
+  }
+  const x = (1 + 4 + 2 * 2) / 5,
+    y = (1 + 2 * 2) / 5
+  assert.ok(front.includes((2 * x + 2 * y).toFixed(1)))
+  assert.ok(front.includes(x.toFixed(1)))
+  assert.match(get('0.09').next, /9 和 1/)
+})
+
+test('第 14 讲核算短句保留的字、空格和回复预留量', () => {
+  const sizes = ['AX1234 到哪了？', 'AX1234 运输中', '只说已知状态，不猜日期', '据实答，不猜'].map(
+    (s) => Array.from(s).length,
+  )
+  assert.deepEqual(sizes, [11, 10, 11, 6])
+  const [problem, proof, long, short] = sizes
+  assert.equal(problem + proof + long + 4, 36)
+  assert.equal(problem + proof + short + 4, 31)
+  assert.match(text('0.18'), /32＋4＝36/)
+  assert.match(text('0.18'), /11＋10＋6＋4＝31/)
+  assert.match(challenges['0.18'].task, /溢出/)
+})
+
+test('新任务需要训练与推理、双服务对照、双路线与授权失败重试', () => {
+  assert.match(challenges['0.08'].task, /训练.*冻结.*推理/)
+  assert.match(challenges['0.16'].task, /订单 API.*语言模型 API/)
+  assert.match(challenges['0.23'].task, /Workflow.*Agent/)
+  assert.match(challenges['0.24'].task, /先关.*恢复授权/)
+  assert.match(text('0.22'), /自由文字.*人工核对/)
+  assert.match(text('0.04'), /两段都在库里/)
+})

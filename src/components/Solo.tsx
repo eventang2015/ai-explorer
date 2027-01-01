@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { markAnswer, outcome } from '../lib/mastery'
 import { read, save } from '../lib/learn'
 import type { independent } from '../data/independent'
 import './discovery.css'
@@ -33,15 +34,7 @@ export default function Solo({
   useEffect(() => {
     const refresh = () => {
       const r = read(id)
-      remember(
-        r[field] === true
-          ? r[help]
-            ? '已借提示通过'
-            : '已独立通过'
-          : r[field] === false
-            ? '上次未通过'
-            : '待尝试',
-      )
+      remember(outcome(r, field))
     }
     refresh()
     start(true)
@@ -69,18 +62,25 @@ export default function Solo({
     }
     const bad = q.answer.findIndex((v, i) => a[i] !== v)
     const ok = bad === -1 && a.length === q.answer.length
+    const wrong =
+      match || order
+        ? bad
+        : (a.find((n) => !q.answer.includes(n)) ?? q.answer.find((n) => !a.includes(n)))
+    const detail = wrong === undefined ? '' : q.diagnose?.[wrong]
     const feedback = ok
       ? q.why
-      : match
-        ? '第 ' + (bad + 1) + ' 行还对不上，换个来源或角色试试。'
-        : order
-          ? '从第 ' + (bad + 1) + ' 步再想想，它需要的材料准备好了吗？'
-          : a.some((n) => !q.answer.includes(n))
-            ? '有一项超出了题目条件，看看有没有反例。'
-            : '已选的都成立，还有遗漏。'
-    const status = ok ? (used ? '已借提示通过' : '已独立通过') : '再试一次'
-    const saved = save(id, { [field]: ok, [help]: used, visited: Date.now() })
-    if (saved) remember(status)
+      : detail ||
+        (match
+          ? '第 ' + (bad + 1) + ' 行还对不上，换个来源或角色试试。'
+          : order
+            ? '从第 ' + (bad + 1) + ' 步再想想，它需要的材料准备好了吗？'
+            : a.some((n) => !q.answer.includes(n))
+              ? '有一项超出了题目条件，看看有没有反例。'
+              : '已选的都成立，还有遗漏。')
+    const patch = markAnswer(read(id), field, ok, used)
+    const status = ok ? outcome(patch, field) : '再试一次'
+    const saved = save(id, { ...patch, visited: Date.now() })
+    if (saved) remember(outcome(patch, field))
     tell(status + '。' + feedback + (saved ? '' : ' 本次未能保存。'))
     pass(ok)
   }
@@ -162,12 +162,21 @@ export default function Solo({
             重新尝试
           </button>
           {!used && (
-            <button type="button" onClick={() => hint(true)}>
+            <button
+              type="button"
+              onClick={() => {
+                hint(true)
+                if (!done && save(id, { [help]: true })) remember(outcome(read(id), field))
+              }}
+            >
               我不确定
             </button>
           )}
         </div>
       </fieldset>
+      <small className="fine">
+        重试保留前面的尝试和提示记录。换一个场景再做，检验能否独立应用。
+      </small>
       {used && (
         <p className="fine">
           {q.hint} <a href={q.back ? '/start/' + q.back + '/#task' : '#task'}>回实验验证 →</a>

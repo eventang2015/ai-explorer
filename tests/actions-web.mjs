@@ -1,6 +1,56 @@
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
+export async function runAction(lab, id) {
+  const click = async (...names) => {
+    for (const name of names) await lab.getByRole('button', { name, exact: true }).click()
+  }
+  if (id === '0.20') return click('查订单', '生成提案', '执行工具')
+  if (id === '0.21')
+    return click('查订单', '连接 MCP', ...Array(5).fill('下一条消息'), '查订单', '下一条消息')
+  if (id === '0.22') {
+    await lab.getByLabel('适用分类').selectOption('换货')
+    for (const name of ['列出条款编号', '等待顾客确认'])
+      await lab.getByRole('checkbox', { name, exact: true }).check()
+    return click('挂载手册', '生成草稿', '检查冲突')
+  }
+  if (id === '0.23')
+    return click('已有申请', '下一步', '下一步', 'Agent', '查订单', '沿用原申请', '都沿用 R7')
+  if (id === '0.24') {
+    const allowed = lab.getByRole('checkbox', { name: '有权办理换货', exact: true })
+    await allowed.uncheck()
+    await click('模拟中断')
+    await allowed.check()
+    return click('模拟中断', '按原号核对')
+  }
+  throw Error('Unknown action lesson ' + id)
+}
+
+export async function runApplied(lab) {
+  const click = async (...names) => {
+    for (const name of names) await lab.getByRole('button', { name, exact: true }).click()
+  }
+  await click('跨行业搭建')
+  for (const name of [
+    '馆藏查询',
+    '续借规则',
+    '确认与续借',
+    '回执恢复',
+    '读本人借阅',
+    '提交本人续借',
+  ])
+    await lab.getByRole('checkbox', { name, exact: true }).check()
+  await click(
+    '核对借阅',
+    '判断资格',
+    '等待确认',
+    '提交续借',
+    '运行样例',
+    '注入故障',
+    '按原号查回执',
+  )
+}
+
 export async function actionChecks(browser, baseURL) {
   const errors = []
   const p = await browser.newPage({
@@ -45,6 +95,12 @@ export async function actionChecks(browser, baseURL) {
   try {
     await visit('0.20')
     assert.ok(await button('执行工具').isDisabled())
+    assert.ok(await button('生成提案').isDisabled())
+    await click('查制度', '生成提案', '执行工具')
+    await result(/查单 0 次[\s\S]+规则/)
+    await click('申请换货', '生成提案', '执行工具')
+    await result(/查单 0 次[\s\S]+不能据此创建申请/)
+    await click('查订单')
     await click('无权限', '生成提案', '执行工具')
     await result(/查单 0 次[\s\S]+拒绝/)
 
@@ -71,7 +127,8 @@ export async function actionChecks(browser, baseURL) {
     assert.equal(await wires.count(), 6)
     await click('手动接线')
     assert.equal(await wires.count(), 9)
-    await click('经 MCP', '连接 MCP', '查订单')
+    await click('经 MCP', '连接 MCP')
+    assert.ok(await button('查订单').isDisabled())
     assert.equal(await wires.count(), 6)
     await solved()
     await click('断开 MCP', '查订单')
@@ -79,11 +136,21 @@ export async function actionChecks(browser, baseURL) {
     await click('连接 MCP')
     await result(/查单 0 次/)
     await solved()
+    await click(...Array(5).fill('下一条消息'))
+    assert.equal(await board.locator('.act-wirelog li').count(), 5)
+    assert.doesNotMatch(await board.locator('.act-wirelog').innerText(), /AX1234/)
+    await result(/查单 0 次[\s\S]+还没有查单/)
     await click('查订单')
+    await result(/查单 0 次[\s\S]+等待服务端执行/)
+    await solved()
+    await click('下一条消息')
     await result(/经 MCP[\s\S]+已签收/)
+    assert.equal(await board.locator('.act-wirelog li').count(), 7)
     await solved('0.21')
 
     await visit('0.22')
+    assert.equal(await board.getByLabel('适用分类').inputValue(), '')
+    assert.equal(await board.locator('input:checked').count(), 0)
     await click('退款问题', '挂载手册', '生成草稿')
     await result(/跳过手册[\s\S]+原支付渠道/)
     await board.getByLabel('适用分类').selectOption('退款')
@@ -98,7 +165,16 @@ export async function actionChecks(browser, baseURL) {
     await solved()
     await board.getByLabel('附加提醒').fill('请检查面单')
     await box('列出条款编号').check()
-    await click('生成草稿')
+    await box('等待顾客确认').check()
+    await board.getByLabel('照片要求').selectOption({ label: '只拍机身' })
+    await click('生成草稿', '检查冲突')
+    await result(/外箱面单冲突/)
+    await board.getByLabel('照片要求').selectOption({ label: '跟随有效条款' })
+    await click('生成草稿', '检查冲突')
+    await result(/必须自己核对/)
+    await solved()
+    await box('已人工核对提醒').check()
+    await click('检查冲突')
     await result(/写入 0 次[\s\S]+S10-P@2[\s\S]+待确认[\s\S]+请检查面单/)
     await solved('0.22')
 
@@ -108,6 +184,15 @@ export async function actionChecks(browser, baseURL) {
     await click('Agent', '暂无申请', '查订单', '查制度', '请顾客确认')
     await result(/等待顾客确认/)
     await click('查单超时', '查订单', '转人工核实')
+    await result(/保留未知状态/)
+    await click('Workflow', '型号不符', '下一步')
+    await result(/S20[\s\S]+暂停/)
+    assert.equal(await button('下一步').isDisabled(), true)
+    await click('Agent', '查订单', '转人工核实')
+    assert.match(await board.locator('.act-trajectories').innerText(), /未匹配[\s\S]+交人工核实/)
+    await click('未知回执', '查订单')
+    await result(/K9/)
+    await click('转人工核实')
     await result(/保留未知状态/)
     await click('已有申请', '沿用原申请')
     await result(/缺少可核实/)
@@ -120,9 +205,25 @@ export async function actionChecks(browser, baseURL) {
     await click('沿用原申请')
     await result(/写入 0 次[\s\S]+沿用 R7/)
     assert.ok(await button('查订单').isDisabled())
+    await solved()
+    assert.equal(await button('都沿用 R7').count(), 0)
+    await click('Workflow', '下一步', '下一步', '只有 Agent 停止提交')
+    await solved()
+    await click('都沿用 R7')
     await solved('0.23')
 
     await visit('0.24')
+    await click('模拟中断', '按原号核对')
+    await solved()
+    await box('有权办理换货').uncheck()
+    await click('模拟中断')
+    await result(/0 张[\s\S]+没有办理权限/)
+    assert.ok(await button('按原号核对').isDisabled())
+    await box('有权办理换货').check()
+    await box('记录运行日志').uncheck()
+    await click('模拟中断')
+    assert.match(await board.locator('[data-log]').innerText(), /未记录日志/)
+    await box('记录运行日志').check()
     await click('模拟中断', '换号重试')
     await result(/1 张[\s\S]+禁止重复/)
     await box('拦住换号提交').uncheck()
@@ -137,10 +238,11 @@ export async function actionChecks(browser, baseURL) {
     await click('模拟中断', '按原号核对', '按原号核对')
     await result(/已到上限/)
     assert.ok(await button('按原号核对').isDisabled())
-    await box('最多核对两次').uncheck()
+    await board.getByLabel('核对预算').selectOption('3')
     await click('模拟中断', '按原号核对', '按原号核对', '按原号核对')
     await result(/已核对 3 次/)
-    await box('最多核对两次').check()
+    assert.match(await board.locator('[data-log]').innerText(), /预算耗尽/)
+    await board.getByLabel('核对预算').selectOption('2')
     await box('回查服务可用').check()
     await click('模拟中断')
     await result(/结果未知/)
@@ -148,6 +250,24 @@ export async function actionChecks(browser, baseURL) {
     await click('按原号核对')
     await result(/1 张[\s\S]+查回 R8/)
     await solved('0.24')
+
+    await visit('0.05')
+    await click('拆掉组件')
+    for (const name of ['移除 MCP', '移除 Agent', '移除 手册']) await box(name).check()
+    const pair = board.locator('[data-side="1"]')
+    assert.match(
+      await pair.innerText(),
+      /本地函数直连[\s\S]+固定分支[\s\S]+普通表述[\s\S]+R7[\s\S]+外箱面单/,
+    )
+    await box('移除 查单工具').check()
+    assert.match(await pair.innerText(), /进度待核实/)
+    await box('移除 制度检索').check()
+    assert.match(await pair.innerText(), /缺少材料条款/)
+    await click('恢复全部组件')
+    assert.equal(await pair.locator('[data-changed]').count(), 0)
+    await click('进入挑战')
+    assert.ok(await board.locator('[data-point="1"]').isDisabled())
+    await solved()
 
     await visit('0.06')
     await click('毕业搭建')
@@ -211,6 +331,44 @@ export async function actionChecks(browser, baseURL) {
     )
     assert.equal(await board.locator('[data-pass=true]').count(), 8)
     await solved()
+    const project = () => p.evaluate(() => JSON.parse(localStorage.getItem('ae-progress-0.06')))
+    const before = await project()
+    const industry = board.locator('#industry-result')
+    const jump = p.locator('a[href="#industry"]').first()
+    await jump.click()
+    await industry.waitFor()
+    await click('引导与探索')
+    await jump.click()
+    await industry.waitFor()
+    await p.reload()
+    await industry.waitFor()
+    await click('提交续借', '运行样例')
+    assert.match(await board.locator('#industry-result').innerText(), /未确认/)
+    await click('清空练习')
+    for (const name of ['馆藏查询', '续借规则', '确认与续借', '读本人借阅', '提交本人续借'])
+      await box(name).check()
+    await click(
+      '核对借阅',
+      '判断资格',
+      '等待确认',
+      '提交续借',
+      '运行样例',
+      '注入故障',
+      '按原号查回执',
+    )
+    assert.match(await board.locator('#industry-result').innerText(), /原请求号未保存/)
+    await box('回执恢复').check()
+    assert.ok(await button('注入故障').isDisabled())
+    await click('运行样例', '注入故障', '直接宣布失败', '换号再提交')
+    assert.notEqual((await project()).applied, true)
+    await click('清空练习')
+    await runApplied(board)
+    assert.equal((await project()).applied, true)
+    assert.ok(!(await project()).appliedHint)
+    assert.equal((await project()).design, before.design)
+    const [renewalFile] = await Promise.all([p.waitForEvent('download'), click('下载续借报告')])
+    assert.match(await readFile(await renewalFile.path(), 'utf8'), /图书馆续借助手[\s\S]+L9/)
+    await solved()
     await click('引导与探索', '一起办理')
     await board.getByLabel('模拟确认 AX1234 换货').check()
     assert.match(await board.locator('.totals').innerText(), /写入 1/)
@@ -228,13 +386,20 @@ export async function actionChecks(browser, baseURL) {
         }),
       ),
     )
+    await p.goto('/start/0.06/#graduation')
     await p.reload()
     await board.getByText(/已保留旧版换货设计/).waitFor()
     assert.equal(await board.locator('input:checked:visible').count(), 5)
     assert.match(await checks.innerText(), /通过 0 \/ 3/)
+    await click('跨行业搭建', '借一条线索', '清空练习')
+    await p.reload()
+    await runApplied(board)
+    assert.equal((await project()).appliedHint, true)
+    assert.equal((await project()).applied, true)
+    assert.equal(JSON.parse((await project()).design).version, 1)
     await solved()
     assert.deepEqual(errors, [])
-    console.log('0.20–0.24 与 0.06 的失败、完成事件、三套作品下载、重开、旧档与自由探索通过')
+    console.log('第18–24讲，逐条消息、双轨对照、授权故障、拆装、三套作品和跨行业续借通过')
   } finally {
     await p.close()
   }

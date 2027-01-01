@@ -1,4 +1,11 @@
 export type Progress = {
+  soloFirst?: boolean
+  recapFirst?: boolean
+  soloTries?: number
+  recapTries?: number
+  applied?: boolean
+  appliedHint?: boolean
+  diagnoses?: string[]
   solo?: boolean
   recap?: boolean
   soloHint?: boolean

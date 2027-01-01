@@ -11,6 +11,8 @@ export default function MemoryLab() {
   const [room, select] = useState('A')
   const [threads, revise] = useState<Records>({})
   const [profiles, load] = useState<Records>({})
+  const [paused, pause] = useState(false)
+  const [temporary, override] = useState(false)
   const [recall, setRecall] = useState(true)
   const [notice, notify] = useState('先在会话 A 留下两条线索，再去会话 B 看看。')
   const [ready, start] = useState(false)
@@ -51,7 +53,10 @@ export default function MemoryLab() {
   }
   function remember(c: string) {
     store({ ...profiles, [user]: c }, '已按用户保存。可以切到另一会话或刷新。')
-    if (user === '小林') mark(c === '邮件' && room === 'A')
+    if (user === '小林') {
+      mark(c === '邮件' && room === 'A')
+      pause(false)
+    }
     compare('')
   }
   useEffect(() => {
@@ -60,13 +65,14 @@ export default function MemoryLab() {
       threads['小林A'] &&
       room === 'B' &&
       savedInA &&
+      paused &&
       visible === '邮件' &&
       !order
     )
       box.current?.dispatchEvent(
         new CustomEvent('ae:task', { bubbles: true, detail: { id: '0.03', pass: true } }),
       )
-  }, [user, threads, room, savedInA, visible, order])
+  }, [user, threads, room, savedInA, visible, order, paused])
   function dropZone(which: string, take: () => void) {
     return {
       onDragOver: (e: React.DragEvent) => e.preventDefault(),
@@ -92,6 +98,7 @@ export default function MemoryLab() {
               aria-pressed={p === user}
               onClick={() => {
                 setUser(p)
+                override(false)
                 compare('')
                 notify('已切换身份，只读取当前用户的记录。')
               }}
@@ -105,6 +112,7 @@ export default function MemoryLab() {
               aria-pressed={room === r}
               onClick={() => {
                 select(r)
+                override(false)
                 notify('已进入会话 ' + r + '。留意单号和偏好是否一起出现。')
               }}
             >
@@ -161,9 +169,35 @@ export default function MemoryLab() {
           </section>
         </div>
         <label className="recall">
-          <input type="checkbox" checked={recall} onChange={() => setRecall(!recall)} />
+          <input
+            type="checkbox"
+            checked={recall}
+            onChange={() => {
+              if (
+                visible === '邮件' &&
+                user === '小林' &&
+                room === 'B' &&
+                savedInA &&
+                threads['小林A'] &&
+                !order
+              )
+                pause(true)
+              setRecall(!recall)
+            }}
+          />
           本轮读取长期偏好
         </label>
+        {savedInA && room === 'B' && user === '小林' && (
+          <p className="fine">
+            {order
+              ? '本轮也带了单号，请清空实验重新尝试。'
+              : paused
+                ? recall
+                  ? '重新开启后，偏好又回来了。'
+                  : '偏好簿没有删，重新打开读取再对照。'
+                : '只带来了邮件吗？现在关闭读取，再打开一次。'}
+          </p>
+        )}
         <div role="status" className="fine">
           {notice}
         </div>
@@ -192,6 +226,8 @@ export default function MemoryLab() {
           <button
             onClick={() => {
               mark(false)
+              pause(false)
+              override(false)
               revise({})
               store({}, '两个虚构用户的实验数据均已清除。课程笔记与进度未改动。')
               select('A')
@@ -216,6 +252,18 @@ export default function MemoryLab() {
               : '没有保存的偏好。打开读取也不会凭空出现。'}
           </p>
           <p>这里只演示当前浏览器中的一份记录。真实服务还要分别说明聊天记录和备份怎样处理。</p>
+        </details>
+        <details className="record">
+          <summary>这次临时改用短信，要改掉长期偏好吗？</summary>
+          <p>只讨论本轮怎样回复。顾客没有授权修改以后的设置，切换会话后临时要求就失效。</p>
+          <label className="mini-check">
+            <input type="checkbox" checked={temporary} onChange={() => override(!temporary)} />
+            顾客说「仅这次发短信」
+          </label>
+          <p data-live-detail>
+            偏好簿 · {pref || '空'}　这次建议 · {temporary ? '短信' : visible || '询问本人'}
+            。未发送通知。
+          </p>
         </details>
         {prior && <p className="compare-note">对照记录　{prior}</p>}
       </fieldset>

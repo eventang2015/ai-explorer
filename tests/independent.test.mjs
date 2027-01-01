@@ -119,3 +119,63 @@ test('故障和修复能成对匹配，回到原业务记录判断是否处理�
   assert.match(selected('0.20').join(' → '), /提案.*核对.*调用.*回执.*报告/)
   assert.match(selected('0.05')[2], /新增申请数/)
 })
+
+import { stops } from '../src/data/stops.ts'
+import { applied } from '../src/data/applied.ts'
+import { scenarios } from './applied-web.mjs'
+
+test('每讲和五组回顾给出逐项诊断，配对与排序按目标行提供提示', () => {
+  assert.deepEqual(Object.keys(stops), ['0.08', '0.10', '0.12', '0.04', '0.06'])
+  for (const [id, q] of [...entries, ...Object.entries(stops)]) {
+    assert.equal(q.diagnose.length, q.items.length, id)
+    assert.equal(new Set(q.diagnose).size, q.items.length, id)
+    assert.ok(
+      q.diagnose.every((s) => s.trim() && s !== q.why && s !== q.hint),
+      id,
+    )
+    if (q.back)
+      assert.ok(
+        primer.some((p) => p.id === q.back),
+        id,
+      )
+  }
+  assert.match(independent['0.07'].diagnose[2], /一栏/)
+  assert.match(stops['0.10'].diagnose[2], /分数/)
+  assert.match(stops['0.04'].diagnose[1], /书名/)
+})
+
+test('前 23 讲跨场景实操不接受空白方案，正确输入可过，少改任一必要条件均不通过', () => {
+  assert.deepEqual(
+    Object.keys(applied),
+    primer.slice(0, -1).map((p) => p.id),
+  )
+  assert.deepEqual(Object.keys(scenarios), Object.keys(applied))
+  for (const [id, q] of Object.entries(applied)) {
+    const before = q.fields.map((f) => f.value)
+    const solved = scenarios[id]
+    assert.equal(solved.length, before.length, id)
+    assert.ok(!q.evaluate(before).pass, id)
+    assert.ok(q.evaluate(solved).pass, id)
+    for (const [i, s] of solved.entries()) {
+      if (s === before[i]) continue
+      const altered = solved.with(i, before[i])
+      const trial = q.evaluate(altered)
+      assert.equal(trial.pass, false, id + ' 字段 ' + i)
+      assert.ok(trial.feedback.trim() && trial.view.length, id)
+    }
+  }
+})
+
+test('自拟反例、等待边界、容量和原单恢复均能拒绝看似正确的方案', () => {
+  const check = (id, ...args) => applied[id].evaluate(args).pass
+  assert.ok(check('0.07', '请不要寄，我自己取'))
+  assert.ok(!check('0.07', '别寄，也不要自取'))
+  assert.ok(check('0.16', '1', 'P28', '120'))
+  assert.ok(check('0.16', '1', 'P28', '150'))
+  assert.ok(!check('0.16', '1', 'P28', '160'))
+  assert.ok(!check('0.16', '1', 'P82', '120'))
+  assert.ok(!check('0.18', '2', '0', '19'))
+  assert.ok(!check('0.03', '2', '0', '1'))
+  assert.ok(!check('0.24', '0', '1', '1'))
+  assert.ok(!check('0.21', '4', '4'))
+})

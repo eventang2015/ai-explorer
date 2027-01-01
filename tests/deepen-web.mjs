@@ -34,7 +34,7 @@ export async function deepenChecks(browser, baseURL, out) {
     await check.click()
     assert.match(
       await root.locator('[role=status]').innerText(),
-      help ? /已借提示通过/ : /已独立通过/,
+      help ? /已借提示通过/ : /首次答对/,
     )
     await fits()
   }
@@ -75,9 +75,9 @@ export async function deepenChecks(browser, baseURL, out) {
       if (item.id === '0.03') {
         const lab = $('.memory-lab')
         await lab.getByText('同意保存邮件', { exact: true }).click()
-        await lab.locator('input').uncheck()
+        await lab.locator('.recall input').uncheck()
         assert.match(await lab.locator('.flow-chips').innerText(), /本轮不读/)
-        await lab.locator('input').check()
+        await lab.locator('.recall input').check()
         await lab.getByText('同意保存短信', { exact: true }).click()
         assert.match(await lab.locator('[data-material]').innerText(), /短信/)
         await lab.getByText('撤回并删除', { exact: true }).click()

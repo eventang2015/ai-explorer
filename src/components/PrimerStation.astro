@@ -52,7 +52,7 @@ const { id, title, task, hint } = Astro.props
   const result = () =>
     Array.from(
       pane.querySelectorAll<HTMLElement>(
-        '#graduation-result, #action-result, .mini-results, .memory-lab .now, [data-policy-output], .stop:not([hidden]), .run .now, .ga-output',
+        '#industry-result, #graduation-result, #action-result, .mini-results, .memory-lab .now, [data-policy-output], .stop:not([hidden]), .run .now, .ga-output',
       ),
     ).find((el) => el.getClientRects().length) ?? pane.querySelector<HTMLElement>('.ga-lead')
   const controls = () =>
@@ -143,12 +143,38 @@ const { id, title, task, hint } = Astro.props
     output.removeAttribute('data-fresh')
   }
   const summary = button('snapshot')
-  summary.onclick = () => output.click()
+  let detail: HTMLElement | null = null
+  const liveDetail = () =>
+    detail?.isConnected && detail.getClientRects().length
+      ? Array.from(detail.querySelectorAll<HTMLElement>('[data-live-detail]')).filter(
+          (el) => el.getClientRects().length,
+        )
+      : []
+  summary.onclick = () => {
+    const active = liveDetail()
+    if (active.length) jump(active[0])
+    else output.click()
+  }
+  function follow(e: Event) {
+    const el = e.target
+    if (!(el instanceof HTMLElement)) return
+    detail = el.closest('details,[data-view],.inside-grid,.inside')
+    requestAnimationFrame(() => summarize(result()))
+  }
+  for (const name of ['click', 'input', 'change', 'focusin'])
+    pane.addEventListener(name, follow, true)
   function summarize(target?: HTMLElement | null) {
-    const row = target?.querySelector<HTMLElement>(
-      '#graduation-result p, [data-material], [data-answer], :not(#graduation-result) > strong, [data-model]:not([hidden]), .decision [role=status]',
-    )
-    const short = (row?.textContent?.trim() || target?.innerText || '').replace(/\s+/g, ' ').trim()
+    const row =
+      target?.querySelector<HTMLElement>('[data-live-detail]') ??
+      target?.querySelector<HTMLElement>(
+        '#graduation-result p, [data-material], [data-answer], :not(#graduation-result) > strong, [data-model]:not([hidden]), .decision [role=status]',
+      )
+    const changes = liveDetail()
+      .map((el) => el.innerText)
+      .join(' · ')
+    const short = (changes || row?.textContent?.trim() || target?.innerText || '')
+      .replace(/\s+/g, ' ')
+      .trim()
     summary.hidden = !short
     summary.textContent = '结果 · ' + short
     summary.setAttribute('aria-label', '跳到结果 · ' + short)
@@ -157,9 +183,10 @@ const { id, title, task, hint } = Astro.props
   let last = result()?.innerText
   const observer = new MutationObserver(() => {
     const target = result()
-    if (!target || target.innerText === last) return
-    last = target.innerText
+    if (!target) return
     summarize(target)
+    if (target.innerText === last) return
+    last = target.innerText
     output.setAttribute('data-fresh', '')
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
       target.animate(
@@ -175,7 +202,7 @@ const { id, title, task, hint } = Astro.props
     characterData: true,
     childList: true,
     attributes: true,
-    attributeFilter: ['hidden'],
+    attributeFilter: ['hidden', 'open'],
   })
   root.querySelector<HTMLElement>('.practice-bar')!.hidden = false
 </script>

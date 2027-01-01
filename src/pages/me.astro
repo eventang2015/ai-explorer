@@ -90,6 +90,13 @@ import '../styles/library.css'
       <a class="library-link" href="/start/#reviews">
         五组复习与技术选择 →
       </a>
+      <div id="suggested" class="deep-links"></div>
+      <a class="library-link" href="/start/map/">
+        点亮知识图 · 沿着一条连线复习 →
+      </a>
+      <a class="library-link" href="/start/clinic/">
+        排查助手故障 →
+      </a>
       <div class="map-list">
         {primer.map((q, i) => (
           <div class="map-row">
@@ -108,6 +115,9 @@ import '../styles/library.css'
             <div class="deep-links">
               <a href={q.href + '#solo'} data-deep="solo">
                 独立挑战
+              </a>
+              <a data-practical href={q.href + (q.id === '0.06' ? '#industry' : '#applied')}>
+                换个场景动手
               </a>
               {stops[q.id] && (
                 <a href={q.href + '#review-stop'} data-deep="recap">
@@ -140,6 +150,8 @@ import '../styles/library.css'
   </section>
   <script>
     import { dimensions, overview, complete } from '../lib/primer-progress'
+    import { caseIds } from '../lib/clinic'
+    import { outcome, revisit } from '../lib/mastery'
     import { decodeDesign, designSummary } from '../lib/assembly'
     import { returnTo } from '../lib/recent'
     import { labels, type Mode } from '../lib/practice'
@@ -207,16 +219,36 @@ import '../styles/library.css'
         assisted +
         ' 讲） · 分组复习通过 ' +
         rows.filter((r) => r.recap).length +
-        ' / 5。两项另计，显示最近一次核对结果。'
+        ' / 5。首次答对 ' +
+        rows.filter((r) => r.soloFirst).length +
+        ' 讲，重试通过 ' +
+        rows.filter((r) => outcome(r) === '重试通过').length +
+        ' 讲。换场景实操完成 ' +
+        rows.filter((r) => r.applied).length +
+        ' / 24，其中未借提示 ' +
+        rows.filter((r) => r.applied && !r.appliedHint).length +
+        ' 讲。故障诊断 ' +
+        (read('0.05').diagnoses?.length ?? 0) +
+        ' / 15。旧版记录不推断首次表现。'
+      const suggested = document.querySelector('#suggested')!
+      suggested.replaceChildren()
+      suggested.textContent = '建议回看 · '
+      for (const [i, r] of rows.entries()) {
+        const hash = revisit(r)
+        if (!hash) continue
+        const link = document.createElement('a')
+        link.href = guides[i].pathname + (i === 23 && hash === '#applied' ? '#industry' : hash)
+        link.textContent = '第 ' + (i + 1) + ' 讲 ' + (hash === '#applied' ? '再动手' : '重温错题')
+        suggested.append(link)
+      }
+      suggested.toggleAttribute('hidden', !suggested.childElementCount)
       guides.forEach((g, i) => {
         const s = rows[i]
         g.querySelector('span')!.textContent = complete(s) ? ' ✓' : s.visited ? ' · 看过' : ''
         g.parentElement!.querySelectorAll<HTMLAnchorElement>('[data-deep]').forEach((link) => {
           const key = link.dataset.deep === 'solo' ? 'solo' : 'recap'
           const title = key === 'solo' ? '独立挑战' : '分组复习'
-          const used = key === 'solo' ? s.soloHint : s.recapHint
-          link.textContent =
-            title + (s[key] ? (used ? ' · 借提示 ✓' : ' ✓') : s[key] === false ? ' · 再试' : ' →')
+          link.textContent = title + ' · ' + outcome(s, key)
           if (s[key] === false) {
             const a = document.createElement('a')
             a.href = link.href
@@ -225,6 +257,15 @@ import '../styles/library.css'
             queue.append(a)
           }
         })
+        g.parentElement!.querySelector('[data-practical]')!.textContent =
+          '换场景实操 · ' +
+          (s.applied
+            ? s.appliedHint
+              ? '借提示完成'
+              : '独立完成'
+            : s.appliedHint
+              ? '借提示练习中'
+              : '待做')
         for (const [key, title, hash] of dimensions) {
           const cell = g.parentElement!.querySelector<HTMLAnchorElement>(
             '[data-skill="' + key + '"]',
@@ -342,30 +383,42 @@ import '../styles/library.css'
           if (!keys.includes(id) || !s || typeof s !== 'object' || Array.isArray(s)) throw Error()
           for (const [k, v] of Object.entries(s)) {
             const ok =
-              k === 'design'
-                ? id === '0.06' && typeof v === 'string' && v.length < 2048 && !!decodeDesign(v)
-                : k === 'labs'
-                  ? Array.isArray(v) && v.every((x) => typeof x === 'string')
-                  : k === 'step'
-                    ? Number.isInteger(v) && Number(v) >= 0 && Number(v) < 100
-                    : k === 'scroll' || k === 'visited'
-                      ? Number.isFinite(v)
-                      : ['note', 'quizChoice', 'predictChoice', 'transferChoice'].includes(k)
-                        ? typeof v === 'string'
-                        : [
-                            'solo',
-                            'recap',
-                            'soloHint',
-                            'recapHint',
-                            'operated',
-                            'principles',
-                            'star',
-                            'done',
-                            'quiz',
-                            'reproduced',
-                            'predict',
-                            'transfer',
-                          ].includes(k) && typeof v === 'boolean'
+              k === 'diagnoses'
+                ? id === '0.05' &&
+                  Array.isArray(v) &&
+                  v.length <= caseIds.length &&
+                  new Set(v).size === v.length &&
+                  v.every((x) => caseIds.includes(x))
+                : k === 'soloTries' || k === 'recapTries'
+                  ? Number.isSafeInteger(v) && Number(v) >= 1 && Number(v) <= 1000000
+                  : k === 'design'
+                    ? id === '0.06' && typeof v === 'string' && v.length < 2048 && !!decodeDesign(v)
+                    : k === 'labs'
+                      ? Array.isArray(v) && v.every((x) => typeof x === 'string')
+                      : k === 'step'
+                        ? Number.isInteger(v) && Number(v) >= 0 && Number(v) < 100
+                        : k === 'scroll' || k === 'visited'
+                          ? Number.isFinite(v)
+                          : ['note', 'quizChoice', 'predictChoice', 'transferChoice'].includes(k)
+                            ? typeof v === 'string'
+                            : [
+                                'soloFirst',
+                                'recapFirst',
+                                'applied',
+                                'appliedHint',
+                                'solo',
+                                'recap',
+                                'soloHint',
+                                'recapHint',
+                                'operated',
+                                'principles',
+                                'star',
+                                'done',
+                                'quiz',
+                                'reproduced',
+                                'predict',
+                                'transfer',
+                              ].includes(k) && typeof v === 'boolean'
             if (!ok) throw Error()
           }
         }

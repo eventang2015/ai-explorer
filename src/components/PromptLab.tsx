@@ -73,6 +73,7 @@ function Playback() {
 
 export default function Prompt({ id }: { id: string }) {
   const [picked, set] = useState<number[]>([])
+  const [rough, draft] = useState('')
   const [ran, run] = useState(false)
   const [which, choose] = useState(-1)
   const [task, fact, limit, gap, format, example] = parts.map((_, i) => picked.includes(i))
@@ -99,9 +100,10 @@ export default function Prompt({ id }: { id: string }) {
       id={id}
       title="给助手一张任务卡"
       task="小林问「新音箱什么时候到？」你手里只有「换货申请 R7，待审批」。先少放一张卡，再补回去试写。"
-      pass={ran && full && which === 1}
+      pass={!!rough && ran && full && which === 1}
       reset={() => {
         set([])
+        draft('')
         run(false)
         choose(-1)
       }}
@@ -130,13 +132,20 @@ export default function Prompt({ id }: { id: string }) {
             ))}
           </div>
           <div className="g-buttons">
-            <button type="button" onClick={() => run(true)}>
+            <button
+              type="button"
+              onClick={() => {
+                if (task && fact && !limit && !gap) draft(answer)
+                run(true)
+              }}
+            >
               试写回复
             </button>
           </div>
         </>
       }
     >
+      {rough && full && <p>第一次 · {rough} 哪一项得不到回执支持？</p>}
       <b>助手实际收到的文字</b>
       <p>
         小林问「新音箱什么时候到？」{parts.map((p, i) => (picked.includes(i) ? p[2] : '')).join('')}
@@ -152,7 +161,8 @@ export default function Prompt({ id }: { id: string }) {
             ]}
           />
           <p>这里按卡片组合展示一种可能的回复。真实模型也会漏答，展开下方实测看看。</p>
-          {full && (
+          {!rough && <p>先只选「写给小林」和「附上回执」，试写一次。保留草稿后再补上两条限制。</p>}
+          {full && rough && (
             <>
               <Choice
                 label="同事改了一稿。哪句超出了回执？"

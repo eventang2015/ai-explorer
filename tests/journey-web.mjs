@@ -1,17 +1,13 @@
 import { primer } from '../src/data/primer.ts'
 import { challenges } from '../src/data/challenges.ts'
-import { examples } from './extra-primer.mjs'
+import { runAction } from './actions-web.mjs'
+import { examples, runMini } from './extra-primer.mjs'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 
 const actions = {
-  0.03: ['告诉助手单号', '同意保存邮件', '会话 B'],
+  0.03: ['告诉助手单号', '同意保存邮件', '会话 B', '+本轮读取长期偏好', '+本轮读取长期偏好'],
   0.04: ['换个说法', '+只查生效条款', '+补搜「破损」'],
-  '0.20': ['生成提案', '执行工具'],
-  0.21: ['查订单', '连接 MCP', '查订单'],
-  0.22: ['挂载手册', '生成草稿'],
-  0.23: ['Agent', '已有申请', '查订单', '沿用原申请'],
-  0.24: ['模拟中断', '按原号核对'],
   0.06: [
     '毕业搭建',
     '+LLM 组织回答',
@@ -143,8 +139,10 @@ export async function journeyChecks(browser, baseURL, out) {
         await $('[data-proof="0"]').selectOption({ label: '订单服务回执' })
         await $('[data-proof="1"]').selectOption({ label: '现行制度 S10-P' })
         await click('核对来源')
-      } else {
-        for (const label of examples[q.id]?.[0] ?? actions[q.id]) await click(label)
+      } else if (examples[q.id]) await runMini(lab, q.id)
+      else if (Number(q.id.slice(2)) >= 20) await runAction(lab, q.id)
+      else {
+        for (const label of actions[q.id]) await click(label)
       }
       await $('#task[data-done]').waitFor()
       if (q.id === '0.04') {

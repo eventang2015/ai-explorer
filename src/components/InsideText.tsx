@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import samples from '../data/primer-tokens.json'
 import { Choice, MiniBench } from './MiniBench'
 import { Deeper, Slider } from './InsidePractice'
@@ -29,30 +29,44 @@ export function piecesOf(text: string, merge: boolean) {
   return tokens
 }
 export const tokenId = (w: string) => tokenIds[w] ?? 1000 + w.codePointAt(0)!
+const piecesById = new Map(Object.entries(tokenIds).map(([piece, id]) => [id, piece]))
+// Only IDs made by the teaching tokenizer enter this decoder.
+const decode = (ids: number[]) =>
+  ids.map((id) => piecesById.get(id) ?? String.fromCodePoint(id - 1000)).join('')
 const printable = (w: string) => ({ ' ': '空格', '\n': '换行', '\t': '制表' })[w] ?? w
 export function Tokens({ id }: { id: string }) {
   const [text, write] = useState(samples[0].text)
   const [method, split] = useState(0)
   const [at, inspect] = useState(-1)
+  const [sequence, enter] = useState<number[]>([])
+  const [answer, show] = useState<string | null>(null)
   const words = piecesOf(text, !!method)
   const sample = samples.find((item) => item.text === text)
   const labels = samples.slice(0, 2).map((s) => s.text)
   const word = words[at]
   const copies = words.filter((w) => w === word).length
+  const dictionary = Array.from(new Set([17, 24, 51, 82, ...words.map(tokenId)]))
+  function clearCode() {
+    enter([])
+    show(null)
+  }
   function change(next: string) {
     write(next)
     inspect(-1)
+    clearCode()
   }
   return (
     <MiniBench
       id={id}
       title="把留言切开，查一查编号"
-      task="换一种切法，再点一片查编号。你也可以输入数字、空格、标点或表情，看看哪几片会合在一起。"
+      task="先按词切，再点第二片查编号。接着反过来试。按顺序选编号，看解码器能否拼回原句。"
       reset={() => {
         change(labels[0])
         split(0)
       }}
-      pass={text === labels[0] && method === 1 && at === 1}
+      pass={
+        text === labels[0] && method === 1 && at === 1 && answer === text && sequence.length === 2
+      }
       controls={
         <>
           <Choice
@@ -63,7 +77,12 @@ export function Tokens({ id }: { id: string }) {
           />
           <label className="mini-edit">
             自己输入
-            <textarea maxLength={48} rows={2} value={text} onChange={(e) => change(e.target.value)} />
+            <textarea
+              maxLength={48}
+              rows={2}
+              value={text}
+              onChange={(e) => change(e.target.value)}
+            />
           </label>
           <Choice
             label="教学词表"
@@ -72,6 +91,7 @@ export function Tokens({ id }: { id: string }) {
             pick={(n) => {
               split(n)
               inspect(-1)
+              clearCode()
             }}
           />
           <fieldset>
@@ -88,6 +108,48 @@ export function Tokens({ id }: { id: string }) {
                   {printable(w)}
                 </button>
               ))}
+            </div>
+          </fieldset>
+          <fieldset className="decode-panel">
+            <legend>试试解码 · 按顺序选 ID</legend>
+            <div className="g-buttons">
+              {dictionary.map((value) => (
+                <button
+                  type="button"
+                  key={value}
+                  disabled={sequence.length >= 48}
+                  onClick={() => {
+                    enter([...sequence, value])
+                    show(null)
+                  }}
+                >
+                  {value}
+                </button>
+              ))}
+            </div>
+            <p>待解码　{sequence.join(' → ') || '还没选编号'}</p>
+            <div className="g-buttons">
+              <button
+                type="button"
+                disabled={!sequence.length}
+                onClick={() => {
+                  enter(sequence.slice(0, -1))
+                  show(null)
+                }}
+              >
+                撤回末片
+              </button>
+              <button type="button" disabled={!sequence.length} onClick={clearCode}>
+                清空编号
+              </button>
+              <button
+                type="button"
+                className="mini-primary"
+                disabled={!sequence.length}
+                onClick={() => show(decode(sequence))}
+              >
+                解码
+              </button>
             </div>
           </fieldset>
         </>
@@ -109,7 +171,7 @@ export function Tokens({ id }: { id: string }) {
           <div className="inside-note" role="status">
             {sample ? (
               <>
-                <b>
+                <b data-live-detail>
                   实测 {sample.ids.length} 片 · 教学词表 {words.length} 片
                 </b>
                 <p>{sample.text}</p>
@@ -140,7 +202,17 @@ export function Tokens({ id }: { id: string }) {
           : words.length
             ? '请选择一片'
             : '先写一句话'}
+        {answer !== null && ' · 解码「' + answer + '」'}
       </strong>
+      {answer !== null && (
+        <p>
+          {answer !== text
+            ? '和原文不同。每个编号对应一片，交换顺序也会改变结果。'
+            : sequence.length !== words.length
+              ? '拼回了原文，但不是当前切法产生的编号序列。用当前词表的边界再试。'
+              : '逐个查回片段，再顺序拼接，就能还原原文。编号本身没有字面含义。'}
+        </p>
+      )}
       {word && (
         <p>
           「{printable(word)}」出现 {copies} 次。相同片段查到同一个编号，所在位置可以不同。
@@ -158,10 +230,12 @@ export function WindowBudget({
   names,
   content,
   kept,
+  report,
 }: {
   names: string[]
   content: string[]
   kept: number[]
+  report: (s: string) => void
 }) {
   const [manual, setManual] = useState<number[] | null>(null)
   const selected = manual ?? kept
@@ -169,20 +243,45 @@ export function WindowBudget({
     setManual(selected.includes(n) ? selected.filter((i) => i !== n) : [...selected, n])
   const [limit, resize] = useState(32)
   const [reserve, leave] = useState(4)
-  const lengths = content.map((s) => piecesOf(s, true).length)
+  const [shorten, compress] = useState(false)
+  const lengths = content.map(
+    (s, i) => piecesOf(i === 3 && shorten ? '据实答，不猜' : s, true).length,
+  )
   const used = selected.reduce((n, i) => n + lengths[i], 0)
   const spare = limit - used - reserve
+  const whole = [1, 2, 3].every((n) => selected.includes(n))
+  const message = !whole
+    ? '缺材料'
+    : spare < 0
+      ? '超过 ' + -spare + ' 片，不能发送'
+      : reserve < 4
+        ? '本例回复至少需要 4 片'
+        : '能装下 · 运输中。'
+  useEffect(() => report(message), [report, message])
   return (
     <Deeper label="换成不同长度的 Token 窗口">
       <div>
         <p>
           先带入上面选的卡片。这次不限制张数，只限制总片数。试试能否装下全部四张，别忘了给回复留位置。
         </p>
+        <p>
+          本次至少留 4
+          片给回复。先选好三张卡，看还差多少。可以扩大容量，或用更少的字表达同一条要求。
+        </p>
+        <label className="mini-check">
+          <input type="checkbox" checked={shorten} onChange={() => compress(!shorten)} />
+          压缩要求为「据实答，不猜」
+        </label>
         <Slider label="窗口容量" value={limit} min={12} max={48} step={1} onChange={resize} />
         <Slider label="预留回复" value={reserve} min={1} max={12} step={1} onChange={leave} />
         <div className="g-buttons">
           {names.map((n, i) => (
-            <button type="button" key={i} aria-pressed={selected.includes(i)} onClick={() => toggle(i)}>
+            <button
+              type="button"
+              key={i}
+              aria-pressed={selected.includes(i)}
+              onClick={() => toggle(i)}
+            >
               {n} · {lengths[i]} 片
             </button>
           ))}
@@ -199,11 +298,15 @@ export function WindowBudget({
           {Array.from({ length: Math.max(used + reserve, limit) }, (_, i) => (
             <i
               key={i}
-              data-type={i >= limit ? 'over' : i < used ? 'in' : i < used + reserve ? 'out' : 'empty'}
+              data-type={
+                i >= limit ? 'over' : i < used ? 'in' : i < used + reserve ? 'out' : 'empty'
+              }
             />
           ))}
         </div>
-        <b>{spare < 0 ? '超过 ' + -spare + ' 片，不能发送' : '还可放 ' + spare + ' 片'}</b>
+        <b data-live-detail>
+          {spare < 0 ? '超过 ' + -spare + ' 片，不能发送' : '还可放 ' + spare + ' 片'}
+        </b>
         {spare >= 0 && (
           <p>
             {!selected.includes(1)
@@ -212,10 +315,14 @@ export function WindowBudget({
                 ? '没有这张订单的回执。'
                 : !selected.includes(3)
                   ? '有状态，但缺少回答要求。'
-                  : '材料足够，可以转述运输中。'}
+                  : reserve < 4
+                    ? '材料足够，但回复不足 4 片。'
+                    : '材料足够，可以转述运输中。'}
           </p>
         )}
-        <p>实心是输入，条纹是预留回复，交叉纹是溢出。试着缩小窗口，注意即使只有三张也可能装不下。</p>
+        <p>
+          实心是输入，条纹是预留回复，交叉纹是溢出。试着缩小窗口，注意即使只有三张也可能装不下。
+        </p>
         <p>沿用第 5 讲的教学词表逐卡切分，不计模板。实际请求要用配套分词器核对整包内容。</p>
       </div>
     </Deeper>

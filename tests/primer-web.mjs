@@ -4,7 +4,7 @@ import { primer } from '../src/data/primer.ts'
 
 const changes = {
   0.07: ['语言模型续写', /大语言模型/],
-  0.08: ['加一张退款', /平票/],
+  0.08: ['训练一步', /0\.433/],
   0.09: ['已经', /已经提交/],
   '0.10': ['换成另一单', /先核对编号/],
   0.11: ['附带原图', /输入类型不支持/],
@@ -77,7 +77,7 @@ export async function primerChecks(browser, baseURL, out) {
           await lab.locator('summary').filter({ hasText: '再看两种复杂方法' }).click()
         const toggle = lab.getByRole('button', { name, exact: true })
         await toggle.click()
-        assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
+        if (q.id !== '0.08') assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
         if (q.id === '0.09') {
           const emit = lab.getByRole('button', { name: '生成下一片' })
           await emit.click()

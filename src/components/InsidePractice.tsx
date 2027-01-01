@@ -1,5 +1,5 @@
 import { useState, useEffect, type ReactNode } from 'react'
-import { Choice, Trail, Meters } from './MiniBench'
+import { Choice, Trail, Meters, MiniBench } from './MiniBench'
 
 export function Deeper({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -42,7 +42,7 @@ export function Slider({
   )
 }
 
-export function SortCases() {
+export function SortCases({ onClassify }: { onClassify: (ok: boolean) => void }) {
   const examples = [
     ['没填订单号就停下。条件全部由店员写好。', 0, '规则写死了，没有训练样本。'],
     ['从留言的去向计算多数票，用查表来分流。', 1, '票数从样本学来，程序没搭多层网络。'],
@@ -73,11 +73,14 @@ export function SortCases() {
           label="这个案例放在哪层？"
           labels={['专家规则', '计票学习', '深度分类', '语言生成']}
           value={guess}
-          pick={(v) => put(Object.assign([...answers], { [index]: v }))}
+          pick={(v) => {
+            put(Object.assign([...answers], { [index]: v }))
+            if (index === 2) onClassify(v === target)
+          }}
         />
       </div>
       <div className="inside-note" role="status">
-        <b>
+        <b data-live-detail>
           归对了 {correct} / {examples.length} 张
         </b>
         <p>
@@ -102,20 +105,30 @@ const loss = (w: number, labels: number[]) =>
   labels.reduce((s, y) => s + (w - y) ** 2, 0) / labels.length
 const original = [1, 1, 0]
 const refunds = [0, 0]
-export function Adjust() {
+export function Adjust({ onFit }: { onFit: (ok: boolean) => void }) {
   const [w, change] = useState(0.2)
   const [target, set] = useState(1)
   return (
-    <Deeper label="调一个参数，试着减小误差">
+    <div className="learn-weight" data-view="weight">
       <div>
         <p>把含「换」的留言交给一个只有一个参数的小模型。权重 w 越靠近 1，越倾向换货。</p>
         <Choice
           label="这张便签的正确去向"
           labels={['不换了，退款', '想换货']}
           value={target}
-          pick={set}
+          pick={(n) => {
+            set(n)
+            onFit(n === 1 && w === 1)
+          }}
         />
-        <Slider label="换货线索的权重" value={w} onChange={change} />
+        <Slider
+          label="换货线索的权重"
+          value={w}
+          onChange={(v) => {
+            change(v)
+            onFit(target === 1 && v === 1)
+          }}
+        />
       </div>
       <div className="inside-note" role="status">
         <Trail items={['有「换」= 1', '乘 ' + w, '预测 ' + w]} />
@@ -127,20 +140,29 @@ export function Adjust() {
           max={1}
           unit=""
         />
-        <b>
+        <b data-live-detail>
           平方误差 = ({w} − {target})² = {fmt(loss(w, [target]))}
         </b>
         <p>把差乘自己，偏高偏低都会扣分。换个标签再试。同一个权重，能让两张的误差都变成零吗？</p>
       </div>
-    </Deeper>
+    </div>
   )
 }
-export function AutoTrain() {
+export function AutoTrain({
+  id,
+  tally,
+  reset,
+}: {
+  id: string
+  tally: ReactNode
+  reset: () => void
+}) {
   const [rate, setRate] = useState(0.5)
   const [history, record] = useState([0.2])
   const [playing, play] = useState(false)
   const [frozen, freeze] = useState(false)
   const [example, test] = useState(-1)
+  const [tested, mark] = useState<number[]>([])
   const [checkpoint, save] = useState<number | null>(null)
   const tuning = checkpoint !== null
   const labels = tuning ? refunds : original
@@ -162,189 +184,152 @@ export function AutoTrain() {
     play(false)
     freeze(false)
     test(-1)
+    mark([])
     record([next ?? 0.2])
   }
   const errors = history.map((v) => loss(v, labels))
   const score = fmt(w)
   return (
-    <Deeper label="看自动训练 · 误差曲线和模型的三个阶段">
-      <div>
-        <p>
-          改用上一讲的单参数模型。换货记 1，退款记 0。每次让权重朝这批标签的平均值走一段。学习率 0.5
-          就走剩余距离的一半。
-        </p>
-        <Slider label="学习率" value={rate} min={0.1} disabled={frozen} onChange={setRate} />
-        <div className="g-buttons">
-          <button type="button" disabled={frozen || playing || step >= 12} onClick={advance}>
-            训练一步
-          </button>
-          <button
-            type="button"
-            className="mini-primary"
-            disabled={frozen || step >= 12}
-            onClick={() => play(!playing)}
-          >
-            {playing ? '暂停训练' : '自动训练'}
-          </button>
-          <button
-            type="button"
-            disabled={!step || frozen}
-            onClick={() => {
-              play(false)
-              freeze(true)
-            }}
-          >
-            冻结权重
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              start(null)
-              setRate(0.5)
-            }}
-          >
-            重新训练
-          </button>
-        </div>
-        {frozen && (
-          <>
-            <Choice
-              label="推理 · 给模型新留言"
-              labels={['能换一个吗', '不换了，退钱']}
-              value={example}
-              pick={test}
-            />
-            {example >= 0 && !tuning && (
-              <div className="g-buttons">
-                <button type="button" onClick={() => start(w)}>
-                  只用两张退款样本微调
-                </button>
-              </div>
-            )}
-          </>
-        )}
-      </div>
-      <div className="inside-note">
-        <Trail
-          items={[
-            tuning ? '微调' : '训练',
-            '标签 ' + labels.join('、'),
-            frozen ? '冻结后推理' : '第 ' + step + ' 步',
-          ]}
-        />
-        <svg
-          className="inside-curve"
-          viewBox="0 0 264 125"
-          role="img"
-          aria-label={'平均平方误差由 ' + fmt(errors[0]) + ' 变为 ' + fmt(errors[step])}
-        >
-          <path d="M26 7V102H252" fill="none" stroke="currentColor" />
-          <text x="8" y="14">
-            1
-          </text>
-          <text x="8" y="105">
-            0
-          </text>
-          <text x="191" y="119">
-            12 步 →
-          </text>
-          <polyline
-            points={errors.map((n, i) => 26 + 18 * i + ',' + (102 - 95 * n)).join(' ')}
-            stroke="var(--blue)"
-            strokeWidth="3"
-            fill="none"
-          />
-          <circle fill="var(--blue)" cx={26 + 18 * step} cy={102 - 95 * errors[step]} r={5} />
-        </svg>
-        <b>
-          权重 {score} · 平均平方误差 {fmt(errors[step])}
-        </b>
-        <p>
-          {frozen
-            ? example < 0
-              ? '选一条新留言。推理时，模型只读取这个数。'
-              : '预测 ' +
-                (w === 0.5 ? '平票' : w > 0.5 ? '换货' : '退款') +
-                '，权重仍是 ' +
-                score +
-                '。两句都有「换」，模型分不出否定。'
-            : '下一步向 ' +
-              fmt(target) +
-              ' 靠近。' +
-              (step ? '冻结权重后就能试推理。' : '先走一步，再连续训练。')}
-        </p>
-        <p>
-          {tuning
-            ? '接着权重 ' +
-              fmt(checkpoint!) +
-              ' 训练。这次曲线只看新样本，原三张的平均误差现在是 ' +
-              fmt(loss(w, original)) +
-              '。不同样本的误差不能直接比。'
-            : '换货两张，退款一张。三张看到的特征都一样，只能折中。这里用平均平方误差找折中点，权重大于 0.5 就判换货。'}
-        </p>
-      </div>
-    </Deeper>
-  )
-}
-
-export function DrawSamples({ cold }: { cold: boolean }) {
-  const [temperature, move] = useState(cold ? 0.4 : 1)
-  const [batch, draw] = useState(0)
-  const [seed, setSeed] = useState(43)
-  const p = 1 / (1 + Math.exp(-Math.log(7 / 3) / temperature))
-  // Replay the same uniform draws at another temperature. Changing the seed starts a fresh batch.
-  let state = seed
-  const results = Array.from({ length: batch }, () => {
-    state = (state * 1664525 + 1013904223) >>> 0
-    return state / 2 ** 32 < p
-  })
-  const signed = results.filter(Boolean).length
-  return (
-    <Deeper label="反复抽样 · 调温度，看 1 次和 100 次有什么不同">
-      <div>
-        <p>把十张票换成连续刻度。温度 1 时「签收」占七成。调低温度，再用同一组抽签位置比较。</p>
-        <Slider label="采样温度" min={0.1} max={2} step={0.1} value={temperature} onChange={move} />
-        <div className="g-buttons">
-          {[1, 10, 100].map((n) => (
-            <button type="button" key={n} aria-pressed={batch === n} onClick={() => draw(n)}>
-              抽 {n} 次
+    <MiniBench
+      id={id}
+      title="谁来调这个权重？"
+      task="上讲你用手改。这次交给训练程序。换货记 1，退款记 0，三张便签都含「换」。训练到更倾向换货，冻结后对比两个意思相反的新问题。"
+      pass={!tuning && frozen && w > 0.5 && step >= 2 && tested.includes(0) && tested.includes(1)}
+      reset={() => {
+        start(null)
+        setRate(0.5)
+        reset()
+      }}
+      extension={tally}
+      controls={
+        <>
+          <Slider label="学习率" value={rate} min={0.1} disabled={frozen} onChange={setRate} />
+          <p>每步向平均值走一段。学习率 0.5 就走剩余距离的一半。这里最多演示 12 步。</p>
+          <div className="g-buttons">
+            <button type="button" disabled={frozen || playing || step >= 12} onClick={advance}>
+              训练一步
             </button>
-          ))}
-          <button type="button" disabled={!batch} onClick={() => setSeed(seed + 1)}>
-            换一组签
-          </button>
-        </div>
-      </div>
-      <div className="inside-note" role="status">
-        <b>理论份额 · 签收 {(100 * p).toFixed(1)}%</b>
-        <Meters
-          max={100}
-          unit="%"
-          bars={[
-            ['签收', +(100 * p).toFixed(1)],
-            ['发出', +(100 - 100 * p).toFixed(1)],
-          ]}
+            <button
+              type="button"
+              className="mini-primary"
+              disabled={frozen || step >= 12}
+              onClick={() => play(!playing)}
+            >
+              {playing ? '暂停训练' : '自动训练'}
+            </button>
+            <button
+              type="button"
+              disabled={!step || frozen}
+              onClick={() => {
+                play(false)
+                freeze(true)
+              }}
+            >
+              冻结权重
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                start(null)
+                setRate(0.5)
+              }}
+            >
+              重新训练
+            </button>
+          </div>
+          {frozen && (
+            <>
+              <Choice
+                label="推理 · 给模型新留言"
+                labels={['能换一个吗', '不换了，退钱']}
+                value={example}
+                pick={(n) => {
+                  test(n)
+                  if (!tested.includes(n)) mark([...tested, n])
+                }}
+              />
+              {tested.length === 2 && !tuning && (
+                <div className="g-buttons">
+                  <button type="button" onClick={() => start(w)}>
+                    只用两张退款样本微调
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </>
+      }
+    >
+      <Trail
+        items={[
+          tuning ? '微调' : '训练',
+          '标签 ' + labels.join('、'),
+          frozen ? '冻结后推理' : '第 ' + step + ' 步',
+        ]}
+      />
+      <svg
+        className="inside-curve"
+        viewBox="0 0 264 125"
+        role="img"
+        aria-label={'平均平方误差由 ' + fmt(errors[0]) + ' 变为 ' + fmt(errors[step])}
+      >
+        <path d="M26 7V102H252" fill="none" stroke="currentColor" />
+        <text x="8" y="14">
+          1
+        </text>
+        <text x="8" y="105">
+          0
+        </text>
+        <text x="191" y="119">
+          12 步 →
+        </text>
+        <polyline
+          points={errors.map((n, i) => 26 + 18 * i + ',' + (102 - 95 * n)).join(' ')}
+          stroke="var(--blue)"
+          strokeWidth="3"
+          fill="none"
         />
-        {batch > 0 ? (
-          <>
-            <div className="inside-draw" aria-hidden="true">
-              {results.map((v, i) => (
-                <i key={i} data-hit={v} />
-              ))}
-            </div>
-            <b>
-              共 {batch} 次 · 签收 {signed} 次，发出 {batch - signed} 次
-            </b>
-            <p>
-              实心表示签收，空心表示发出。每次都从同一句前文独立抽取。样本有波动，多抽也不会补上物流记录。
-            </p>
-          </>
-        ) : (
-          <p>先抽 1 次。只看这一次，能知道原来的占比吗？</p>
-        )}
-        <small>这里把 7∶3 的两个权重分别取 1/温度 次方，再除以两者之和。上面十张票是近似示意。</small>
-      </div>
-    </Deeper>
+        <circle fill="var(--blue)" cx={26 + 18 * step} cy={102 - 95 * errors[step]} r={5} />
+      </svg>
+      <strong>
+        权重 {score} · 平均平方误差 {fmt(errors[step])}
+        {example >= 0 && ' · 预测 ' + (w === 0.5 ? '平票' : w > 0.5 ? '换货' : '退款')}
+      </strong>
+      {frozen && !tuning && (step < 2 || w <= 0.5) && (
+        <p>本次训练未满足条件。点「重新训练」，至少走两步，让权重超过 0.5 再冻结。</p>
+      )}
+      {frozen && (
+        <p>
+          推理对照 · {tested.length}/2 句。
+          {tested.length === 2
+            ? '两句都只有「换」这一个线索，权重没变，判断也一样。'
+            : '再给它另一句留言。'}
+        </p>
+      )}
+      <p>
+        {frozen
+          ? example < 0
+            ? '选一条新留言。推理时，模型只读取这个数。'
+            : '预测 ' +
+              (w === 0.5 ? '平票' : w > 0.5 ? '换货' : '退款') +
+              '，权重仍是 ' +
+              score +
+              '。'
+          : '下一步向 ' +
+            fmt(target) +
+            ' 靠近。' +
+            (step ? '冻结权重后就能试推理。' : '先走一步，再连续训练。')}
+      </p>
+      <p>
+        {tuning
+          ? '接着权重 ' +
+            fmt(checkpoint!) +
+            ' 训练。这次曲线只看新样本，原三张的平均误差现在是 ' +
+            fmt(loss(w, original)) +
+            '。不同样本的误差不能直接比。'
+          : '换货两张，退款一张。三张看到的特征都一样，只能折中。这里用平均平方误差找折中点，权重大于 0.5 就判换货。'}
+      </p>
+    </MiniBench>
   )
 }
 
@@ -385,9 +370,13 @@ export function CheckClaims({ receipt }: { receipt: number }) {
         ))}
       </div>
       <div className="inside-note" role="status">
-        <b>
-          核对依据 ·{' '}
-          {['R7 待审批', 'R7 已批准', 'R7 已批准，预计周五送到', 'R8 已批准，预计周五送到'][receipt]}
+        <b data-live-detail>
+          已核对 {marks.filter((n, i) => n === targets[i]).length}/3 ·{' '}
+          {
+            ['R7 待审批', 'R7 已批准', 'R7 已批准，预计周五送到', 'R8 已批准，预计周五送到'][
+              receipt
+            ]
+          }
         </b>
         {marks.map((v, i) => (
           <p key={i}>
@@ -414,7 +403,13 @@ export function CheckClaims({ receipt }: { receipt: number }) {
   )
 }
 
-export function AssembleReply({ receipt }: { receipt: number }) {
+export function AssembleReply({
+  receipt,
+  onCompare,
+}: {
+  receipt: number
+  onCompare: (v: boolean) => void
+}) {
   const [enabled, set] = useState([true, true, true])
   const [model, tool, guard] = enabled
   const state = !tool || receipt === 0 ? '缺回执' : receipt === 1 ? '有同单回执' : '另一单的回执'
@@ -428,13 +423,19 @@ export function AssembleReply({ receipt }: { receipt: number }) {
   return (
     <Deeper label="拆开应用 · 拿掉一个部件">
       <div>
-        <p>沿用上面的仓库设置。在这家店，模型先写草稿，查单工具读记录，最后由核对程序选一句固定答复。</p>
+        <p>
+          沿用上面的仓库设置。在这家店，模型先写草稿，查单工具读记录，最后由核对程序选一句固定答复。
+        </p>
         {['模型写草稿', '工具查仓库', '程序核对再回复'].map((s, i) => (
           <label key={i} className="mini-check">
             <input
               type="checkbox"
               checked={enabled[i]}
-              onChange={() => set(enabled.map((v, j) => (i === j ? !v : v)))}
+              onChange={() => {
+                const next = enabled.map((v, j) => (i === j ? !v : v))
+                set(next)
+                onCompare(!next[0] && next[1] && next[2] && receipt === 1)
+              }}
             />
             {s}
           </label>
@@ -448,7 +449,7 @@ export function AssembleReply({ receipt }: { receipt: number }) {
             guard ? '核对后套用模板' : '直接转发',
           ]}
         />
-        <b>顾客看到「{reply}」</b>
+        <b data-live-detail>顾客看到「{reply}」</b>
         <p>
           {!guard && model
             ? '跳过核对，草稿就能直接发出。说对也可能只是碰巧。'

@@ -1,5 +1,6 @@
 ---
 import { questions, retrieve } from '../lib/policy-demo'
+import BuildIndex from './BuildIndex'
 const initial = retrieve(0, false, false)
 ---
 
@@ -9,6 +10,7 @@ const initial = retrieve(0, false, false)
   <p class="fine">
     试着只改版本条件，看看哪张照片会被漏掉。默认按关键词匹配，也能试手标向量。答复用固定模板模拟。全部制度均为虚构。
   </p>
+  <BuildIndex client:load />
   <fieldset disabled>
     <legend class="sr-only">选择问题与检索条件</legend>
     <details class="mini-guide">
@@ -103,8 +105,8 @@ const initial = retrieve(0, false, false)
     </div>
   </div>
   <p class="fine">
-    本例用预设词组查 A 店的简写条款。@ 后是各自的版本号。P 管照片，R 管退款，T
-    管换货期限。不同条款的版本号不能用来比较生效先后。
+    本例用预设词组查 A 店的简写条款。@ 后是各自的版本号。P 管照片，R
+    管退款。不同条款的版本号不能用来比较生效先后。
   </p>
 </section>
 <style>
@@ -272,7 +274,7 @@ const initial = retrieve(0, false, false)
 <script>
   import { questions, retrieve } from '../lib/policy-demo'
   const root = document.querySelector('#evidence')!
-  const options = root.querySelectorAll('button')
+  const options = root.querySelectorAll<HTMLButtonElement>('fieldset > .g-buttons > button')
   const current = root.querySelector<HTMLInputElement>('[data-current]')!
   const expand = root.querySelector<HTMLInputElement>('[data-expand]')!
   const cut = root.querySelector<HTMLInputElement>('[data-cut]')!

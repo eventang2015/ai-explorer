@@ -1,5 +1,6 @@
 import { Adjust, SortCases } from './InsidePractice'
 import { Tokens, WindowBudget, MapPractice } from './InsideText'
+import { RealVectors } from './FieldSamples'
 import Prompt from './PromptLab'
 import { useEffect, useState } from 'react'
 import { Choice, Facts, Meters, MiniBench, Trail } from './MiniBench'
@@ -7,6 +8,7 @@ import { Choice, Facts, Meters, MiniBench, Trail } from './MiniBench'
 type LabProps = { id: string }
 
 function Family({ id }: LabProps) {
+  const [classified, setClassified] = useState(false)
   const labels = ['AI', '机器学习', '深度学习', '大语言模型']
   const [kind, pick] = useState(0)
   const [marks, set] = useState<number[]>([])
@@ -21,14 +23,15 @@ function Family({ id }: LabProps) {
   return (
     <MiniBench
       id={id}
-      extension={<SortCases />}
+      extension={<SortCases onClassify={setClassified} />}
       title="售后系统里的四层关系"
-      task="选一种做法。它所在的蓝框外面，还有哪些大类也包含它？把这些大类一一勾上。"
+      task="找出常见大语言模型所在的外层。再展开「给案例归类」，看一眼验图工具和语言模型的共同点。"
       reset={() => {
         pick(0)
         set([])
+        setClassified(false)
       }}
-      pass={kind === 3 && ok}
+      pass={kind === 3 && ok && classified}
       controls={
         <>
           <Choice
@@ -47,7 +50,9 @@ function Family({ id }: LabProps) {
                 <input
                   type="checkbox"
                   checked={marks.includes(i)}
-                  onChange={() => set(marks.includes(i) ? marks.filter((v) => v !== i) : [...marks, i])}
+                  onChange={() =>
+                    set(marks.includes(i) ? marks.filter((v) => v !== i) : [...marks, i])
+                  }
                 />
                 {s}
               </label>
@@ -75,11 +80,13 @@ function Family({ id }: LabProps) {
         {ok ? '外层已找全' : marks.some((n) => n >= kind) ? '看一看蓝框外面' : '还有外层没勾'}
       </strong>
       <p>{notes[kind]}</p>
+      {kind === 3 && ok && !classified && <p>还差一个对照。给下方的验图卡归类。</p>}
     </MiniBench>
   )
 }
 
 function Parameters({ id }: LabProps) {
+  const [fit, setFit] = useState(false)
   const [model, pickModel] = useState(1)
   const [format, pickFormat] = useState(0)
   const count = [0.5, 1, 3, 7][model]
@@ -87,17 +94,23 @@ function Parameters({ id }: LabProps) {
   return (
     <MiniBench
       id={id}
-      extension={<Adjust />}
-      title="给模型的数字装箱"
-      task="每格代表十亿个参数。选一个模型，再给每个数字分配空间。数字个数变了吗？整箱变大还是变小？"
+      title="先改一个数，再装下三十亿个数"
+      task="把「想换货」的误差调到 0。再给 3B 模型装箱。权重的值、参数的个数和每个数占的空间分别影响什么？"
       reset={() => {
         pickModel(1)
         pickFormat(0)
+        setFit(false)
       }}
-      pass={count === 3 && bytes === 2}
+      pass={count === 3 && bytes === 2 && fit}
       controls={
         <>
-          <Choice label="参数数量" labels={['0.5B', '1B', '3B', '7B']} value={model} pick={pickModel} />
+          <Adjust onFit={setFit} />
+          <Choice
+            label="参数数量"
+            labels={['0.5B', '1B', '3B', '7B']}
+            value={model}
+            pick={pickModel}
+          />
           <Choice
             label="每个参数占用"
             labels={['4 字节', '2 字节', '1 字节']}
@@ -126,6 +139,7 @@ function Parameters({ id }: LabProps) {
         ]}
       />
       <strong>约 {count * bytes} GB</strong>
+      <p>{fit ? '换货便签的误差已降到 0。' : '先选「想换货」，移动滑块看预测离 1 还有多远。'}</p>
       <p>
         B 在模型名里表示十亿，GB 在这里按十亿字节算。半格代表
         0.5B。运行时还要给输入和临时结果留空间。用更少的字节表示每个数，也可能改变回答。
@@ -139,6 +153,10 @@ function Api({ id }: LabProps) {
   const [order, select] = useState(0)
   const [mode, choose] = useState(0)
   const [step, move] = useState(0)
+  const [seen, record] = useState(0)
+  useEffect(() => {
+    if (step === 3 && mode === 0 && order === 1) record((v) => v | (service ? 2 : 1))
+  }, [step, mode, order, service])
   const working = step === 1 || step === 2
   useEffect(() => {
     if (!working) return
@@ -181,8 +199,9 @@ function Api({ id }: LabProps) {
         select(0)
         choose(0)
         chooseService(0)
+        record(0)
       }}
-      pass={!model && same && mode === 0 && step === 3}
+      pass={seen === 3 && step === 3 && mode === 0 && same}
       controls={
         <>
           <Choice
@@ -213,7 +232,12 @@ function Api({ id }: LabProps) {
             }}
           />
           <div className="g-buttons">
-            <button type="button" className="mini-primary" disabled={working} onClick={() => move(1)}>
+            <button
+              type="button"
+              className="mini-primary"
+              disabled={working}
+              onClick={() => move(1)}
+            >
               发送请求
             </button>
           </div>
@@ -240,11 +264,27 @@ function Api({ id }: LabProps) {
             '准备查单',
             model ? '请求发往模型' : '请求发往门店',
             model ? '等待生成' : '等待门店结果',
-            model && !mode ? '有草稿，缺物流依据' : same && !mode ? '可以回复 · 运输中' : '暂时不能确认',
+            model && !mode
+              ? '有草稿，缺物流依据'
+              : same && !mode
+                ? '可以回复 · 运输中'
+                : '暂时不能确认',
           ][step]
         }
       </strong>
       {step === 3 && <p>{hint}</p>}
+      <Facts
+        rows={[
+          ['同一单 · 订单 API', seen & 1 ? '200 · 运输中，有业务记录' : '选 AX1234，成功查询一次'],
+          [
+            '同一单 · 语言模型 API',
+            seen & 2 ? '200 · 生成「已送达」，没有物流依据' : '用同一单号再请模型写一句',
+          ],
+        ]}
+      />
+      {seen === 3 && (
+        <p>两次都成功。一个查到了记录，一个写完了句子。告诉小林物流进度，你会用哪一份？</p>
+      )}
     </MiniBench>
   )
 }
@@ -254,7 +294,12 @@ function WindowLab({ id }: LabProps) {
   const content = ['今天天气很好', 'AX1234 到哪了？', 'AX1234 运输中', '只说已知状态，不猜日期']
   const [kept, set] = useState([0, 1, 2])
   const [full, warn] = useState(false)
+  const [budget, report] = useState('缺材料')
+  const [overflow, observe] = useState(false)
   const pass = [1, 2, 3].every((i) => kept.includes(i))
+  useEffect(() => {
+    if (pass && budget.startsWith('超过')) observe(true)
+  }, [pass, budget])
   function toggle(i: number) {
     warn(false)
     if (kept.includes(i)) set(kept.filter((n) => n !== i))
@@ -264,14 +309,16 @@ function WindowLab({ id }: LabProps) {
   return (
     <MiniBench
       id={id}
-      extension={<WindowBudget names={options} {...{ content, kept }} />}
+      extension={<WindowBudget report={report} names={options} {...{ content, kept }} />}
       title="三格窗口，留给哪三张卡？"
       task="这次只能传入三张卡片。点已选卡片可取出，再点别的卡片填入空位。哪张取出后，助手就说不准订单进度了？"
       reset={() => {
         set([0, 1, 2])
+        observe(false)
+        report('缺材料')
         warn(false)
       }}
-      pass={pass}
+      pass={pass && overflow && budget.startsWith('能装下')}
       controls={
         <fieldset>
           <legend>可用材料</legend>
@@ -307,10 +354,17 @@ function WindowLab({ id }: LabProps) {
             : !kept.includes(2)
               ? '缺回执，无法确认状态'
               : pass
-                ? 'AX1234 正在运输中。'
+                ? budget
                 : '有状态，缺少回答要求'}
       </strong>
-      <p>已用 {kept.length} / 3 格。本例按整张卡计数。真实窗口按 Token 计，还要为回复留出空间。</p>
+      <p>
+        选了 {kept.length} / 3 张。
+        {pass
+          ? overflow
+            ? '下方可以改用更大窗口或压缩要求。调整完再看答复。'
+            : '展开「换成不同长度」，用 32 片容量、预留 4 片，观察一次放不下的情况。'
+          : '先留下问题、同单回执和回答要求，再算长度。'}
+      </p>
     </MiniBench>
   )
 }
@@ -331,11 +385,18 @@ function Embedding({ id }: LabProps) {
     [5, 1],
   ]
   const distance = points.slice(1).map(([x, y]) => Math.hypot(x - points[0][0], y - points[0][1]))
-  const rank = mode ? Number(distance[1] < distance[0]) : Number(overlap[1].length > overlap[0].length)
+  const rank = mode
+    ? Number(distance[1] < distance[0])
+    : Number(overlap[1].length > overlap[0].length)
   return (
     <MiniBench
       id={id}
-      extension={<MapPractice />}
+      extension={
+        <>
+          <MapPractice />
+          <RealVectors />
+        </>
+      }
       title="同样在问时间，找哪一条？"
       task="小林问「钱什么时候回来」。一边按共同汉字数排，一边用表示意思的两列数字比距离。切换找法，再选一条材料。"
       reset={() => {
@@ -404,7 +465,10 @@ function Embedding({ id }: LabProps) {
         <>
           <Trail items={[query, '逐字比较', '共用「' + overlap[0] + '」']} />
           <Meters
-            bars={labels.map((name, i) => [name.includes('换') ? '换货' : '退款', overlap[i].length])}
+            bars={labels.map((name, i) => [
+              name.includes('换') ? '换货' : '退款',
+              overlap[i].length,
+            ])}
             max={query.length}
             unit=" 字"
           />

@@ -1,0 +1,29 @@
+---
+import Page from '../../layouts/Page.astro'
+import ConceptAtlas from '../../components/ConceptAtlas'
+import DataPath from '../../components/DataPath'
+import { primer } from '../../data/primer'
+import '../../styles/guide.css'
+---
+
+<Page title="我的 AI 知识图" active="快速入门">
+  <div class="guide">
+    <a href="/start/" class="eyeline">
+      ← AI 通识　/　24 讲
+    </a>
+    <h1>我的 AI 知识图</h1>
+    <p class="deck">
+      从一个熟悉的词出发，沿连线找它的伙伴。做过实验的节点会点亮，点亮表示有过操作记录。
+    </p>
+    <ConceptAtlas pages={primer.map(({ id, href, group }) => ({ id, href, group }))} client:load />
+    <h2 id="flow">拿走一个部件，答复还成立吗？</h2>
+    <DataPath client:load />
+    <div class="g-links">
+      <a class="accent" href="/start/clinic/">
+        去诊断一份故障记录 →
+      </a>
+      <a href="/me/#map">学习地图</a>
+      <a href="/start/#reviews">五组复习</a>
+    </div>
+  </div>
+</Page>

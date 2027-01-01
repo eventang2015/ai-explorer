@@ -1,0 +1,112 @@
+.applied-lab {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--sheet);
+  color: var(--ink);
+  margin-block: 16px;
+  scroll-margin-top: 104px;
+  overflow-wrap: anywhere;
+}
+.applied-lab summary {
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 650;
+  padding: 16px;
+  line-height: 1.65;
+}
+.applied-lab summary small {
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.applied-lab .ap-body {
+  padding: 0 clamp(14px, 3vw, 24px) 18px;
+  line-height: 1.7;
+}
+.applied-lab .ap-body p {
+  margin: 8px 0;
+}
+.applied-lab fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 194px), 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.applied-lab legend {
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.applied-lab label {
+  font-size: 0.94rem;
+  display: grid;
+  align-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+.applied-lab :is(input, select, button) {
+  font: inherit;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  min-height: 44px;
+  padding: 6px 10px;
+  accent-color: var(--blue);
+}
+.applied-lab :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+.applied-lab input[type='range'] {
+  padding: 0;
+  cursor: pointer;
+}
+.applied-lab .ap-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.applied-lab input[type='checkbox'] {
+  order: -1;
+  width: 21px;
+  height: 21px;
+  min-height: 0;
+  flex-shrink: 0;
+}
+.applied-lab .ap-view {
+  background: var(--soft);
+  border-left: 3px solid var(--blue);
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.applied-lab .ap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 0.95rem;
+}
+.applied-lab button {
+  cursor: pointer;
+}
+.applied-lab button:first-child {
+  border-color: var(--blue);
+  color: var(--blue);
+  font-weight: 650;
+}
+.applied-lab button:hover {
+  background: var(--soft);
+}
+.applied-lab :focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.applied-lab [data-done='true'] strong {
+  color: var(--blue);
+}

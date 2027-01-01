@@ -8,6 +8,8 @@ import ExtraLab from '../../components/ExtraLab.astro'
 import ActionsLab from '../../components/ActionsLab.astro'
 import PrimerStation from '../../components/PrimerStation.astro'
 import { dimensions } from '../../lib/primer-progress'
+import DataPath from '../../components/DataPath'
+import Applied from '../../components/Applied'
 import Solo from '../../components/Solo'
 import { independent } from '../../data/independent'
 import { stops } from '../../data/stops'
@@ -117,6 +119,7 @@ const [ask, right, wrong, why] = challenge.transfer
         <a href="#reason">先读讲解</a>
         <a href="#check">自测</a>
         <a href="#solo">独立挑战</a>
+        <a href={id === '0.06' ? '#industry' : '#applied'}>换个场景动手</a>
         {stops[id] && <a href="#review-stop">分组复习</a>}
       </div>
     </div>
@@ -164,6 +167,7 @@ const [ask, right, wrong, why] = challenge.transfer
           </section>
         ))}
       </div>
+      {i >= 8 && <DataPath compact client:load />}
       <Check track={id} index={i} ask={q.check} right={q.yes} wrong={q.no} why={q.why} />
       <Check track={id} index={i} transfer ask={ask} right={right} wrong={wrong} why={why} />
       <nav class="dimensions" data-progress={id} aria-label="本讲记录">
@@ -177,6 +181,11 @@ const [ask, right, wrong, why] = challenge.transfer
       </nav>
       <p class="fine" data-summary role="status"></p>
       <Solo id={id} q={independent[id]} client:load />
+      {id !== '0.06' && <Applied id={id} client:load />}
+      <div class="shortcuts">
+        <a href={'/start/map/?lesson=' + id}>这讲在知识图的哪里？</a>
+        <a href={'/start/clinic/?case=' + (i < 15 ? 0 : i < 17 ? 1 : 2)}>排查一次助手故障 →</a>
+      </div>
       {stops[id] && (
         <>
           <Solo id={id} q={stops[id]} review client:load />

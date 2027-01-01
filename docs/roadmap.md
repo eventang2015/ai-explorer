@@ -4,7 +4,17 @@
 
 [选路线或比较项目阶段](https://ai-explorer-1nw.pages.dev/paths/)。只想看懂原理，可以选择 70 节网页课，按页底的「下一节网页课」前进。做工程实验，可以沿下面的 20 周计划走。
 
-第一次接触 AI，可以先用浏览器体验[24 讲通识](https://ai-explorer-1nw.pages.dev/start/)，无需编程。先在[记忆实验](https://ai-explorer-1nw.pages.dev/start/0.03/#memory)里切换会话，再[查一条换货制度](https://ai-explorer-1nw.pages.dev/start/0.04/#evidence)，最后用[毕业搭建](https://ai-explorer-1nw.pages.dev/start/0.06/#graduation)分别完成制度只读、授权查单和办理换货。每讲都可以先跟着做，再独立解一道新题。每组末尾有[复习题](https://ai-explorer-1nw.pages.dev/start/#reviews)，最后用[十个需求](https://ai-explorer-1nw.pages.dev/start/#select-tech)练习选择技术。每讲约 10～20 分钟，可从[学习地图](https://ai-explorer-1nw.pages.dev/me/#map)单独回到尚未完成的动手任务或自测。能说清楚「这句回复用了哪些资料、谁查了订单、有没有真的提交」就可以进入系统课。
+第一次接触 AI，可以先走[24 讲通识](https://ai-explorer-1nw.pages.dev/start/)。每讲先猜结果，动手改一个条件，再合上讲解，用新材料验证。前 23 讲有单独的换场景实操，最后一讲换行业搭建助手。全程只需浏览器。
+
+| 进度 | 学完后试着解释 | 自己验证 |
+| --- | --- | --- |
+| 第 1–4 讲 | 改一条样本会影响哪些判断？ | [冻结参数](https://ai-explorer-1nw.pages.dev/start/0.08/#task)后换两条留言，检查参数有没有变。 |
+| 第 5–8 讲 | 最常被选中的词，为什么也可能说错？ | [改变采样温度](https://ai-explorer-1nw.pages.dev/start/0.02/#task)，把理论概率、抽取次数和门店回执分开看。 |
+| 第 9–12 讲 | 谁拿到了订单号，谁真正查过物流？ | 在[数据流实验](https://ai-explorer-1nw.pages.dev/start/map/#flow)里关掉授权，再去掉模型，分别预测结果。 |
+| 第 13–17 讲 | 助手漏掉一张照片，资料一定没入库吗？ | [切分制度](https://ai-explorer-1nw.pages.dev/start/0.04/#evidence)，改断点或带上相邻段，核对送入模型的文字。 |
+| 第 18–24 讲 | 谁选下一步，谁有权提交，怎样知道办好了？ | 先做[三种售后助手](https://ai-explorer-1nw.pages.dev/start/0.06/#graduation)，再做[图书馆续借](https://ai-explorer-1nw.pages.dev/start/0.06/#industry)。验证本人、他人、已预约、已续过和未确认五种情况。 |
+
+每组末尾有[复习题](https://ai-explorer-1nw.pages.dev/start/#reviews)。再用[十个需求](https://ai-explorer-1nw.pages.dev/start/#select-tech)选择技术，到[故障诊断实验室](https://ai-explorer-1nw.pages.dev/start/clinic/)挑同一症状的两份记录，分别找出最早的异常，修复后重放。能用两份不同的证据解释为什么处理方法不同，就可以继续系统课。在[学习地图](https://ai-explorer-1nw.pages.dev/me/#map)可以找回错题、提示和实操记录。
 
 计划用 20 周、每周约 10～15 小时，逐步搭建一个音箱售后助手。时间用于学习与核心实验，网站制作和选修实验另计。每个阶段都保留上个版本，把同一张工单交给新旧版本处理，解释差异。
 

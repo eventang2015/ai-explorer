@@ -124,7 +124,7 @@ export function MiniBench({
       <p className="eyeline">动手试试　/　浏览器模拟 · 无需模型</p>
       <h2>{title}</h2>
       <p className="mini-instruction">{task}</p>
-      <div className="mini-layout">
+      <div className="mini-layout" data-view={id === '0.02' ? 'sampling' : undefined}>
         <fieldset key={round} className="mini-inputs" aria-label="实验操作" disabled={!ready}>
           {controls}
         </fieldset>
@@ -148,8 +148,10 @@ export function MiniBench({
           onClick={() => {
             const inputs = result.current?.previousElementSibling
             const choices = Array.from(
-              inputs?.querySelectorAll<HTMLElement>('button[aria-pressed="true"],input:checked') ?? [],
-              (el) => el.getAttribute('aria-label') || el.closest('label')?.innerText || el.innerText,
+              inputs?.querySelectorAll<HTMLElement>('button[aria-pressed="true"],input:checked') ??
+                [],
+              (el) =>
+                el.getAttribute('aria-label') || el.closest('label')?.innerText || el.innerText,
             )
             const readings = Array.from(
               result.current?.querySelectorAll<HTMLElement>('dl,.mini-meters,strong') ?? [],
@@ -178,7 +180,12 @@ export function MiniBench({
         {previous && '上一次 · ' + previous}
       </div>
       {extension && (
-        <fieldset className="inside" disabled={!ready} key={'extension' + round} aria-label="继续实验">
+        <fieldset
+          className="inside"
+          disabled={!ready}
+          key={'extension' + round}
+          aria-label="继续实验"
+        >
           {extension}
         </fieldset>
       )}
