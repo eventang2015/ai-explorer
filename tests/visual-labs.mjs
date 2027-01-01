@@ -69,7 +69,7 @@ export async function visualChecks(browser, baseURL, out, scope = 'all') {
         await match('.stop:visible .tour-facts', /查单 1 次/)
         await snap('tour', '.tour')
         await go('/start/0.06/#assembly')
-        assert.equal(await $('.assembly .toggles').count(), 0)
+        assert.equal(await $('.assembly .toggles:visible').count(), 0)
         for (const [i, re] of [
           /无法确认/,
           /外箱面单/,

@@ -22,8 +22,12 @@ import '../../styles/guide.css'
       <a href="/start/0.06/#assembly">直接组装助手</a>
     </div>
     <p class="fine" data-primer-progress>
-      先猜一次，只改一个条件，最后做一道自测。自测记录留在本浏览器。
+      先猜一次，再做动手任务，最后试着解释并换个场景判断。三项结果分别保存在本浏览器。
     </p>
+    <div class="route-status">
+      <a hidden data-last-view></a>
+      <a href="/me/#map">查看学习地图 →</a>
+    </div>
     <div class="g-index">
       {primerGroups.map((group) => (
         <section class="primer-group">
@@ -51,58 +55,70 @@ import '../../styles/guide.css'
       ))}
     </div>
     <p class="fine">
-      通识自测和 170 节系统课分开记录。学完后可继续 <a href="/paths/#principles">AI 原理</a> 或{' '}
+      通识进度和 170 节系统课分开记录。学完后可继续 <a href="/paths/#principles">AI 原理</a> 或{' '}
       <a href="/paths/#project">AI 应用开发</a>。
     </p>
   </div>
 </Page>
 <script>
   import { read } from '../../lib/learn'
+  import { overview, dimensions, complete } from '../../lib/primer-progress'
   const initialNote = document.querySelector('[data-primer-progress]')!.textContent
   function progress() {
     const cards = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-primer-id]'))
     const link = document.querySelector<HTMLAnchorElement>('[data-primer-start]')!
+    const prev = document.querySelector<HTMLAnchorElement>('[data-last-view]')!
     const note = document.querySelector('[data-primer-progress]')!
-    const results = cards.map((card) => read(card.dataset.primerId!))
+    const rows = cards.map((card) => read(card.dataset.primerId!))
+    const { last, next, label, counts, finished } = overview(rows)
     cards.forEach((card, i) => {
-      card.querySelector('[data-primer-mark]')!.textContent =
-        results[i].quiz === true
-          ? '· 自测通过'
-          : results[i].quiz === false
-            ? '· 再试一次'
-            : results[i].visited
-              ? '· 已读过'
+      const r = rows[i]
+      const passed = dimensions.filter(([key]) => r[key]).map(([, title]) => title)
+      card.querySelector('[data-primer-mark]')!.textContent = complete(r)
+        ? '· ✓ 三项完成'
+        : passed.length
+          ? '· ✓ ' + passed.join('、')
+          : r.quiz === false || r.transfer === false
+            ? '· 待复习'
+            : r.visited
+              ? '· 浏览过'
               : ''
     })
-    const total = results.filter((row) => row.quiz === true).length
-    const last = results.reduce(
-      (n, row, i) => ((row.visited ?? 0) > (results[n]?.visited ?? 0) ? i : n),
-      -1,
-    )
-    if (last < 0 && !results.some((row) => row.quiz != null)) {
-      link.href = cards[0].pathname
-      link.textContent = '从第 1 讲开始 →'
-      note.textContent = initialNote
-      return
+    prev.hidden = last < 0
+    if (last >= 0) {
+      prev.href = cards[last].pathname
+      prev.textContent = '上次浏览 · 第 ' + (last + 1) + ' 讲'
     }
-    const firstPending = results.findIndex((r) => r.quiz !== true)
-    const afterLast = results.findIndex((r, i) => i >= last && r.quiz !== true)
-    const next = afterLast >= 0 ? afterLast : firstPending
     note.textContent =
-      '自测通过 ' +
-      total +
-      ' / ' +
-      cards.length +
-      ' 讲 · 当前浏览器保存。' +
-      (next < 0 ? '你可以任选一讲复习。' : '可直接跳到任意一讲。')
-    link.href = cards[Math.max(next, 0)].pathname
-    link.textContent = next < 0 ? '从头复习 →' : '继续第 ' + (next + 1) + ' 讲 →'
+      last < 0 && !counts.some(Boolean)
+        ? initialNote
+        : '三项完成 ' +
+          finished +
+          ' / ' +
+          rows.length +
+          ' 讲。' +
+          dimensions
+            .map(([, title], i) => title + ' ' + counts[i] + ' / ' + rows.length)
+            .join(' · ') +
+          (next < 0
+            ? '。可以继续学原理或动手开发。'
+            : '。按顺序从最早缺项的那一讲继续，也可以自由选讲。')
+    link.href = next < 0 ? '/me/#map' : cards[next].pathname
+    link.textContent = label + ' →'
   }
   progress()
   window.addEventListener('pageshow', progress)
   window.addEventListener('storage', progress)
 </script>
 <style>
+  .route-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    font-size: 15px;
+    color: var(--blue);
+    font-weight: 600;
+  }
   .primer-home .g-index {
     display: block;
   }

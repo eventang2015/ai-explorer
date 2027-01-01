@@ -3,6 +3,11 @@ import { workshops, workshopPath } from '../../data/workshops'
 import Page from '../../layouts/Page.astro'
 import { primer } from '../../data/primer'
 import { primerLabs } from '../../data/primer-labs'
+import { challenges } from '../../data/challenges'
+import ExtraLab from '../../components/ExtraLab.astro'
+import ActionsLab from '../../components/ActionsLab.astro'
+import PrimerStation from '../../components/PrimerStation.astro'
+import { dimensions } from '../../lib/primer-progress'
 import Check from '../../components/Check.astro'
 import Walk from '../../components/Walk.astro'
 import TopicLinks from '../../components/TopicLinks.astro'
@@ -28,8 +33,20 @@ const related: Record<string, string[]> = {
   '0.05': ['mcp', 'skills'],
   '0.06': ['agent', 'harness', 'diagnose'],
   '0.10': ['diagnose'],
+  '0.17': ['prompt'],
+  '0.19': ['neighbors'],
+  '0.20': ['graph'],
+  '0.21': ['mcp'],
+  '0.22': ['skills'],
+  '0.23': ['agent'],
+  '0.24': ['harness'],
 }
 const further: Record<string, [string, string][]> = {
+  '0.13': [['1.02', '试着调一个神经元']],
+  '0.14': [['1.03', '数字怎样从错误中调整']],
+  '0.15': [['1.05', '词元怎样合并']],
+  '0.16': [['2.01', '从发出请求到收到回应']],
+  '0.18': [['3.01', '模拟窗口容量']],
   '0.07': [['1.01', '手写一条分流规则']],
   '0.08': [
     ['1.01', '给模型多留一条线索'],
@@ -55,23 +72,15 @@ const further: Record<string, [string, string][]> = {
     ['5.05', '本机搭建问答'],
   ],
 }
-const target =
-  id === '0.03'
-    ? 'memory'
-    : id === '0.04'
-      ? 'evidence'
-      : id === '0.06'
-        ? 'assembly'
-        : Object.hasOwn(primerLabs, id)
-          ? 'experiment'
-          : 'tour-entry'
+const challenge = challenges[id]
+const [ask, right, wrong, why] = challenge.transfer
 ---
 
 <Page title={q.title} active="快速入门">
   <div class="guide story">
     <div class="narrative">
       <div class="way">
-        <a href="/start/">AI 通识</a>　/　第 {i + 1} 讲 · {q.group}　/　约 {q.minutes} 分钟
+        <a href="/start/">AI 通识</a> · 第 {i + 1} 讲　{q.group} <span>约 {q.minutes} 分钟</span>
       </div>
       <details class="primer-toc">
         <summary>查看 {primer.length} 讲目录</summary>
@@ -86,22 +95,60 @@ const target =
       </details>
       <h1>{q.title}</h1>
       <p class="deck">{q.hook}</p>
-      <a class="text-link" href={'#' + target}>
-        直接动手试试 ↓
-      </a>
-      <details class="predict">
-        <summary>
-          {q.guess}
-          <small>想一想，展开看解释</small>
-        </summary>
-        <p>{q.reveal}</p>
-      </details>
-      <Walk steps={q.walk} />
+      <div class="guess-box">
+        <label for="my-guess">
+          <b>先猜一猜</b> {q.guess}
+        </label>
+        <input
+          id="my-guess"
+          type="text"
+          autocomplete="off"
+          maxlength="140"
+          placeholder="可选，写下你的想法，仅本页可见"
+        />
+      </div>
+      <div class="shortcuts">
+        <a class="text-link" href="#task">
+          直接动手试试 ↓
+        </a>
+        <a href="#reason">先读讲解</a>
+        <a href="#check">自测</a>
+      </div>
+    </div>
+    <PrimerStation id={id} title={q.title} task={challenge.task} hint={challenge.hint}>
+      {Object.hasOwn(primerLabs, id) && <PrimerLab id={id} />}
+      {Number(id.slice(2)) >= 13 && Number(id.slice(2)) < 20 && <ExtraLab id={id} />}
+      {Number(id.slice(2)) >= 20 && <ActionsLab id={id} />}
       {id === '0.05' && (
         <div id="tour-entry">
           <RequestTour />
         </div>
       )}
+      {id === '0.03' && (
+        <section class="station" id="memory">
+          <p class="eyeline">记忆实验　/　两个人 · 两段对话</p>
+          <h2>换一个会话，还能记得什么？</h2>
+          <MemoryLab client:load />
+        </section>
+      )}
+      {id === '0.04' && <PolicyLab />}
+      {id === '0.06' && (
+        <section class="station" id="assembly">
+          <p class="eyeline">组装实验　/　拆装对照</p>
+          <h2>一张工单，九个开关</h2>
+          <Assembly client:load />
+        </section>
+      )}
+    </PrimerStation>
+    <div class="narrative" id="reason">
+      <details class="predict">
+        <summary>
+          回看你的猜想 <small>{q.guess}</small>
+          <span data-mine hidden></span>展开对照解释
+        </summary>
+        <p>{q.reveal}</p>
+      </details>
+      <Walk steps={q.walk} />
       <div data-explain>
         {q.parts.map(([heading, a, b]) => (
           <section>
@@ -111,25 +158,18 @@ const target =
           </section>
         ))}
       </div>
-      {Object.hasOwn(primerLabs, id) && <PrimerLab id={id} />}
-    </div>
-    {id === '0.03' && (
-      <section class="station" id="memory">
-        <p class="eyeline">记忆实验　/　两个人 · 两段对话</p>
-        <h2>换一个会话，还能记得什么？</h2>
-        <MemoryLab client:load />
-      </section>
-    )}
-    {id === '0.04' && <PolicyLab />}
-    {id === '0.06' && (
-      <section class="station" id="assembly">
-        <p class="eyeline">组装实验　/　拆装对照</p>
-        <h2>一张工单，九个开关</h2>
-        <Assembly client:load />
-      </section>
-    )}
-    <div class="narrative">
-      <Check track={id} ask={q.check} right={q.yes} wrong={q.no} why={q.why} />
+      <Check track={id} index={i} ask={q.check} right={q.yes} wrong={q.no} why={q.why} />
+      <Check track={id} index={i} transfer ask={ask} right={right} wrong={wrong} why={why} />
+      <nav class="dimensions" data-progress={id} aria-label="本讲记录">
+        {dimensions.map(([key, title, hash]) => (
+          <a href={hash} data-part={key}>
+            {title}
+            <span></span>
+          </a>
+        ))}
+        <a href="/me/#map">学习地图 →</a>
+      </nav>
+      <p class="fine" data-summary role="status"></p>
       <p>{q.next}</p>
       <nav class="g-links" aria-label="继续学习">
         <a href={prev?.href ?? '/start/'}>{prev ? '← 上一讲' : '通识目录'}</a>
@@ -165,7 +205,85 @@ const target =
   </div>
   <Gloss />
 </Page>
+<script>
+  import { read } from '../../lib/learn'
+  import { dimensions, complete } from '../../lib/primer-progress'
+  const field = document.querySelector<HTMLInputElement>('#my-guess')!
+  const mine = document.querySelector<HTMLElement>('[data-mine]')!
+  const box = document.querySelector<HTMLElement>('[data-progress]')!
+  function render() {
+    const row = read(box.dataset.progress!)
+    const summary = document.querySelector('[data-summary]')!
+    for (const [key] of dimensions) {
+      const link = box.querySelector<HTMLElement>('[data-part="' + key + '"]')!
+      link.toggleAttribute('data-passed', !!row[key])
+      link.querySelector('span')!.textContent = row[key]
+        ? ' ✓'
+        : row[key] === false
+          ? ' · 再试'
+          : ' · 待做'
+    }
+    summary.textContent = complete(row)
+      ? '三项都完成了。试着用一句话讲给朋友听。'
+      : '点上方任一项可回去练习。你也可以直接往下学。'
+    mine.hidden = !field.value.trim()
+    mine.textContent = '你的预测　' + field.value
+  }
+  field.addEventListener('input', render)
+  window.addEventListener('ae:update', render)
+  window.addEventListener('pageshow', render)
+  window.addEventListener('storage', render)
+  render()
+</script>
 <style>
+  .guess-box {
+    padding: 15px 18px;
+    border-radius: 18px;
+    background: var(--wash);
+    line-height: 1.65;
+  }
+  .guess-box input {
+    font-size: 16px;
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    padding: 9px 12px;
+    border-radius: 12px;
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+  }
+  .guess-box b,
+  .shortcuts a,
+  .dimensions a {
+    color: var(--blue);
+  }
+  .shortcuts,
+  .dimensions {
+    display: flex;
+    align-items: center;
+    gap: 8px 18px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    font-size: 15px;
+  }
+  .dimensions a {
+    background: var(--sheet);
+    border-radius: 14px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+  }
+  .dimensions [data-passed] {
+    background: var(--wash);
+    font-weight: 650;
+  }
+  .predict span {
+    display: block;
+    font-weight: 400;
+    font-size: 16px;
+  }
+  .way span {
+    white-space: nowrap;
+  }
   #tour-entry {
     scroll-margin-top: 104px;
   }

@@ -20,13 +20,16 @@ export const questions = [
   { label: '退款日期', text: 'S10 退款哪天到账？', terms: ['退款', '到账'] },
 ]
 
-export function retrieve(index: number, current: boolean, expand: boolean) {
+export function retrieve(index: number, current: boolean, expand: boolean, split = false) {
   const query = questions[index]
   const terms = expand && index === 1 ? [...query.terms, '破损'] : query.terms
   const rows = clauses.map((clause) => {
     const filtered = current && !clause.active
-    const hits = filtered ? [] : terms.filter((term) => clause.text.includes(term))
-    return { ...clause, hits, filtered }
+    // Keep the same title but only the leading chunk in the retrieval index.
+    const cut = split && clause.id === photos.id
+    const text = cut ? clause.text.split('和外箱')[0] + '…' : clause.text
+    const hits = filtered ? [] : terms.filter((term) => text.includes(term))
+    return { ...clause, text, photos: cut ? '机身破损处' : clause.photos, hits, filtered, cut }
   })
   const top = rows.filter((row) => row.hits.length).sort((a, b) => b.hits.length - a.hits.length)[0]
   if (!top)
@@ -42,10 +45,12 @@ export function retrieve(index: number, current: boolean, expand: boolean) {
     : '退货入库后按原支付渠道退款。条款没有写到账日期，需要另查退款进度。'
   const note = !top.active
     ? '选中了旧版，漏掉了外箱面单。勾选「只查生效条款」，再对照出处。'
-    : index === 2
-      ? '找到了退款条款，只能证明钱退到哪里。引用正确也可能答不全问题。'
-      : index === 1
-        ? '补词找回了现行制度。这里手写了一条对应关系，没用向量模型。换成「没声音」就未必适用。'
-        : '现行条款只有两处命中，却能给出完整清单。再试「换个说法」，看看只按原词查会漏掉什么。'
+    : top.cut
+      ? '版本没错，但本次只取到了前半段。切片就是把长文拆成小段来找。试着带上相邻内容，核对清单是否完整。'
+      : index === 2
+        ? '找到了退款条款，只能证明钱退到哪里。引用正确也可能答不全问题。'
+        : index === 1
+          ? '补词找回了现行制度。这里手写了一条对应关系，没用向量模型。换成「没声音」就未必适用。'
+          : '现行条款只有两处命中，却能给出完整清单。再试「换个说法」，看看只按原词查会漏掉什么。'
   return { terms, rows, source: top.id, answer, note }
 }

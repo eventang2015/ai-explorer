@@ -47,8 +47,8 @@ export async function primerChecks(browser, baseURL, out) {
         ),
       )
       await go('/start/')
-      assert.match(await $('[data-primer-progress]').innerText(), /1 \/ 12/)
-      assert.equal(new URL(await start.evaluate((a) => a.href)).pathname, '/start/0.04/')
+      assert.match(await $('[data-primer-progress]').innerText(), /1 \/ 24/)
+      assert.equal(new URL(await start.evaluate((a) => a.href)).pathname, '/start/0.07/')
       for (const [i, q] of primer.entries()) {
         await go(q.href)
         assert.equal(
@@ -76,6 +76,12 @@ export async function primerChecks(browser, baseURL, out) {
         const toggle = lab.getByRole('button', { name, exact: true })
         await toggle.click()
         assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
+        if (q.id === '0.09') {
+          const emit = lab.getByRole('button', { name: '生成下一片' })
+          await emit.click()
+          await emit.click()
+        }
+        if (q.id === '0.01') await lab.getByRole('button', { name: '已受理，尚未批准' }).click()
         assert.match(await verdict.innerText(), pattern)
         assert.notEqual(await verdict.innerText(), initial)
         assert.ok((await lab.locator('.mini-previous').innerText()).includes(initial))
@@ -103,13 +109,13 @@ export async function primerChecks(browser, baseURL, out) {
         assert.match(await check.locator('[role=status]').innerText(), /判断正确/)
       }
       await go('/start/')
-      assert.match(await $('[data-primer-progress]').innerText(), /9 \/ 12/)
+      assert.match(await $('[data-primer-progress]').innerText(), /9 \/ 24/)
       assert.equal(
         await page.evaluate(() => JSON.parse(localStorage.getItem('ae-progress-0.03')).note),
         '我的旧笔记',
       )
       assert.deepEqual(errors, [])
-      console.log(width, '通识 12 讲顺序、旧进度、8 个演示的对照与复位、自测与错题回访通过')
+      console.log(width, '通识 24 讲顺序、旧进度、8 个演示的对照与复位、自测与错题回访通过')
     } finally {
       await page.close()
     }

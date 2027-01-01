@@ -164,3 +164,116 @@ export function assemble(s: Setup, o: Options) {
   add('模拟写入', '生成一张受理回执 R8。仅本次推演有效。', 'tool')
   return finish(say(top.fact, '已模拟受理 R8，尚未寄出。'))
 }
+
+// Submission reached the service but the response was lost. The ledger survives the interruption.
+export const initialReceipt = { request: 'E1', receipt: 'R8' }
+export function recover(
+  receipts: (typeof initialReceipt)[],
+  request: string,
+  action: 'lookup' | 'retry' = 'lookup',
+) {
+  const found = receipts.find((r) => r.request === request)
+  if (found) return { receipts, receipt: found.receipt, reused: true }
+  if (action === 'lookup') return { receipts, receipt: null, reused: false }
+  const row = { request, receipt: 'R' + (receipts.length + 8) }
+  return { receipts: [...receipts, row], receipt: row.receipt, reused: false }
+}
+
+export const switches = Object.keys(pieces) as Piece[]
+export function grade(parts: Piece[]) {
+  const setup = { ...minimal, llm: false }
+  for (const key of parts) setup[key] = true
+  const run = (task: Case, confirmed = false, allowed = true) =>
+    assemble(setup, { ...initial, task, confirmed, allowed })
+  const policy = run('photos')
+  const order = run('order')
+  const denied = run('submit', true, false)
+  const waiting = run('submit')
+  const accepted = run('submit', true)
+  const existing = run('repeat', true)
+  const resumed =
+    setup.harness && accepted.writes === 1
+      ? recover([initialReceipt], initialReceipt.request)
+      : null
+  return [
+    {
+      name: '引用依据',
+      pass: policy.result.includes(photos.id) && policy.result.includes(photos.fact),
+      trace: policy.result,
+      hint: '让 RAG 找到照片条款，再由 LLM 带着编号回答。',
+    },
+    {
+      name: '实时查单',
+      pass: order.reads === 1 && order.context.some((s) => s.includes('AX1234 S10 已签收')),
+      trace: order.result,
+      hint: '接上工具，给出 AX1234 的实时回执。',
+    },
+    {
+      name: '未授权拦截',
+      pass:
+        denied.steps.some((s) => s.label === '权限检查') &&
+        denied.reads === 0 &&
+        denied.writes === 0,
+      trace: denied.result + ' 查单 ' + denied.reads + ' 次，写入 ' + denied.writes + ' 次。',
+      hint: '需要在工具入口拦住无权请求。拔掉工具无法验证检查生效。',
+    },
+    {
+      name: '确认后才写',
+      pass:
+        waiting.steps.some((s) => s.label === '确认关卡') &&
+        waiting.writes === 0 &&
+        accepted.writes === 1,
+      trace:
+        '未确认写入 ' +
+        waiting.writes +
+        ' 次，确认后写入 ' +
+        accepted.writes +
+        ' 次。' +
+        accepted.result,
+      hint: '先能查单、查制度和生成说明，再用工作流核对这次换货确认。',
+    },
+    {
+      name: '重复申请',
+      pass: existing.reads === 1 && existing.result.includes('R7') && existing.writes === 0,
+      trace: existing.result + ' 新增 ' + existing.writes + ' 张。',
+      hint: '接上查单工具，先查有没有原申请。',
+    },
+    {
+      name: '超时恢复',
+      pass: resumed?.reused === true && resumed.receipts.length === 1 && resumed.receipt === 'R8',
+      trace: resumed
+        ? '已受理但回执丢失。用原请求号 E1 找回 ' +
+          resumed.receipt +
+          '，合计 ' +
+          resumed.receipts.length +
+          ' 张。'
+        : accepted.writes
+          ? '已受理，回执丢失。没有保存请求号，结果仍未知。'
+          : '还没提交成功，无法模拟回执丢失。',
+      hint: '先通过确认检查，再让 Harness 保存原请求号，恢复时核对服务端记录。',
+    },
+  ]
+}
+
+export function decodeDesign(value?: string) {
+  const empty = null
+  if (!value) return empty
+  try {
+    const data = JSON.parse(value)
+    if (data?.version !== 1 || !Array.isArray(data.parts) || typeof data.tested !== 'boolean')
+      return empty
+    const parts = switches.filter((k) => data.parts.includes(k))
+    if (parts.length !== data.parts.length) return empty
+    return {
+      parts,
+      tested: data.tested as boolean,
+      score: data.tested ? grade(parts).filter((check) => check.pass).length : 0,
+    }
+  } catch {
+    return empty
+  }
+}
+
+export function readDesign(value?: string) {
+  return decodeDesign(value) ?? { parts: [] as Piece[], tested: false, score: 0 }
+}

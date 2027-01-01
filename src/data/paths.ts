@@ -3,7 +3,7 @@ export const paths = [
     name: 'AI 通识',
     goal: '我想知道 AI 能做什么',
     entry: '/start/',
-    info: '12 讲 · 约 2–4 小时',
+    info: '24 讲 · 约 5 小时',
     result: '不用写代码。拆开一次售后对话，分清哪句有证据、哪步要人确认。',
   },
   {

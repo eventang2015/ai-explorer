@@ -1,0 +1,300 @@
+---
+const { id, title, task, hint } = Astro.props
+---
+
+<div class="practice" id="task" data-lesson={id} aria-label={title} role="region">
+  <nav class="practice-bar" aria-label="实验视图" hidden>
+    <button data-focus aria-pressed="false">
+      沉浸实验
+    </button>
+    <button data-controls>回操作</button>
+    <button data-output>看结果</button>
+    <button data-help>任务</button>
+  </nav>
+  <div class="assignment">
+    <strong data-task-state role="status">
+      动手任务
+    </strong>
+    <p>{task}</p>
+    <details>
+      <summary>卡住了？看提示</summary>
+      <p>{hint}</p>
+    </details>
+  </div>
+  <div class="activity">
+    <script is:inline>
+      // An island may become interactive before the bundled page script arrives.
+      document.currentScript.parentElement.addEventListener('ae:task', function (event) {
+        if (event.detail?.pass && event.detail.id === this.parentElement.dataset.lesson)
+          this.dataset.solved = 'true'
+      })
+    </script>
+    <slot />
+  </div>
+  <div class="return-row">
+    <span data-task-report>做完后，可对照解释检查自己的想法。</span>
+    <button data-leave hidden>
+      回到讲解 ↓
+    </button>
+  </div>
+</div>
+<script>
+  import { read, save } from '../lib/learn'
+  const root = document.querySelector<HTMLElement>('#task')!
+  const id = root.dataset.lesson!
+  const pane = root.querySelector<HTMLElement>('.activity')!
+  const button = (name: string) => root.querySelector<HTMLButtonElement>('[data-' + name + ']')!
+  const toggle = button('focus')
+  const leave = button('leave')
+  const report = root.querySelector<HTMLElement>('[data-task-report]')!
+  const state = root.querySelector<HTMLElement>('[data-task-state]')!
+  const result = () =>
+    Array.from(
+      pane.querySelectorAll<HTMLElement>(
+        '#graduation-result, #action-result, .mini-results, .memory-lab .now, [data-policy-output], .stop:not([hidden]), .run .now, .ga-output',
+      ),
+    ).find((el) => el.getClientRects().length) ?? pane.querySelector<HTMLElement>('.ga-lead')
+  const controls = () =>
+    Array.from(
+      pane.querySelectorAll<HTMLElement>(
+        'button:enabled,input:enabled,select:enabled,textarea:enabled',
+      ),
+    ).find((el) => el.getClientRects().length)
+  function showPass(text: string) {
+    state.textContent = text
+    button('help').textContent = '任务 ✓'
+    report.textContent = text + '。可以再改一个条件，看结论还成立吗？'
+    root.toggleAttribute('data-done', true)
+  }
+  if (read(id).operated) showPass('✓ 动手任务已完成')
+  function record() {
+    if (!pane.dataset.solved) return
+    delete pane.dataset.solved
+    showPass(
+      save(id, { operated: true, visited: Date.now() })
+        ? '✓ 动手任务已完成'
+        : '本次已完成，未能保存',
+    )
+  }
+  pane.addEventListener('ae:task', record)
+  record()
+  const inert: HTMLElement[] = []
+  function focusMode(open: boolean) {
+    if (open === root.hasAttribute('data-full')) return
+    root.toggleAttribute('data-full', open)
+    document.documentElement.classList.toggle('in-practice', open)
+    toggle.textContent = open ? '退出沉浸' : '沉浸实验'
+    toggle.setAttribute('aria-pressed', String(open))
+    leave.hidden = !open
+    if (open) {
+      for (
+        let node: HTMLElement = root;
+        node.parentElement && node !== document.body;
+        node = node.parentElement
+      ) {
+        for (const other of node.parentElement.children) {
+          if (
+            other !== node &&
+            other instanceof HTMLElement &&
+            !other.inert &&
+            !['STYLE', 'SCRIPT'].includes(other.tagName)
+          ) {
+            inert.push(other)
+            other.inert = true
+          }
+        }
+      }
+      root.setAttribute('role', 'dialog')
+      root.setAttribute('aria-modal', 'true')
+      root.scrollTop = 0
+    } else {
+      inert.splice(0).forEach((node) => (node.inert = false))
+      root.setAttribute('role', 'region')
+      root.removeAttribute('aria-modal')
+      root.scrollIntoView({ behavior: 'instant' })
+    }
+    toggle.focus({ preventScroll: true })
+  }
+  function jump(node?: HTMLElement | null) {
+    if (!node) return
+    if (node.tabIndex < 0) node.tabIndex = -1
+    node.focus({ preventScroll: true })
+    node.scrollIntoView({ behavior: 'instant', block: 'start' })
+    node.classList.remove('flashed')
+    requestAnimationFrame(() => node.classList.add('flashed'))
+  }
+  toggle.onclick = () => focusMode(!root.hasAttribute('data-full'))
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && root.hasAttribute('data-full')) {
+      e.preventDefault()
+      focusMode(false)
+    }
+  })
+  leave.onclick = () => {
+    focusMode(false)
+    jump(document.querySelector<HTMLElement>('#reason'))
+  }
+  button('help').onclick = () => jump(root.querySelector<HTMLElement>('.assignment'))
+  button('controls').onclick = () => jump(controls() ?? pane)
+  const output = button('output')
+  output.onclick = () => {
+    jump(result() ?? pane)
+    output.removeAttribute('data-fresh')
+  }
+  let last = result()?.textContent
+  const observer = new MutationObserver(() => {
+    const target = result()
+    if (!target || target.textContent === last) return
+    last = target.textContent
+    output.setAttribute('data-fresh', '')
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      target.animate(
+        [
+          { backgroundColor: 'var(--wash)' },
+          { backgroundColor: getComputedStyle(target).backgroundColor },
+        ],
+        { duration: 600 },
+      )
+  })
+  observer.observe(pane, {
+    subtree: true,
+    characterData: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ['hidden'],
+  })
+  root.querySelector<HTMLElement>('.practice-bar')!.hidden = false
+</script>
+<style>
+  :global(html.in-practice) {
+    overflow: hidden;
+  }
+  .practice {
+    scroll-margin-top: 94px;
+    margin: 34px auto;
+    max-width: 1020px;
+    --offset: 50px;
+  }
+  .practice[data-full] {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    max-width: none;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--soft);
+    margin: 0;
+    padding: 0 max(10px, calc((100% - 1000px) / 2)) 32px;
+    --offset: 80px;
+  }
+  .practice-bar {
+    backdrop-filter: blur(15px);
+    position: sticky;
+    top: 78px;
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    background: var(--soft);
+    padding: 5px;
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    width: fit-content;
+    max-width: 100%;
+    margin: auto;
+    box-shadow: var(--lift);
+  }
+  .practice[data-full] .practice-bar {
+    top: 6px;
+    margin-top: 6px;
+  }
+  .practice[data-full] .practice-bar::before {
+    content: '';
+    position: absolute;
+    inset: -6px -4px -3px;
+    border-radius: 24px;
+    background: var(--soft);
+    z-index: -1;
+    pointer-events: none;
+  }
+  .practice button {
+    font-size: clamp(13px, 1.7vw, 15px);
+    line-height: 1.5;
+    min-height: 40px;
+    padding: 6px clamp(6px, 1.4vw, 16px);
+    border-radius: 17px;
+    color: var(--blue);
+    font-weight: 600;
+  }
+  .practice button:hover {
+    background: var(--wash);
+  }
+  .practice button[data-focus] {
+    background: #3344dd;
+    color: white;
+  }
+  .practice button[data-fresh] {
+    background: var(--wash);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .assignment,
+  .return-row {
+    margin: 14px auto;
+    max-width: 790px;
+    font-size: 16px;
+    border-radius: 18px;
+    padding: 14px 18px;
+    background: var(--wash);
+    line-height: 1.65;
+  }
+  .return-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    font-size: 15px;
+  }
+  .assignment strong,
+  .assignment summary {
+    color: var(--blue);
+    font-size: 15px;
+  }
+  .assignment p {
+    margin: 4px 0;
+  }
+  .assignment summary {
+    cursor: pointer;
+    width: fit-content;
+  }
+  .practice[data-done] .return-row {
+    color: var(--blue);
+  }
+  .practice :global(.activity .station),
+  .practice :global(.tour) {
+    margin: 14px auto;
+  }
+  .practice :global(.activity) {
+    display: flow-root;
+  }
+  .practice :global(.activity *),
+  .practice .assignment {
+    scroll-margin-top: var(--offset);
+  }
+  .practice :global(.flashed:focus) {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  @media (max-width: 420px) {
+    .practice-bar {
+      gap: 1px;
+    }
+    .practice button {
+      padding-inline: 7px;
+    }
+    .assignment {
+      font-size: 15px;
+    }
+  }
+</style>

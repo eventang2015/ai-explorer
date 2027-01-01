@@ -4,7 +4,7 @@
 
 [选路线或比较项目阶段](https://ai-explorer-1nw.pages.dev/paths/)。只想看懂原理，可以选择 70 节网页课，按页底的「下一节网页课」前进。做工程实验，可以沿下面的 20 周计划走。
 
-第一次接触 AI，可以先用浏览器体验[12 讲通识](https://ai-explorer-1nw.pages.dev/start/)，无需编程。先在[记忆实验](https://ai-explorer-1nw.pages.dev/start/0.03/#memory)里切换会话，再[查一条换货制度](https://ai-explorer-1nw.pages.dev/start/0.04/#evidence)，最后[拆装助手](https://ai-explorer-1nw.pages.dev/start/0.06/#assembly)。能说清楚「这句回复用了哪些资料、谁查了订单、有没有真的提交」就可以进入系统课。
+第一次接触 AI，可以先用浏览器体验[24 讲通识](https://ai-explorer-1nw.pages.dev/start/)，无需编程。先在[记忆实验](https://ai-explorer-1nw.pages.dev/start/0.03/#memory)里切换会话，再[查一条换货制度](https://ai-explorer-1nw.pages.dev/start/0.04/#evidence)，最后用[毕业搭建](https://ai-explorer-1nw.pages.dev/start/0.06/#graduation)检查六个场景。每讲约 10～20 分钟，可从[学习地图](https://ai-explorer-1nw.pages.dev/me/#map)单独回到尚未完成的动手任务或自测。能说清楚「这句回复用了哪些资料、谁查了订单、有没有真的提交」就可以进入系统课。
 
 计划用 20 周、每周约 10～15 小时，逐步搭建一个音箱售后助手。时间用于学习与核心实验，网站制作和选修实验另计。每个阶段都保留上个版本，把同一张工单交给新旧版本处理，解释差异。
 

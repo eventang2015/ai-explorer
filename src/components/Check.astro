@@ -1,10 +1,18 @@
 ---
-const { ask, right, wrong, why, track } = Astro.props
-const first = Array.from(ask as string).reduce((n, c) => n + c.charCodeAt(0), 0) % 2 === 0
+import { firstChoice } from '../lib/primer-progress'
+const { ask, right, wrong, why, track, index, transfer = false } = Astro.props
+const first = track
+  ? firstChoice(index, transfer)
+  : Array.from(ask as string).reduce((n, c) => n + c.charCodeAt(0), 0) % 2 === 0
 ---
 
-<section class="g-check" id={track ? 'check' : undefined} data-track={track}>
-  <h2>换个条件，试着判断</h2>
+<section
+  class={transfer ? 'transfer-check' : 'g-check'}
+  data-question-type={transfer ? 'transfer' : 'quiz'}
+  id={track ? (transfer ? 'transfer' : 'check') : undefined}
+  data-track={track}
+>
+  <h2>{track ? (transfer ? '换个场景，还能用吗？' : '说说你看懂了什么') : '换个条件，试着判断'}</h2>
   <p>{ask}</p>
   <div class="g-buttons">
     {(first ? [right, wrong] : [wrong, right]).map((answer) => (
@@ -20,36 +28,69 @@ const first = Array.from(ask as string).reduce((n, c) => n + c.charCodeAt(0), 0)
 </section>
 <script>
   import { save, read } from '../lib/learn'
-  for (const quiz of document.querySelectorAll<HTMLElement>('.g-check')) {
+  for (const quiz of document.querySelectorAll<HTMLElement>('[data-question-type]')) {
     const id = quiz.dataset.track
+    const key = quiz.dataset.questionType === 'transfer' ? 'transfer' : 'quiz'
+    const choice = key === 'transfer' ? 'transferChoice' : 'quizChoice'
+    const status = quiz.querySelector('[role=status]')!
+    const why = quiz.querySelector('[data-why]')!.textContent
+    const buttons = quiz.querySelectorAll('button')
     if (id) {
       const old = read(id)
-      if (old.quiz === false) {
-        const previous = old.quizChoice
-          ? '你上次选了「' + old.quizChoice + '」。'
-          : '上一次没有答对。'
-        quiz.querySelector('[role=status]')!.textContent =
-          previous + quiz.querySelector('[data-why]')!.textContent
+      const previous = old[choice]
+      if (old[key] != null) {
+        if (previous && !Array.from(buttons).some((b) => b.textContent?.trim() === previous))
+          status.textContent =
+            '本讲自测已更新。上次' + (old[key] ? '通过' : '未通过') + '的记录仍保留，可以重新判断。'
+        else if (old[key] === false)
+          status.textContent =
+            (previous ? '你上次选了「' + previous + '」。' : '上一次没有答对。') + why
+        else status.textContent = '上次已通过。可以再判断一次。'
+        buttons.forEach((b) =>
+          b.setAttribute('aria-pressed', String(previous === b.textContent?.trim())),
+        )
       }
-      save(id, { visited: Date.now() })
+      if (key === 'quiz') save(id, { visited: Date.now() })
     }
-    const buttons = quiz.querySelectorAll('button')
     for (const btn of buttons) {
       btn.onclick = () => {
         buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)))
         const ok = btn.dataset.ok === '1'
-        quiz.querySelector('[role=status]')!.textContent =
-          (ok ? '判断正确。' : '再试一次。') + quiz.querySelector('[data-why]')!.textContent
-        if (id && !save(id, { quiz: ok, quizChoice: btn.textContent?.trim(), visited: Date.now() }))
-          quiz.querySelector('[role=status]')!.textContent += ' 本次结果未能保存。'
+        status.textContent = (ok ? '判断正确。' : '再试一次。') + why
+        if (id && !save(id, { [key]: ok, [choice]: btn.textContent?.trim(), visited: Date.now() }))
+          status.textContent += ' 本次结果未能保存。'
       }
       btn.disabled = false
     }
   }
 </script>
 <style>
-  .g-check button:disabled {
+  section[id] {
+    scroll-margin-top: 100px;
+  }
+  button:disabled {
     cursor: wait;
     opacity: 0.6;
+  }
+  .transfer-check {
+    margin: 28px 0;
+    background: var(--sheet);
+    border: 1px solid var(--stroke);
+    box-shadow: var(--lift);
+    padding: clamp(18px, 2.2vw, 32px);
+    border-radius: 25px;
+  }
+  .transfer-check h2 {
+    font-size: 20px;
+    margin: 0;
+  }
+  .transfer-check [role='status']:not(:empty) {
+    padding: 16px;
+    border-radius: 16px;
+    background: var(--soft);
+    line-height: 1.75;
+  }
+  .transfer-check [role='status']:empty {
+    margin: 0;
   }
 </style>

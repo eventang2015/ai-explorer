@@ -1,5 +1,8 @@
 import { chromium } from 'playwright'
 import { learningChecks, workshopChecks } from './learning-web.mjs'
+import { actionChecks } from './actions-web.mjs'
+import { extraChecks } from './extra-primer.mjs'
+import { journeyChecks } from './journey-web.mjs'
 import { primerChecks } from './primer-web.mjs'
 import { replayChecks } from './replay-web.mjs'
 import { visualChecks } from './visual-labs.mjs'
@@ -68,6 +71,9 @@ try {
   ) {
     await pathChecks(browser, baseURL, out + '/paths')
     await primerChecks(browser, baseURL, out + '/primer')
+    await actionChecks(browser, baseURL)
+    await extraChecks(browser, baseURL, out + '/extra')
+    await journeyChecks(browser, baseURL, out + '/journey')
     await replayChecks(browser, baseURL)
     await visualChecks(browser, baseURL, out + '/visual')
   }

@@ -2,7 +2,7 @@
 
 一套面向中文读者的 AI 应用交互教程。跟着一张音箱换货单，从看懂模型的一次回答，到用 Node.js 搭建能查制度、调工具、处理失败的售后助手。
 
-**[在线学习](https://ai-explorer-1nw.pages.dev/)** · [12 讲入门](https://ai-explorer-1nw.pages.dev/start/) · [概念百科](https://ai-explorer-1nw.pages.dev/concepts/) · [系统课程](https://ai-explorer-1nw.pages.dev/courses/) · [实验源码包](https://github.com/eventang2015/ai-explorer/releases/tag/labs-v0.3.0)
+**[在线学习](https://ai-explorer-1nw.pages.dev/)** · [24 讲入门](https://ai-explorer-1nw.pages.dev/start/) · [概念百科](https://ai-explorer-1nw.pages.dev/concepts/) · [系统课程](https://ai-explorer-1nw.pages.dev/courses/) · [实验源码包](https://github.com/eventang2015/ai-explorer/releases/tag/labs-v0.3.0)
 
 ## 先做一个不用写代码的实验
 
@@ -34,9 +34,25 @@
 
 遇到陌生术语，可以直接点正文中的词，也可以在[站内搜索](https://ai-explorer-1nw.pages.dev/courses/?search)中查课号和概念。另有 [18 组易混概念](https://ai-explorer-1nw.pages.dev/compare/)和[知识图谱](https://ai-explorer-1nw.pages.dev/map/)供对照。
 
-12 讲通识可以单独体验。九阶段系统课共 170 节，含 70 项网页实验、90 项本机实验和 10 项选修。先手写最小实现，再用同一批输入对照框架。最后用 [12 道设计题](https://ai-explorer-1nw.pages.dev/capstone/)复盘权限、成本与故障恢复。
+## 24 讲通识怎样学
 
-每课先做一次预测，跟着实验核对，再答原理题和迁移题。[实验室](https://ai-explorer-1nw.pages.dev/labs/)另有 8 个概念实验，模拟与历史实测分开标明。导读自测、概念实验操作与系统课分开记录。网页回放不表示本机复现。复制命令不会计为运行，本机实验由读者自行确认。
+每讲先遇到小林的一件麻烦，猜一猜，再动手。比如把新版制度切成两段，只收录前半段，看看答复里少了哪张照片。遇到长实验，点「沉浸实验」可以在操作区和结果之间切换。全程只需要浏览器。
+
+| 讲次 | 带着什么问题学 | 动手试试 |
+| --- | --- | --- |
+| 01–04 | 程序怎么学会分流？模型名里的 B 表示什么？ | [改一张标错的留言](https://ai-explorer-1nw.pages.dev/start/0.07/#task)，观察投票怎样翻转 |
+| 05–08 | 一句话怎样长出来？为什么写得像真的也会错？ | [逐片生成](https://ai-explorer-1nw.pages.dev/start/0.09/#task)，再[拿回执改掉错误承诺](https://ai-explorer-1nw.pages.dev/start/0.10/#task) |
+| 09–12 | 聊天应用、模型和门店分别看到了什么？ | [跟随一次 API 请求](https://ai-explorer-1nw.pages.dev/start/0.16/#task)，对照发出的材料和收到的结果 |
+| 13–17 | 说清任务后，助手还要从哪找依据？ | [给上下文腾位置](https://ai-explorer-1nw.pages.dev/start/0.18/#task)，再[找含义相近的条款](https://ai-explorer-1nw.pages.dev/start/0.19/#task) |
+| 18–24 | 谁决定下一步，谁能真正办事，回执丢了怎么办？ | [模拟中断](https://ai-explorer-1nw.pages.dev/start/0.24/#task)，再[从空白搭建助手](https://ai-explorer-1nw.pages.dev/start/0.06/#graduation) |
+
+[学习地图](https://ai-explorer-1nw.pages.dev/me/#map)分别记录动手、理解和换场景。新版沿用原有链接，网址中的编号是固定标识，阅读顺序以目录为准。旧自测成绩保留在理解一栏。毕业作品会保存选中的组件，可以重新打开检查引用、查单、权限、确认、重复申请和超时恢复。所有订单和办理动作均为教学模拟。
+
+## 继续学原理与开发
+
+九阶段系统课共 170 节，含 70 项网页实验、90 项本机实验和 10 项选修。先手写最小实现，再用同一批输入对照框架。最后用 [12 道设计题](https://ai-explorer-1nw.pages.dev/capstone/)复盘权限、成本与故障恢复。
+
+每课先做一次预测，跟着实验核对，再答原理题和迁移题。[实验室](https://ai-explorer-1nw.pages.dev/labs/)另有 8 个概念实验，模拟与历史实测分开标明。通识进度、概念实验操作与系统课分开记录。网页回放不表示本机复现。复制命令不会计为运行，本机实验由读者自行确认。
 
 笔记、错题和进度保存在当前浏览器，换设备前可从[我的学习](https://ai-explorer-1nw.pages.dev/me/)导出。
 
@@ -67,7 +83,7 @@ pnpm lab 2.13
 | 位置 | 内容 |
 | --- | --- |
 | [src/content/lessons](src/content/lessons) | 系统课程正文 |
-| [src/data](src/data) | 导读、词条、概念关系和课程目录 |
+| [src/data](src/data) | 通识、词条、概念关系和课程目录 |
 | [src/components](src/components) | 阅读与交互组件 |
 | [labs](labs) | 按阶段组织的 Node.js 与 TypeScript 实验 |
 | [tests](tests) | 课程内容、实验行为与浏览器回归测试 |

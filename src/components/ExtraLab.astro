@@ -1,0 +1,10 @@
+---
+import ExtraPlay from './ExtraPlay'
+import './mini-bench.css'
+const { id } = Astro.props as { id: string }
+---
+
+<section class="station mini-lab" id="experiment" data-primer-lab={id}>
+  <ExtraPlay id={id} client:load />
+  <noscript>启用 JavaScript 后可操作实验。这里的资料与结果均为浏览器模拟。</noscript>
+</section>

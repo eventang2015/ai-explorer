@@ -1,4 +1,5 @@
 ---
+import { dimensions } from '../lib/primer-progress'
 import { primer } from '../data/primer'
 import { workshops, workshopPath } from '../data/workshops'
 import Resume from '../components/Resume.astro'
@@ -39,13 +40,17 @@ import '../styles/library.css'
       <div>
         <h2 id="guide-count">快速入门</h2>
         <a class="library-link" id="last-guide" href="/start/">
-          从 12 讲通识开始 →
+          从 24 讲通识开始 →
         </a>
-        {primer.map((q, i) => (
-          <a hidden data-guide={q.id} href={q.href}>
-            第 {i + 1} 讲 · {q.kicker} <span></span>
+        <p class="muted" id="guide-summary"></p>
+        <a class="library-link" href="#map">
+          查看通识学习地图 ↓
+        </a>
+        <p>
+          <a id="design" class="library-link" href="/start/0.06/#graduation">
+            试着搭建毕业作品 →
           </a>
-        ))}
+        </p>
       </div>
       <div>
         <h2 id="workshop-count">概念实验</h2>
@@ -66,6 +71,34 @@ import '../styles/library.css'
       <p class="muted">按最近一次提交列出未通过的练习，重新答对后移出。</p>
       <div class="row"></div>
     </section>
+    <details id="map" open>
+      <summary>通识学习地图</summary>
+
+      <p class="muted">
+        点每一格都能回到对应练习。动手记录是否曾完成指定任务，理解和换场景取最后一次答案。旧版自测保留为理解记录。
+      </p>
+      <a class="library-link" id="next-guide" href="/start/">
+        按顺序学 →
+      </a>
+      <div class="map-list">
+        {primer.map((q, i) => (
+          <div class="map-row">
+            <a data-guide={q.id} href={q.href}>
+              {String(i + 1).padStart(2, '0')}　{q.kicker}
+              <span></span>
+            </a>
+            <div>
+              {dimensions.map(([key, title, hash]) => (
+                <a href={q.href + hash} data-skill={key}>
+                  {title}
+                  <span>　—</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </details>
     <h2>我的记录</h2>
     <a href="/courses/" class="library-link">
       前往课程目录 →
@@ -86,6 +119,8 @@ import '../styles/library.css'
       ))}
   </section>
   <script>
+    import { dimensions, overview, complete } from '../lib/primer-progress'
+    import { decodeDesign, readDesign } from '../lib/assembly'
     import { returnTo } from '../lib/recent'
     import { labels, type Mode } from '../lib/practice'
     import { read, save, type Progress } from '../lib/learn'
@@ -100,12 +135,15 @@ import '../styles/library.css'
       ...guides.map((g) => g.dataset.guide!),
     ]
     const modes = Object.keys(labels) as Mode[]
+    const map = document.querySelector<HTMLDetailsElement>('#map')!
+    function revealMap() {
+      if (location.hash === '#map') map.open = true
+    }
+    window.addEventListener('hashchange', revealMap)
     function render() {
       let count = 0,
         passed = 0,
         labs = 0,
-        guidePass = 0,
-        recent = 0,
         next = ''
       const review = document.querySelector<HTMLElement>('#review')!
       const queue = review.querySelector('.row')!
@@ -120,28 +158,56 @@ import '../styles/library.css'
       document.querySelector('#workshop-count')!.textContent =
         '概念实验已操作 ' + touched + ' / ' + demos.length
       const latest = document.querySelector<HTMLAnchorElement>('#last-guide')!
-      for (const g of guides) {
-        const id = g.dataset.guide!
-        const s = read(id)
-        g.hidden = !s.visited && s.quiz === undefined
-        if (s.quiz) guidePass++
-        if (s.quiz === false) {
+      const rows = guides.map((g) => read(g.dataset.guide!))
+      const route = overview(rows)
+      if (!map.dataset.initialized) {
+        map.open = location.hash === '#map' || route.last >= 0 || route.counts.some(Boolean)
+        map.dataset.initialized = 'true'
+      }
+      revealMap()
+      latest.href = route.last < 0 ? '/start/' : guides[route.last].pathname
+      latest.textContent =
+        route.last < 0 ? '从 24 讲通识开始 →' : '上次浏览 · 第 ' + (route.last + 1) + ' 讲 →'
+      const primary = document.querySelector<HTMLAnchorElement>('#next-guide')!
+      primary.href = route.next < 0 ? '/paths/' : guides[route.next].pathname
+      primary.textContent = (route.next < 0 ? '三项全部完成，选择下一条路线' : route.label) + ' →'
+      const project = readDesign(read('0.06').design)
+      const design = document.querySelector<HTMLAnchorElement>('#design')!
+      design.textContent = project.tested
+        ? '查看毕业作品 · 通过 ' + project.score + ' / 6 →'
+        : project.parts.length
+          ? '继续搭建 · 已选 ' + project.parts.length + ' 个组件 →'
+          : '试着搭建毕业作品 →'
+      guides.forEach((g, i) => {
+        const s = rows[i]
+        g.querySelector('span')!.textContent = complete(s) ? ' ✓' : s.visited ? ' · 看过' : ''
+        for (const [key, title, hash] of dimensions) {
+          const cell = g.parentElement!.querySelector<HTMLAnchorElement>(
+            '[data-skill="' + key + '"]',
+          )!
+          const result = s[key] === true ? '完成' : s[key] === false ? '再试' : '待做'
+          cell.setAttribute('aria-label', '第 ' + (i + 1) + ' 讲 · ' + title + ' · ' + result)
+          cell.dataset.result = result
+          cell.querySelector('span')!.textContent =
+            s[key] === true ? ' ✓' : s[key] === false ? ' 再试' : ' —'
+          if (s[key] !== false) continue
           const a = document.createElement('a')
-          a.href = g.pathname + '#check'
+          a.href = g.pathname + hash
           a.className = 'chip'
-          a.textContent = '通识 · 第 ' + (guides.indexOf(g) + 1) + ' 讲'
+          a.textContent = '通识 · 第 ' + (i + 1) + ' 讲 · ' + title
           queue.append(a)
         }
-        g.querySelector('span')!.textContent =
-          s.quiz === undefined ? '已读到这里' : s.quiz ? '自测通过' : '待复习'
-        if ((s.visited ?? 0) > recent) {
-          recent = s.visited!
-          latest.href = g.getAttribute('href')!
-          latest.textContent = '上次导读 · 第 ' + (guides.indexOf(g) + 1) + ' 讲 →'
-        }
-      }
+      })
       document.querySelector('#guide-count')!.textContent =
-        '导读自测 ' + guidePass + ' / ' + guides.length
+        '通识 · 理解 ' + route.counts[1] + ' / ' + guides.length
+      document.querySelector('#guide-summary')!.textContent =
+        '动手 ' +
+        route.counts[0] +
+        ' 讲 · 换场景 ' +
+        route.counts[2] +
+        ' 讲 · 三项完成 ' +
+        route.finished +
+        ' 讲'
       const resume = document.querySelector<HTMLAnchorElement>('#continue')!
       for (const el of list) {
         const s = read(el.dataset.item!)
@@ -200,6 +266,7 @@ import '../styles/library.css'
     }
     render()
     window.addEventListener('pageshow', render)
+    window.addEventListener('storage', render)
     document.querySelector('#backup')!.addEventListener('click', () => {
       const items = Object.fromEntries(
         keys.map((id) => [id, read(id)]).filter(([, v]) => Object.keys(v).length > 0),
@@ -231,23 +298,26 @@ import '../styles/library.css'
           if (!keys.includes(id) || !s || typeof s !== 'object' || Array.isArray(s)) throw Error()
           for (const [k, v] of Object.entries(s)) {
             const ok =
-              k === 'labs'
-                ? Array.isArray(v) && v.every((x) => typeof x === 'string')
-                : k === 'step'
-                  ? Number.isInteger(v) && Number(v) >= 0 && Number(v) < 100
-                  : k === 'scroll' || k === 'visited'
-                    ? Number.isFinite(v)
-                    : ['note', 'quizChoice', 'predictChoice', 'transferChoice'].includes(k)
-                      ? typeof v === 'string'
-                      : [
-                          'principles',
-                          'star',
-                          'done',
-                          'quiz',
-                          'reproduced',
-                          'predict',
-                          'transfer',
-                        ].includes(k) && typeof v === 'boolean'
+              k === 'design'
+                ? id === '0.06' && typeof v === 'string' && v.length < 2048 && !!decodeDesign(v)
+                : k === 'labs'
+                  ? Array.isArray(v) && v.every((x) => typeof x === 'string')
+                  : k === 'step'
+                    ? Number.isInteger(v) && Number(v) >= 0 && Number(v) < 100
+                    : k === 'scroll' || k === 'visited'
+                      ? Number.isFinite(v)
+                      : ['note', 'quizChoice', 'predictChoice', 'transferChoice'].includes(k)
+                        ? typeof v === 'string'
+                        : [
+                            'operated',
+                            'principles',
+                            'star',
+                            'done',
+                            'quiz',
+                            'reproduced',
+                            'predict',
+                            'transfer',
+                          ].includes(k) && typeof v === 'boolean'
             if (!ok) throw Error()
           }
         }
@@ -301,16 +371,67 @@ import '../styles/library.css'
     margin: 10px 0;
     font-size: 16px;
   }
-  [data-guide]:not([hidden]) {
+  #map {
+    margin-block: 30px;
+  }
+  #map summary {
+    font-size: clamp(21px, 2vw, 28px);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .map-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 18px;
+    margin-top: 14px;
+  }
+  .map-row {
+    padding: 12px;
+    background: var(--sheet);
+    border-radius: 17px;
+    min-width: 0;
+    font-size: 16px;
+  }
+  .map-row > div {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    justify-content: space-between;
-    font-size: 15px;
-    margin-top: 10px;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  [data-guide] {
+    display: block;
+    font-weight: 600;
   }
   [data-guide] span {
+    font-size: 14px;
     color: var(--muted);
+  }
+  [data-skill] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    flex: 1;
+    border-radius: 13px;
+    background: var(--soft);
+    padding: 4px;
+    min-height: 42px;
+    font-size: 14px;
+  }
+  [data-skill]:last-child {
+    flex: 1.25;
+  }
+  [data-skill][data-result='完成'] {
+    color: white;
+    background: #3344dd;
+  }
+  [data-skill][data-result='再试'] {
+    outline: 1px solid var(--blue);
+    color: var(--blue);
+  }
+  @media (max-width: 820px) {
+    .map-list {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   #review .row {
     margin-top: 14px;

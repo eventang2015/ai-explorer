@@ -1,4 +1,18 @@
 ---
+const decisions: Record<number, [string, string, string, string]> = {
+  3: [
+    '小林只追问办理进度和照片。下一步先做什么？',
+    '查询原申请',
+    '再提交一份申请',
+    '已有申请还没查，重复提交会多办一单。先找出原来的办理记录。',
+  ],
+  6: [
+    '订单服务返回「AX1234 · S10 · R7 处理中」。照片要求还得从哪里找？',
+    '查有效的换货制度',
+    '根据「处理中」推测',
+    '办理状态只说明进度。准备材料要看当前有效的制度。',
+  ],
+}
 const tour = [
   [
     'Prompt',
@@ -75,7 +89,7 @@ const tour = [
   <p>「上次申请处理到哪了？还要拍什么？」</p>
   <div class="tour-track">
     {tour.map(([, action], i) => (
-      <button aria-pressed={i === 0} data-point={i}>
+      <button disabled aria-pressed={i === 0} data-point={i}>
         <small>0{i + 1}</small>
         <strong>{action}</strong>
       </button>
@@ -87,13 +101,33 @@ const tour = [
         <b>
           0{i + 1}　{action} · {name}
         </b>
-        <p>{observation}</p>
+        {decisions[i] && (
+          <div class="decision">
+            <p>{decisions[i][0]}</p>
+            <div class="g-buttons">
+              {(i === 3 ? [2, 1] : [1, 2]).map((index) => (
+                <button data-decision={index === 1 ? 'yes' : 'no'} disabled aria-pressed="false">
+                  {decisions[i][index]}
+                </button>
+              ))}
+            </div>
+            <span hidden data-tip>
+              {decisions[i][3]}
+            </span>
+            <p role="status"></p>
+          </div>
+        )}
+        <p data-model hidden={!!decisions[i]}>
+          {observation}
+        </p>
         <div class="tour-facts">
           <span>查单 {i >= 6 ? 1 : 0} 次</span>
           <span>查制度 {i >= 7 ? 1 : 0} 次</span>
           <span>建单 0 次</span>
         </div>
-        <p class="fine">{why}</p>
+        <p class="fine" data-model hidden={!!decisions[i]}>
+          {why}
+        </p>
         <a href={'/concepts/' + id + '/'}>了解 {name} →</a>
       </div>
     ))}
@@ -102,11 +136,22 @@ const tour = [
     <button data-back disabled>
       退一步
     </button>
-    <button data-go>继续推演 →</button>
+    <button disabled data-go>
+      继续推演 →
+    </button>
   </div>
+  <p data-finish role="status" hidden></p>
   <small class="fine">这是一条示例路径。技能可提前加载，工具也能直连，固定流程无需模型选路。</small>
 </section>
 <style>
+  .decision {
+    background: var(--wash);
+    border-radius: 16px;
+    padding: 8px 14px;
+  }
+  .decision [role='status'] {
+    font-size: 15px;
+  }
   .tour-facts {
     display: flex;
     gap: 8px;
@@ -227,12 +272,54 @@ const tour = [
   const notes = document.querySelectorAll<HTMLElement>('.tour .stop')
   const back = document.querySelector<HTMLButtonElement>('[data-back]')!
   const go = document.querySelector<HTMLButtonElement>('[data-go]')!
+  const solved = new Set<number>()
+  const finish = document.querySelector<HTMLElement>('[data-finish]')!
+  const visited = new Set<number>()
   let active = 0
+  notes.forEach((note, index) => {
+    pts[index].disabled = false
+    const choices = note.querySelectorAll<HTMLButtonElement>('[data-decision]')
+    for (const button of choices) {
+      button.disabled = false
+      button.onclick = () => {
+        const ok = button.dataset.decision === 'yes'
+        choices.forEach((b) => b.setAttribute('aria-pressed', String(b === button)))
+        if (ok) solved.add(index)
+        else solved.delete(index)
+        note.querySelectorAll<HTMLElement>('[data-model]').forEach((el) => (el.hidden = !ok))
+        note.querySelector('[role=status]')!.textContent = ok
+          ? '这一步有了依据。可以继续推演。'
+          : note.querySelector('[data-tip]')!.textContent
+        view(index)
+      }
+    }
+  })
+  go.disabled = false
   function view(i: number) {
     active = i
+    visited.add(i)
+    finish.hidden = i !== 8
+    if (i === 8) {
+      const done = solved.size === 2
+      finish.textContent = done
+        ? '两次决定都找到了相应依据。试试倒回去，指出中间哪一步真的查了单。'
+        : '还可以回到第 ' +
+          [3, 6]
+            .filter((n) => !solved.has(n))
+            .map((n) => n + 1)
+            .join('、') +
+          ' 站试着作决定，再来核对回执。'
+      if (done)
+        finish.dispatchEvent(
+          new CustomEvent('ae:task', { bubbles: true, detail: { id: '0.05', pass: true } }),
+        )
+    }
     pts.forEach((b, j) => {
       b.setAttribute('aria-pressed', String(i === j))
-      b.toggleAttribute('data-passed', j < i)
+      b.toggleAttribute(
+        'data-passed',
+        visited.has(j) && j !== i && (![3, 6].includes(j) || solved.has(j)),
+      )
       notes[j].hidden = i !== j
     })
     back.disabled = i === 0

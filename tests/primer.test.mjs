@@ -6,11 +6,14 @@ import { introPath, quick } from '../src/data/quick.ts'
 import { words } from '../src/data/guide.ts'
 
 test('通识课标识不随阅读顺序改变，原有六讲及其自测编号保留', () => {
-  assert.equal(primer.length, 12)
+  assert.equal(primer.length, 24)
   assert.equal(primer[0].href, '/start/0.07/')
-  assert.equal(new Set(primer.map((q) => q.id)).size, 12)
+  assert.equal(new Set(primer.map((q) => q.id)).size, 24)
   assert.deepEqual(
-    primer.slice(6).map((q) => q.href),
+    primer
+      .filter((q) => Number(q.id.slice(2)) <= 6)
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((q) => q.href),
     quick.map((_, i) => introPath(i + 1)),
   )
   assert.deepEqual(
@@ -27,7 +30,11 @@ test('通识课标识不随阅读顺序改变，原有六讲及其自测编号�
       )
     assert.ok(q.guess && q.reveal && q.walk.length && q.parts.length && q.check && q.why)
     assert.notEqual(q.yes, q.no)
-    assert.ok(primerLabs[q.id] || ['0.03', '0.04', '0.05', '0.06'].includes(q.id))
+    assert.ok(
+      Number(q.id.slice(2)) >= 13 ||
+        primerLabs[q.id] ||
+        ['0.03', '0.04', '0.05', '0.06'].includes(q.id),
+    )
   }
 })
 

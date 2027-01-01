@@ -42,6 +42,59 @@ const approaches = [
     '这个办法也用了深度学习。模型可能写出菜单之外的柜台，应用仍需核对。',
   ],
 ]
+export type Ticket = { id: number; message: string; label: '换货' | '退款' }
+export const originalTickets: Ticket[] = [
+  { id: 1, message: '想换货', label: '换货' },
+  { id: 2, message: '不想换，退钱', label: '换货' },
+  { id: 3, message: '不要换，请退款', label: '退款' },
+]
+
+export function routeTickets([choice, negated]: number[], tickets: Ticket[]): LabResult {
+  const [type, input, learning, method, explanation] = approaches[choice]
+  const refund = tickets.filter((t) => t.label === '退款').length
+  const change = tickets.length - refund
+  const vote = choice === 1
+  const result = vote
+    ? refund === change
+      ? '转人工'
+      : refund > change
+        ? '退款柜台'
+        : '换货柜台'
+    : negated && choice === 2
+      ? '退款柜台'
+      : '换货柜台'
+  const right = negated ? '退款柜台' : '换货柜台'
+  const reason = vote
+    ? refund === change
+      ? tickets.length
+        ? '两边票数相同，先交给店员确认。'
+        : '没有样本可以学习。先加一张有去向的便签。'
+      : result === right
+        ? '多数票这次选对了。保持这些标签，再换一句留言，看看另一种意思能否分对。'
+        : '留言只要带「换」字就进同一组。核对一下便签上的去向，再看看哪边票数更多。'
+    : !negated
+      ? explanation
+      : choice === 0
+        ? '「换」字还在，规则照旧转给换货柜台。「不用」两个字没有参与判断。'
+        : choice === 2
+          ? '这次模拟网络认出了否定，只靠这一个结果还不能证明它总能分对。'
+          : '模拟的续写选错了柜台。会写自然的句子，也可能误解顾客的意思。'
+  return {
+    rows: [
+      ['依靠什么', input],
+      ['怎样学', learning],
+      ['怎样判断', method],
+    ],
+    bars: vote
+      ? [
+          ['换货', change],
+          ['退款', refund],
+        ]
+      : undefined,
+    verdict: type + ' → ' + result,
+    reason,
+  }
+}
 const samples = [
   ['想换货', '换货'],
   ['能换一台吗', '换货'],
@@ -87,36 +140,16 @@ const receiptRows = [
 export const primerLabs: Record<string, PrimerLab> = {
   '0.07': {
     title: '同一个结果，四种办法',
-    task: '先保留第一句，比较四种办法。哪两种用了深度学习？再换成第二句。这里预设了四种程序的表现，思考怎样才能判断哪一种更可靠。',
+    task: '先试「不用换，退钱吧」，再切到历史计票。读一读三张便签，找出贴错的标签。只有历史计票会跟着便签变化，两种神经网络的输出为预设示意。',
     fields: [
       ['让谁来分流', ['手写条件', '历史计票', '多层分类网络', '语言模型续写']],
       ['小林的留言', ['能换一台吗？', '不用换，退钱吧']],
     ],
-    run: ([choice, negated]) => {
-      const [type, input, learning, method, explanation] = approaches[choice]
-      const result = negated && choice === 2 ? '退款' : '换货'
-      const reason = negated
-        ? [
-            '「换」字还在，规则照旧转给换货柜台。「不用」两个字没有参与判断。',
-            '假设只看带「换」字的历史消息，十张中有七张换货。多数票会盖过眼前的否定。下一讲试着拆开两组。',
-            '这次假设分类模型识别出「不用换」的意思，选对了柜台。一次成功还要用更多没见过的说法检验。',
-            '这次假设模型只抓住了「换」字，漏掉前面的否定。只试一句不能判断语言模型总体表现，换批留言再比较。',
-          ][choice]
-        : explanation
-      return {
-        rows: [
-          ['依靠什么', input],
-          ['怎样学', learning],
-          ['怎样判断', method],
-        ],
-        verdict: type + ' → ' + result + '柜台',
-        reason,
-      }
-    },
+    run: (choices) => routeTickets(choices, originalTickets),
   },
   '0.08': {
-    title: '多贴两张退款标签',
-    task: '先保留原样本，给新留言分流。每加一张样本都看一次票数，再只改判断线索。最后用「别给我换了」检验。',
+    title: '教一次，再用同一张表问两次',
+    task: '训练时从零数票，微调时在原表上补样本。先试推理，再补两张退款便签。重复推理会添票吗？本例用计票模拟，真实神经网络会更新权重。',
     fields: [
       ['训练用的便签', ['原来三张', '加一张退款', '加两张退款']],
       ['判断线索', ['只看「换」', '还区分「不想换」']],
@@ -162,7 +195,7 @@ export const primerLabs: Record<string, PrimerLab> = {
   },
   '0.09': {
     title: '把第一步接回去',
-    task: '先换第一片，看下一格的两个候选如何改变。选第二片时比较份额较小的结尾，哪一步用到了真实回执？',
+    task: '把第一片接回前文，看看第二片可选什么。一步步往下生成，试试让它提前停下。票数是为演示设定的。',
     fields: [
       ['第一片', ['需要', '已经']],
       ['第二片', ['选票多的一片', '选票少的一片']],
@@ -189,7 +222,7 @@ export const primerLabs: Record<string, PrimerLab> = {
   },
   '0.10': {
     title: '给一句承诺找依据',
-    task: '固定答复「申请 R7 已获批准，新音箱周五送到」。只换手里的回执，看哪些说法能留下来。每次只使用当前这一份证据。',
+    task: '草稿写着「申请 R7 已获批准，新音箱周五送到」。选一张回执，亲手修正审批与送达两处说法。',
     fields: [['核对的资料', ['待审批', '已批准', '附上预计时间', '换成另一单']]],
     run: ([receipt]) => {
       const [source, status, date, verdict, reason] = receiptRows[receipt]
@@ -291,9 +324,9 @@ export const primerLabs: Record<string, PrimerLab> = {
   },
   '0.02': {
     title: '抽到「签收」，订单就到了吗？',
-    task: '十张票按编号排好，「签收」排在前面。先抽第 8 张，再把权重调得更集中，比较同一个票号的结果。',
+    task: '把十张票排好，「签收」在前。先看第 8 张，再调低温度，让靠前的候选更占优势。保持票号不变，抽出的字会换吗？',
     fields: [
-      ['教学份额', ['签收 7 票', '签收 9 票']],
+      ['温度示意 · 常温 / 低温', ['签收 7 票', '签收 9 票']],
       ['固定抽取的票号', ['第 8 张', '第 2 张', '第 10 张']],
     ],
     run: ([concentrated, choice]) => {

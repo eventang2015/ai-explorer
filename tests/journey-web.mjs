@@ -1,0 +1,162 @@
+import { primer } from '../src/data/primer.ts'
+import { challenges } from '../src/data/challenges.ts'
+import { examples } from './extra-primer.mjs'
+import assert from 'node:assert/strict'
+import { mkdirSync } from 'node:fs'
+
+const actions = {
+  0.03: ['告诉助手单号', '同意保存邮件', '会话 B'],
+  0.04: ['换个说法', '+只查生效条款', '+补搜「破损」'],
+  '0.20': ['生成提案', '执行工具'],
+  0.21: ['查订单', '连接 MCP', '查订单'],
+  0.22: ['挂载手册', '生成草稿'],
+  0.23: ['Agent', '已有申请', '下一步', '下一步'],
+  0.24: ['模拟中断', '按原号核对'],
+  0.06: [
+    '毕业搭建',
+    '+LLM 组织回答',
+    '+RAG 查制度',
+    '+工具 查单与提交',
+    '+工作流 核对确认',
+    '+运行保障 超时恢复',
+    '运行六项检查',
+  ],
+}
+export async function journeyChecks(browser, baseURL, out) {
+  mkdirSync(out, { recursive: true })
+  const p = await browser.newPage({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    colorScheme: 'dark',
+  })
+  p.setDefaultTimeout(15000)
+  const errors = []
+  p.on('pageerror', (e) => errors.push(p.url() + ' ' + e.message))
+  const $ = (s) => p.locator(s)
+  const lab = $('#task')
+  const click = async (name) => {
+    const box = name.startsWith('+')
+    await lab
+      .getByRole(box ? 'checkbox' : 'button', { name: box ? name.slice(1) : name, exact: true })
+      .click()
+  }
+  const go = async (path) => assert.equal((await p.goto(path)).status(), 200, path)
+  const shot = async (name) =>
+    p.screenshot({ path: out + '/' + name + '.png', animations: 'disabled' })
+  const fits = async () =>
+    assert.ok(
+      await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      p.url(),
+    )
+  try {
+    await go('/start/')
+    await p.evaluate(() => localStorage.setItem('ae-theme', 'dark'))
+    await p.getByText('直接组装助手', { exact: true }).click()
+    await $('#assembly .assembly:enabled').waitFor()
+    await go('/')
+    await $('#start[href="/start/0.07/"]').waitFor()
+    await go('/start/')
+    assert.match(await $('[data-last-view]').innerText(), /24 讲/)
+    assert.match(await $('[data-primer-progress]').innerText(), /三项完成 0 \/ 24/)
+    await $('[data-primer-start]').click()
+    for (const [i, q] of primer.entries()) {
+      await p.waitForURL('**' + q.href)
+      await $('#check[data-track="' + q.id + '"] button:enabled')
+        .first()
+        .waitFor()
+      assert.ok(await $('.predict p').isHidden())
+      assert.ok(
+        await lab.evaluate(
+          (el) =>
+            el.compareDocumentPosition(document.querySelector('[data-explain]')) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ),
+      )
+      const before = '我先试试 ' + (i + 1)
+      await $('#my-guess').fill(before)
+      await $('[data-focus]').click()
+      await $('#task[data-full]').waitFor()
+      assert.equal(await $('[data-passed][data-part]').count(), 0)
+      if (q.id === '0.14') {
+        await click('0.5B')
+        await click('2 字节')
+        assert.match(await $('.mini-results').innerText(), /5 亿个参数[\s\S]+1 GB/)
+        assert.equal(await $('#task[data-done]').count(), 0)
+      }
+      if (q.id === '0.05') {
+        await $('[data-point="8"]').click()
+        assert.match(await $('[data-finish]').innerText(), /4、7/)
+        await $('[data-point="0"]').click()
+        for (let n = 1; n <= 8; n++) {
+          await click('继续推演 →')
+          if (n === 3) await click('再提交一份申请')
+          if (n === 6) await click('根据「处理中」推测')
+          if ([3, 6].includes(n)) {
+            assert.equal(await $('.stop:visible [data-model]:visible').count(), 0)
+            await click(n === 3 ? '查询原申请' : '查有效的换货制度')
+          }
+        }
+      } else {
+        for (const label of examples[q.id]?.[0] ?? actions[q.id]) await click(label)
+      }
+      await $('#task[data-done]').waitFor()
+      if (q.id === '0.04') {
+        await $('[data-cut]').check()
+        assert.doesNotMatch(await $('[data-answer]').innerText(), /外箱/)
+        await $('[data-cut]').uncheck()
+        assert.match(await $('[data-answer]').innerText(), /外箱/)
+      }
+      await $('[data-output]').click()
+      assert.ok(await p.evaluate(() => document.activeElement?.closest('.activity') !== null), q.id)
+      await fits()
+      assert.ok(await lab.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), q.id)
+      if ([0, 15, 23].includes(i)) await shot('step-' + (i + 1))
+      await $('[data-controls]').click()
+      await p.keyboard.press('Escape')
+      assert.ok(await $('[data-focus]:focus').count())
+      assert.equal(await $('header[inert]').count(), 0)
+      assert.match(await $('[data-mine]').innerText(), new RegExp(before))
+      await $('#check').getByRole('button', { name: q.yes, exact: true }).click()
+      assert.equal(await $('[data-part][data-passed]').count(), 2)
+      const [, right, wrong] = challenges[q.id].transfer
+      await $('#transfer').getByRole('button', { name: wrong, exact: true }).click()
+      assert.match(await $('#transfer [role=status]').innerText(), /再试/)
+      if (!i) {
+        await go('/me/')
+        await $('#review a[href="/start/0.07/#transfer"]').click()
+        await $('#transfer button:enabled').first().waitFor()
+        assert.ok((await $('#transfer [role=status]').innerText()).includes(wrong))
+      }
+      await $('#transfer').getByRole('button', { name: right, exact: true }).click()
+      assert.equal(await $('[data-part][data-passed]').count(), 3)
+      await fits()
+      if (i < primer.length - 1) await $('[data-next]').click()
+    }
+    await go('/start/')
+    assert.match(await $('[data-primer-progress]').innerText(), /三项完成 24 \/ 24/)
+    await $('[data-primer-start]').click()
+    await $('#map').waitFor()
+    assert.equal(await $('[data-result="完成"]').count(), 72)
+    await shot('progress')
+    const [backup] = await Promise.all([p.waitForEvent('download'), $('#backup').click()])
+    await p.evaluate(() => localStorage.clear())
+    await go('/me/')
+    assert.equal(await $('[data-result="完成"]').count(), 0)
+    p.once('dialog', (d) => d.accept())
+    await $('#restore').setInputFiles(await backup.path())
+    await p.getByText('导入完成。', { exact: true }).waitFor()
+    assert.equal(await $('[data-result="完成"]').count(), 72)
+    assert.match(await $('#design').innerText(), /6 \/ 6/)
+    assert.deepEqual(errors, [])
+    console.log(
+      '单一浏览器从零起步完成 24 个动手任务、48 道题、72 格进度、错题回访和毕业作品备份恢复',
+    )
+  } catch (err) {
+    console.error(p.url(), errors)
+    await shot('failed')
+    throw err
+  } finally {
+    await p.close()
+  }
+}

@@ -125,7 +125,7 @@ export async function guideChecks(browser, baseURL, out, live = false) {
     if (touch) await $('.menu-btn').click()
     await $('#main-menu a[href="/start/"]').click()
     await $('.g-index').waitFor()
-    assert.equal(await $('.g-index a').count(), 12)
+    assert.equal(await $('.g-index a').count(), 24)
     await shot('start')
     for (let n = 1; n <= quick.length; n++) {
       await go(introPath(n))
@@ -196,7 +196,7 @@ export async function guideChecks(browser, baseURL, out, live = false) {
     assert.match(await $('.compare-note').innerText(), /首次差异/)
     await click('从头看')
     await $('.assembly button').filter({ hasText: '下一步' }).click()
-    await click('看结果')
+    await click('跳到最后一步')
     await click('直接查单')
     assert.match(await totals(), /查单 1/)
     await p.getByLabel('MCP · 接入服务').check()

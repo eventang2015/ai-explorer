@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 const key = 'ae-memory-demo-v1'
 const people = ['小林', '小陈']
 const choices = ['邮件', '短信']
 type Records = Record<string, string>
 export default function MemoryLab() {
+  const box = useRef<HTMLDivElement>(null)
+  const [savedInA, mark] = useState(false)
   const [user, setUser] = useState(people[0])
   const [room, select] = useState('A')
   const [threads, revise] = useState<Records>({})
@@ -42,8 +44,42 @@ export default function MemoryLab() {
   const material =
     [order && '单号 ' + order, visible && '偏好 ' + pref].filter(Boolean).join('，') ||
     '没有附加资料'
+  function tell() {
+    revise({ ...threads, [id]: user === '小林' ? 'AX1234' : 'BX5678' })
+    notify('单号只记在当前身份和会话中。')
+  }
+  function remember(c: string) {
+    store({ ...profiles, [user]: c }, '已按用户保存。可以切到另一会话或刷新。')
+    if (user === '小林') mark(c === '邮件' && room === 'A')
+    compare('')
+  }
+  useEffect(() => {
+    if (
+      user === '小林' &&
+      threads['小林A'] &&
+      room === 'B' &&
+      savedInA &&
+      visible === '邮件' &&
+      !order
+    )
+      box.current?.dispatchEvent(
+        new CustomEvent('ae:task', { bubbles: true, detail: { id: '0.03', pass: true } }),
+      )
+  }, [user, threads, room, savedInA, visible, order])
+  function dropZone(which: string, take: () => void) {
+    return {
+      onDragOver: (e: React.DragEvent) => e.preventDefault(),
+      onDrop: (e: React.DragEvent) => {
+        e.preventDefault()
+        const item = e.dataTransfer.getData('application/x-memory')
+        if (!item || !ready) return
+        if (item === which) take()
+        else notify('这张卡没放进去。订单号只在本次对话用，长期保存的是经同意的通知偏好。')
+      },
+    }
+  }
   return (
-    <div className="memory-lab">
+    <div className="memory-lab" ref={box}>
       <p className="fine">
         使用虚构身份，短期记录只在当前页面中。点击保存后，长期偏好会写入本浏览器，直到删除或清除站点数据。没有模型请求，也不会发送通知。
       </p>
@@ -75,33 +111,37 @@ export default function MemoryLab() {
             </button>
           ))}
         </div>
+        <div className="g-buttons clues">
+          <span className="fine">把线索拖入下方对应区域，或直接点按钮。</span>
+          <button
+            draggable
+            onDragStart={(e) => e.dataTransfer.setData('application/x-memory', 'order')}
+            onClick={tell}
+          >
+            本次单号 · {user === '小林' ? 'AX1234' : 'BX5678'}
+          </button>
+          <button
+            draggable
+            onDragStart={(e) => e.dataTransfer.setData('application/x-memory', 'email')}
+            onClick={() => remember('邮件')}
+          >
+            同意以后用邮件
+          </button>
+        </div>
         <div className="memory-grid">
-          <section>
+          <section {...dropZone('order', tell)}>
             <b>
               短期 · {user}的会话 {room}
             </b>
             <p data-order>{order || '未提供订单号'}</p>
-            <button
-              onClick={() => {
-                revise({ ...threads, [id]: user === '小林' ? 'AX1234' : 'BX5678' })
-                notify('单号只记在当前身份和会话中。')
-              }}
-            >
-              告诉助手单号
-            </button>
+            <button onClick={tell}>告诉助手单号</button>
           </section>
-          <section>
+          <section {...dropZone('email', () => remember('邮件'))}>
             <b>长期 · {user}的通知偏好</b>
             <p data-pref>{pref || '未保存偏好'}</p>
             <div className="g-buttons">
               {choices.map((c) => (
-                <button
-                  key={c}
-                  onClick={() => {
-                    store({ ...profiles, [user]: c }, '已按用户保存。可以切到另一会话或刷新。')
-                    compare('')
-                  }}
-                >
+                <button key={c} onClick={() => remember(c)}>
                   同意保存{c}
                 </button>
               ))}
@@ -143,6 +183,7 @@ export default function MemoryLab() {
           </button>
           <button
             onClick={() => {
+              mark(false)
               revise({})
               store({}, '两个虚构用户的实验数据均已清除。课程笔记与进度未改动。')
               select('A')

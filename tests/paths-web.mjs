@@ -19,7 +19,7 @@ export async function pathChecks(browser, baseURL, out) {
     await correct.click()
     assert.match(await cold.locator('.g-check [role=status]').innerText(), /判断正确/)
     await cold.goto('/me/')
-    assert.match(await cold.locator('#guide-count').innerText(), /1 \/ 12/)
+    assert.match(await cold.locator('#guide-count').innerText(), /1 \/ 24/)
     console.log('直达通识自测时等待脚本，首次操作能够入库')
   } finally {
     block.resolve()

@@ -12,7 +12,7 @@ const live = catalog.filter((r) => r.ready).length
 const entries = [
   {
     label: '路线',
-    title: '从零认识 AI · 12 讲通识',
+    title: '从零认识 AI · 24 讲通识',
     href: '/start/',
     keys: ['通识入门', '零基础'],
   },
@@ -40,11 +40,11 @@ const entries = [
     href: workshopPath(d.id),
     keys: d.terms.flatMap(names),
   })),
-  ...primer.map((q) => ({
-    label: '导读',
-    title: q.id + ' ' + q.kicker,
+  ...primer.map((q, i) => ({
+    label: '通识',
+    title: '第 ' + (i + 1) + ' 讲 · ' + q.kicker,
     href: q.href,
-    keys: [q.title, q.hook, ...q.tags.flatMap(names)],
+    keys: [q.id, '第' + (i + 1) + '讲', q.title, q.hook, ...q.tags.flatMap(names)],
   })),
   ...contrasts.map(([title, tags], i) => ({
     label: '辨析',
@@ -61,7 +61,7 @@ const entries = [
   <div id="catalog-intro">
     <div class="row" style="margin-block:1em">
       <a class="chip" href="/start/">
-        12 讲 · 零基础入门
+        24 讲 · 零基础入门
       </a>
       <a class="chip" href="/paths/">
         按目标选路线
@@ -110,7 +110,7 @@ const entries = [
       class="field"
       type="search"
       placeholder="输入「不写代码」「如何入门 RAG」或课号"
-      aria-label="搜索导读、概念与课程"
+      aria-label="搜索通识、概念与课程"
     />
     <select class="field" id="kind" aria-label="筛选类型">
       <option value="">全部类型</option>
@@ -208,13 +208,15 @@ const entries = [
     const results = q && !kind.value ? items.filter((a) => a.dataset.keys!.includes(q)) : []
     const exact = (a: HTMLAnchorElement) =>
       Number(a.dataset.type === '概念' && a.dataset.exact?.split('|').includes(q))
-    results.sort((a, b) => exact(b) - exact(a))
+    const score = (a: HTMLAnchorElement) =>
+      exact(a) * 2 + Number(a.dataset.type === '通识' && a.textContent?.toLowerCase().includes(q))
+    results.sort((a, b) => score(b) - score(a))
     for (const result of results) extra.insertBefore(result, showAll)
     extra.hidden = results.length === 0
     for (const item of items) item.hidden = true
-    // 首屏给每类结果留位置，避免相近词条把导读和辨析挤到折叠区。
+    // 首屏给每类结果留位置，避免相近词条把通识和辨析挤到折叠区。
     const preview = new Set(
-      ['路线', '概念', '实验', '导读', '辨析'].flatMap((label) =>
+      ['路线', '概念', '实验', '通识', '辨析'].flatMap((label) =>
         results.filter((a) => a.dataset.type === label).slice(0, 2),
       ),
     )
@@ -245,7 +247,7 @@ const entries = [
     })
     summary.textContent = reset.hidden
       ? ''
-      : (kind.value ? '仅筛选系统课' : '路线、导读、概念、实验与辨析 ' + results.length + ' 条') +
+      : (kind.value ? '仅筛选系统课' : '路线、通识、概念、实验与辨析 ' + results.length + ' 条') +
         ' · 系统课 ' +
         count +
         ' 节'
@@ -263,7 +265,7 @@ const entries = [
   if (new URLSearchParams(location.search).has('search')) {
     document.querySelector<HTMLElement>('#catalog-intro')!.hidden = true
     document.querySelector('h1')!.textContent = '站内搜索'
-    document.querySelector('.paper .eyebrow')!.textContent = '导读 · 概念 · 实验 · 辨析 · 系统课'
+    document.querySelector('.paper .eyebrow')!.textContent = '通识 · 概念 · 实验 · 辨析 · 系统课'
     filter.focus()
   }
 </script>

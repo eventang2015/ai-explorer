@@ -1,0 +1,100 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { primer } from '../src/data/primer.ts'
+import { challenges } from '../src/data/challenges.ts'
+import { retrieve } from '../src/lib/policy-demo.ts'
+import { originalTickets, routeTickets, primerLabs } from '../src/data/primer-labs.ts'
+import { grade, initialReceipt, recover } from '../src/lib/assembly.ts'
+
+const get = (id) => primer.find((q) => q.id === id)
+const text = (id) => get(id).parts.flat().join('')
+
+test('通识按故事顺序引入新概念，旧收藏编号不作为下一讲序号', () => {
+  assert.deepEqual(
+    primer.map((q) => Number(q.id.slice(2))),
+    [7, 13, 14, 8, 15, 9, 2, 10, 1, 16, 11, 12, 17, 18, 3, 19, 4, 20, 21, 22, 23, 24, 5, 6],
+  )
+  const bridges = [
+    ['0.07', /AI|机器学习/, '0.13', /深度学习/],
+    ['0.09', /选|抽|签收/, '0.02', /采样/],
+    ['0.10', /核对|应用|查到/, '0.01', /ChatGPT/],
+    ['0.12', /提示|派活|要求|任务/, '0.17', /Prompt/],
+    ['0.03', /资料|制度|相近/, '0.19', /Embedding/],
+    ['0.04', /查询|订单|签收/, '0.20', /Function Calling/],
+    ['0.24', /九|协作/, '0.05', /站/],
+  ]
+  for (const [id, question, next, idea] of bridges) {
+    assert.match(get(id).next, question, id)
+    assert.match(text(next), idea, next)
+  }
+})
+
+test('每讲都有单独的操作、提示和新场景，理解与迁移题选项长度接近', () => {
+  assert.deepEqual(Object.keys(challenges).sort(), primer.map((q) => q.id).sort())
+  const prompts = new Set()
+  const tasks = new Set()
+  for (const lesson of primer) {
+    const { id, guess, check, yes, no, why } = lesson
+    const { task, hint, transfer } = challenges[id]
+    assert.ok(lesson.parts.length >= 3 && lesson.walk.length === 4, id)
+    assert.ok(task.trim() && hint.trim() && task !== hint, id)
+    assert.ok(!tasks.has(task), id)
+    tasks.add(task)
+    for (const [ask, right, wrong, explanation] of [[check, yes, no, why], transfer]) {
+      assert.ok(ask && ask !== guess && !prompts.has(ask), id)
+      prompts.add(ask)
+      assert.ok(right && wrong && right !== wrong && explanation, id)
+      assert.ok(Math.abs([...right].length - [...wrong].length) <= 4, id + ' ' + ask)
+      assert.ok(!lesson.hook.includes(right) && !lesson.hook.includes(wrong), id)
+    }
+  }
+})
+
+test('两批便签分开验证，纠正标签与增加样本不是同一组操作', () => {
+  const cards = originalTickets.map((t) =>
+    t.message === '不想换，退钱' ? { ...t, label: '退款' } : t,
+  )
+  assert.deepEqual(routeTickets([1, 1], originalTickets).bars, [
+    ['换货', 2],
+    ['退款', 1],
+  ])
+  assert.deepEqual(routeTickets([1, 1], cards).bars, [
+    ['换货', 1],
+    ['退款', 2],
+  ])
+  assert.match(routeTickets([1, 0], cards).verdict, /退款/)
+  const count = primerLabs['0.08'].run
+  assert.deepEqual(count([2, 0, 0]).bars, [
+    ['换货', 2],
+    ['退款', 3],
+  ])
+  assert.match(count([2, 0, 1]).verdict, /退款/)
+  assert.match(text('0.08'), /不想换了，退钱/)
+})
+
+test('查证任务逐项复算，切片丢失会在同一生效版本下漏拍一张', () => {
+  assert.match(challenges['0.04'].task, /换个说法/)
+  assert.match(text('0.04'), /前半段/)
+  const lost = retrieve(1, true, false)
+  assert.equal(lost.source, '')
+  const full = retrieve(1, true, true)
+  const cut = retrieve(1, true, true, true)
+  assert.equal(full.source, 'S10-P@2')
+  assert.equal(cut.source, full.source)
+  assert.match(full.answer, /机身破损处和外箱面单/)
+  assert.doesNotMatch(cut.answer, /外箱面单/)
+})
+
+test('按原号找回回执和换号重试对照，毕业课提示的方案能通过演练', () => {
+  const ledger = [initialReceipt]
+  const resume = recover(ledger, 'E1')
+  assert.equal(resume.receipt, 'R8')
+  assert.equal(resume.receipts.length, 1)
+  assert.equal(recover(ledger, 'E2', 'retry').receipts.length, 2)
+  assert.match(text('0.24'), /E1/)
+  const parts = ['llm', 'rag', 'tool', 'workflow', 'harness']
+  const full = grade(parts)
+  assert.equal(full.length, 6)
+  assert.ok(full.every((result) => result.pass))
+  assert.ok(grade(parts.slice(0, -1)).some((result) => result.name === '超时恢复' && !result.pass))
+})

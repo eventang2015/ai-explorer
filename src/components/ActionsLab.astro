@@ -1,0 +1,12 @@
+---
+import ActionBoard from './ActionBoard'
+interface Props {
+  id: string
+}
+const { id } = Astro.props
+---
+
+<section id="experiment" class="station">
+  <p class="eyeline">浏览器教学模拟 · 不访问真实订单或模型</p>
+  <ActionBoard id={id} client:load />
+</section>

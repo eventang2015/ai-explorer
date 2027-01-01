@@ -25,6 +25,12 @@ const initial = retrieve(0, false, false)
         <input type="checkbox" data-expand /> 补搜「破损」
       </label>
     </div>
+    <label class="cut">
+      <input type="checkbox" data-cut /> 把新版照片要求切成两段，只收录前半段
+    </label>
+    <p class="fine" data-chunks hidden>
+      取回　到货破损，换货须拍机身破损处　｜　漏掉　和外箱面单。
+    </p>
   </fieldset>
   <ol class="evidence-path" aria-label="本次检索路径">
     <li>
@@ -61,7 +67,7 @@ const initial = retrieve(0, false, false)
         </article>
       ))}
     </div>
-    <div aria-live="polite" aria-atomic="true">
+    <div data-policy-output aria-live="polite" aria-atomic="true">
       <h3>② 看答复</h3>
       <p class="answer" data-answer>
         {initial.answer}
@@ -107,6 +113,12 @@ const initial = retrieve(0, false, false)
     width: 17px;
     height: 17px;
     vertical-align: middle;
+  }
+  .cut {
+    display: block;
+    cursor: pointer;
+    font-size: 15px;
+    margin-top: 6px;
   }
   .trace {
     display: grid;
@@ -208,6 +220,12 @@ const initial = retrieve(0, false, false)
     }
   }
   @media (max-width: 760px) {
+    .cut {
+      display: block;
+      cursor: pointer;
+      font-size: 15px;
+      margin-top: 6px;
+    }
     .trace {
       grid-template-columns: 1fr;
     }
@@ -219,12 +237,26 @@ const initial = retrieve(0, false, false)
   const options = root.querySelectorAll('button')
   const current = root.querySelector<HTMLInputElement>('[data-current]')!
   const expand = root.querySelector<HTMLInputElement>('[data-expand]')!
+  const cut = root.querySelector<HTMLInputElement>('[data-cut]')!
+  let missed = false
   let selected = 0
   function show() {
     options.forEach((btn, i) => btn.setAttribute('aria-pressed', String(selected === i)))
     root.querySelector<HTMLElement>('[data-extra]')!.hidden = selected !== 1
     root.querySelector('[data-question]')!.textContent = questions[selected].text
-    const result = retrieve(selected, current.checked, expand.checked)
+    const result = retrieve(selected, current.checked, expand.checked, cut.checked)
+    root.querySelector<HTMLElement>('[data-chunks]')!.hidden = !cut.checked
+    if (selected === 1 && current.checked && !expand.checked && !result.source) missed = true
+    if (
+      missed &&
+      selected === 1 &&
+      current.checked &&
+      expand.checked &&
+      result.answer.includes('外箱面单')
+    )
+      root.dispatchEvent(
+        new CustomEvent('ae:task', { bubbles: true, detail: { id: '0.04', pass: true } }),
+      )
     root.querySelector('[data-terms]')!.textContent = result.terms.join(' / ')
     root.querySelector('[data-scope]')!.textContent =
       String(result.rows.filter((r) => !r.filtered).length) + ' / ' + result.rows.length
@@ -233,6 +265,7 @@ const initial = retrieve(0, false, false)
     root.querySelector('[data-picked]')!.textContent = result.source || '无'
     root.querySelectorAll('article').forEach((article, i) => {
       const row = result.rows[i]
+      article.querySelector('[data-clause]')!.textContent = row.text
       const chosen = result.source === row.id
       article.toggleAttribute('data-selected', chosen)
       article.querySelector('i')!.style.width =
@@ -259,7 +292,7 @@ const initial = retrieve(0, false, false)
         show()
       }),
   )
-  current.onchange = expand.onchange = show
+  current.onchange = expand.onchange = cut.onchange = show
   show()
   root.querySelector('fieldset')!.disabled = false
 </script>
