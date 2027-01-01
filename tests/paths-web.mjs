@@ -2,6 +2,29 @@ import { mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 export async function pathChecks(browser, baseURL, out) {
   mkdirSync(out, { recursive: true })
+  const cold = await browser.newPage({ baseURL })
+  const block = Promise.withResolvers()
+  try {
+    await cold.route('**/_astro/Check.*.js', async (route) => {
+      await block.promise
+      await route.continue()
+    })
+    const pending = cold.waitForRequest('**/_astro/Check.*.js')
+    await cold.goto('/start/0.07/#check', { waitUntil: 'commit' })
+    await pending
+    const correct = cold.locator('.g-check [data-ok="1"]')
+    await correct.waitFor()
+    assert.ok(await correct.isDisabled())
+    block.resolve()
+    await correct.click()
+    assert.match(await cold.locator('.g-check [role=status]').innerText(), /判断正确/)
+    await cold.goto('/me/')
+    assert.match(await cold.locator('#guide-count').innerText(), /1 \/ 12/)
+    console.log('直达通识自测时等待脚本，首次操作能够入库')
+  } finally {
+    block.resolve()
+    await cold.close()
+  }
   for (const width of [390, 1440]) {
     const p = await browser.newPage({
       baseURL,
@@ -106,6 +129,7 @@ export async function pathChecks(browser, baseURL, out) {
       assert.match(await $('#workshop-count').innerText(), /0 \/ 8/)
       await $('#review a[href="/start/0.07/#check"]').click()
       await $('.g-check [data-ok="1"]').click()
+      assert.match(await $('.g-check [role=status]').innerText(), /判断正确/)
       await go('/experiments/graph/')
       await p.getByRole('button', { name: '第二跳 · 找同批单' }).click()
       await go('/')

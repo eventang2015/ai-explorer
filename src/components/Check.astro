@@ -8,7 +8,7 @@ const first = Array.from(ask as string).reduce((n, c) => n + c.charCodeAt(0), 0)
   <p>{ask}</p>
   <div class="g-buttons">
     {(first ? [right, wrong] : [wrong, right]).map((answer) => (
-      <button aria-pressed="false" data-ok={answer === right ? '1' : '0'}>
+      <button disabled aria-pressed="false" data-ok={answer === right ? '1' : '0'}>
         {answer}
       </button>
     ))}
@@ -34,7 +34,7 @@ const first = Array.from(ask as string).reduce((n, c) => n + c.charCodeAt(0), 0)
       save(id, { visited: Date.now() })
     }
     const buttons = quiz.querySelectorAll('button')
-    for (const btn of buttons)
+    for (const btn of buttons) {
       btn.onclick = () => {
         buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)))
         const ok = btn.dataset.ok === '1'
@@ -43,5 +43,13 @@ const first = Array.from(ask as string).reduce((n, c) => n + c.charCodeAt(0), 0)
         if (id && !save(id, { quiz: ok, quizChoice: btn.textContent?.trim(), visited: Date.now() }))
           quiz.querySelector('[role=status]')!.textContent += ' 本次结果未能保存。'
       }
+      btn.disabled = false
+    }
   }
 </script>
+<style>
+  .g-check button:disabled {
+    cursor: wait;
+    opacity: 0.6;
+  }
+</style>
